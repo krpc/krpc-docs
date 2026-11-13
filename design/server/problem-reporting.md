@@ -1,16 +1,15 @@
 # Problem reporting
 
-**Status:** proposal, for 0.8, with [partial loading](partial-loading.md). Issue:
-[#1227](https://github.com/krpc/krpc/issues/1227). A first KSP popup (2026-10-31, never a PR) is
-stale against this design.
+**Status:** implemented with [partial loading](partial-loading.md), for 0.8, not yet submitted.
+Issue: [#1227](https://github.com/krpc/krpc/issues/1227). The KSA popup is deferred.
 
 | Part | State |
 | --- | --- |
-| KSP popup listing scanner problems and disabled mods | Designed; first implementation stale |
+| KSP popup listing scanner problems and disabled mods | Implemented |
 | KSA popup | Deferred: KSA builds against the released `KRPC.Core`, which has no `ServiceProblems` |
-| Log entries for every problem | Designed. The mod failures are logged by the [mod integration framework](../services/mod-integration-framework/README.md), phases 3 and 4 |
+| Log entries for every problem | Implemented. The mod failures are logged by the [mod integration framework](../services/mod-integration-framework/README.md), phases 3 and 4 |
 | Strict checks for mod authors | Implemented: `tools/ServiceDefinitions` fails on any problem |
-| "Ignore" button | Dropped: the popup shows on each launch with a problem |
+| "Don't show again" | Implemented: hides the window until the problems change |
 
 How the player, the script author and the mod author learn what [partial loading](partial-loading.md)
 left out, which mods [`ModAPI`](../services/mod-integration-framework/mod-api.md) disabled, and why.
@@ -51,14 +50,31 @@ the log's path.
 
 **The check and the popup run at different times on KSP:**
 
-* **Check at startup.** The scan and the mod loaders run at `Startup.Instantly`, or lazily on the
-  first read of `ServicesChecker.OK`. They need only the loaded assemblies. The server addons read
-  `OK` in `Awake`, and `NoGameAddon` runs at `Startup.MainMenu`. A check at `MainMenu` could run
-  after that read, as KSP does not order the addons of a scene.
-* **Popup at the first main menu.** A `MainMenu` addon shows the popup once per launch, in the
-  `LoadOnceAddon` pattern. A popup at `Instantly` competes with the loading screen. The main menu is
-  where a player expects warnings about installed mods. Showing it on loading a save would interrupt
-  play, and the problems concern the install, not the save.
+* **Check at the end of loading.** The mod loaders and the scan run as the loading screen's last
+  step, after each mod has set up, or lazily on the first read of `ServicesChecker.OK`. The mod
+  integration framework moved the check there from `Startup.Instantly`.
+* **Popup at the first main menu.** A `MainMenu` addon, created once per launch, shows the popup.
+  The main menu is where a player expects warnings about installed mods. Showing it on loading a
+  save would interrupt play, and the problems concern the install, not the save.
+* **A window of collapsible categories, in place of a popup.** The list can be long, so the
+  window has a category per service ("Disabled members of RemoteTech"), one for the warnings and
+  one for the failed mod integrations, each expanding when clicked. The errors are grouped under
+  the service their message opens with ("In service Foo: "). Only the integrations that failed to
+  load are listed, not those that bound a stub.
+* **"Don't show again" until the problems change.** A button beside Close stores a SHA-256 digest of the
+  problems in the settings file, and the window opens while the digest differs. A mod update that
+  breaks something new shows the window again (user's choice, 2026-11-13).
+* **The model is in core.** `ServiceProblems.Categories` and `Digest` group the problems, so the
+  KSA server can draw the same list in ImGui once it builds against a 0.8 core.
+* **RPCs broken by missing members.** `BrokenProcedures` in core, ported from the KSA server's
+  game version check, resolves the member tokens in the IL each procedure can reach. The KSP
+  server runs it on every launch (under 100 ms for every bundled service, measured 2026-11-13)
+  and adds a category, titled with the KSP version when it differs from the one kRPC was built
+  for. Checked in game with a service built against a library version that had a method the
+  installed one lacked: the direct call, a call through a helper and one in an iterator were
+  found.
+* **Reopened from the server window.** A "Show problems" toggle, shown when there are
+  problems, opens the same window in any scene with the server window.
 
 `APILoader` stops showing a popup of its own.
 
@@ -111,4 +127,4 @@ With the [partial loading](partial-loading.md#changes) PR.
 gets a procedure name, so only the cascade and the duplicate removals could report one. The popup and
 the log give the reason, and a stub carries its own message.
 
-**An "Ignore" button.** Dropped. A problem shows on each launch until the install is fixed.
+**An "Ignore" button that hides the window for good.** Rejected for "don't show again" until the problems change, so a new breakage is never missed.

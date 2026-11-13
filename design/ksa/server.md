@@ -67,6 +67,19 @@ Game constraints the windows meet:
 The test build installs `testing/settings.toml`, which opens the window at the left, clear of the
 windows the tests open.
 
+## Problems on a 0.8 Core
+
+KSA builds against the 0.7.0 core, so it keeps its own game version check, and a scanner error
+throws out of startup. A 0.8 core shares the KSP server's handling
+([problem reporting](../server/problem-reporting.md)):
+
+| Step | Change |
+| --- | --- |
+| Partial loading | `ServiceProblems.Load ()` in place of `Services.Instance`, so a bad member is left out and the server runs |
+| One check | `BrokenProcedures.Find ()` replaces the IL checker in `GameCompatibility`. Failed Harmony patches stay KSA's, added as a category with `ServiceProblems.Add` |
+| One popup | The version popup lists `ServiceProblems.Categories`, collapsible, with the "built for X, running Y" line as a category title. "Don't show again" stores `ServiceProblems.Digest`, which changes with a new KSA version, so the per-version rule goes |
+| Mods | KSA mod integrations use `ModAPI`, `MemberBinder` and `RequiresMod` |
+
 ## Workarounds for `core`
 
 Each workaround goes once the KSA mod builds against a `core` with the fix

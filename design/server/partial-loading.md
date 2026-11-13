@@ -1,8 +1,8 @@
 # Partial loading
 
-**Status:** proposal, for 0.8. Issue: [#1227](https://github.com/krpc/krpc/issues/1227). A first
-implementation (2026-10-31, never a PR) is stale against this design. Follows the
-[mod integration framework](../services/mod-integration-framework/README.md).
+**Status:** implemented, for 0.8, not yet submitted. Issue: [#1227](https://github.com/krpc/krpc/issues/1227).
+Follows the [mod integration framework](../services/mod-integration-framework/README.md). Where the
+implementation departs from this design is under [Implementation notes](#implementation-notes).
 
 What kRPC does when a service definition breaks a
 [service definition rule](../protocol/service-definition-rules.md), including a name clash. kRPC
@@ -120,3 +120,35 @@ script uses.
 
 **Keep the hard failure, improve only the popup.** Rejected: it still leaves the player with no kRPC
 over a mod they cannot fix.
+
+## Implementation notes
+
+* **A structure field clash leaves out the structure**, as an enumeration value clash leaves out
+  the enumeration. Leaving out one field would change the structure's encoding.
+* **A service id that is 0 or shared leaves out each service with it**, by the id row of the clash
+  table. [Procedure ids](../protocol/procedure-ids.md#collisions) proposed keeping such a service
+  callable by name; the [service definition rules](../protocol/service-definition-rules.md#ids)
+  made it an error.
+* **The checks run in a fixed order, each over the members the earlier ones kept:** services
+  declared twice, service names, service ids, then per service the duplicates, types, the members
+  of the classes left out, procedure ids and member keys, then the cascade. A member that clashes
+  only with a member already left out stays.
+* **An extension accessor clash leaves out the whole property** of each extension, so the outcome
+  of a property split across two extension classes does not depend on the scan order.
+* **A class keeps its own member over an extension member only when one of its own is left.** Two
+  of its own members that clash both go, with the extension member.
+* **A clash with the `KRPC` service removes it too, and kRPC is disabled** (user's choice,
+  2026-11-13). The bundled services get no precedence, and the reserved ids 1 to 255 are not
+  enforced.
+* **A type or assembly that fails to load behind one member is that member's error.** The exception
+  map is built from the exceptions that survive the scan, and the cref resolution skips the
+  exceptions that are not valid.
+* **The members of a class that was left out add no errors.** The error that left out the class
+  names it. A member elsewhere that uses the class gets an error of its own.
+* **Only a missing `KRPC` service disables kRPC**, after the checks, or an exception out of the
+  scan. An error in one `KRPC` member, such as an extension member clash, leaves out that member.
+* The scan's one warning is an extension class that is not public. It was a log line.
+* **An assembly whose types fail to load is left out with an error**, such as one built against a
+  mod that is missing, or loaded before kRPC. Reading an attribute of one of its types threw out of
+  the scan and disabled kRPC, found in game. Its services would be partial, so the whole assembly is
+  the unit.
