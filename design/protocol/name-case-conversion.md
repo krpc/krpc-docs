@@ -1,6 +1,6 @@
 # Name case conversion
 
-**Status:** phases 1 to 4 done, on a local branch, and reviewed. Phase 5 done on the JavaScript client branch, rebased onto it.
+**Status:** phases 1 to 3 merged, [PR #1339](https://github.com/krpc/krpc/pull/1339). Phase 4 dropped (see below). Phase 5 is done on the JavaScript client branch, and merges with it.
 
 Clients and generators convert the names in a service definition, such as `ActiveVessel`, to their
 own case: `active_vessel`, `activeVessel`, `ACTIVE_VESSEL`. [Client naming](client-naming.md) says
@@ -172,9 +172,9 @@ Three implementations change to follow the table:
   - krpctools `snake_case`, `lower_camel_case` and the Java constant names, in a Python unit test;
   - `clientgen.bzl`, in a Starlark unit test, or by replacing it with names krpctools writes;
   - `TypeUtils`, in a `//core:test` case.
-- **Every bundled name.** A krpctools test converts every name in the bundled service definitions
-  to each style and compares the result with a checked-in golden file. A new RPC then shows its
-  client names in the pull request diff, where a reviewer can spot one that reads badly.
+- **Every bundled name.** Dropped, see phase 4. A golden file of every bundled name in each style
+  showed a new RPC's client names in the pull request diff, but made concurrent service pull
+  requests conflict.
 
 ## Audit
 
@@ -259,7 +259,10 @@ each client. No page in `doc/src` names an old form.
    and the Java constant names, with their unit tests and the regenerated goldens. One pull request,
    as the conformance driver uses the Python implementation.
 3. **Server**: `TypeUtils` type codes, with a `//core:test` case.
-4. **Every bundled name**: the golden file of the converted names, and its test.
+4. **Every bundled name**: dropped 2026-11-13. The golden file was built, then removed before
+   merging: every pull request that adds a member had to regenerate it, so concurrent service pull
+   requests would conflict on it. `names.json` pins the algorithm, and a one-off script audits the
+   bundled names when the rules change.
 5. **JavaScript**: `naming.ts` and its two copies. The JavaScript client branch rebases onto
    phase 4 and takes this change before it is submitted.
 
