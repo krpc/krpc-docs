@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
-| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 26 of 31 features done |
+| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 27 of 31 features done |
 | ⬜ | [1.0](#10-remaining-protocol-improvements-server-side-function-follow-ups) | Remaining protocol improvements (#906), server side function follow-ups | 0 of 9 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -100,14 +100,13 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | Scanner errors disable only the broken members, listed in one popup with the mods the mod integration framework disabled | [#1227](https://github.com/krpc/krpc/issues/1227) | [server/partial-loading.md](design/server/partial-loading.md), [server/problem-reporting.md](design/server/problem-reporting.md) |
-| 🚧 | Mod integration framework, refactoring first: one registry in `service/` for the services and mods, a build macro, test helpers in krpctools, one binding layer, `ModAPI` loaded at startup, `RequiresMod` in place of `CheckAPI`, tested mod versions in the docs. All seven phases built and checked in game, as three stacked branches for three PRs: `service-registry` (phases 1, 2), `mod-api` (3, 4), `requires-mod` (5 to 7); not yet submitted | [mod-integration-framework.md](issues/mod-integration-framework.md) | [services/mod-integration-framework/](design/services/mod-integration-framework/README.md) |
+| 🚧 | Scanner errors disable only the broken members, listed in one popup with the mods the mod integration framework disabled. Next, as one PR after the mod integration framework, since `mod-api` removes `APILoader`'s popup and leaves failed mods in the log only. A first implementation (2026-10-31) is stale against the design. The KSA popup waits for a 0.8 core | [#1227](https://github.com/krpc/krpc/issues/1227) | [server/partial-loading.md](design/server/partial-loading.md), [server/problem-reporting.md](design/server/problem-reporting.md) |
+| 🚧 | Mod integration framework, refactoring first: one registry in `service/` for the services and mods, a build macro, test helpers in krpctools, one binding layer, `ModAPI` loaded at startup, `RequiresMod` in place of `CheckAPI`, tested mod versions in the docs. All seven phases built and checked in game, as three stacked branches for three PRs, submitted one at a time: `service-registry` (phases 1, 2) in #1340, then `mod-api` (3, 4) and `requires-mod` (5 to 7) | [mod-integration-framework.md](issues/mod-integration-framework.md), PR #1340 | [services/mod-integration-framework/](design/services/mod-integration-framework/README.md) |
 | 🚧 | JavaScript client for the browser, on WebSockets, in phases. Phases 1 to 6, the function compiler included, implemented, not yet submitted. Phase 7: links in the server forms and npm publishing done; a first Windows CI run and the submission to do | — | [javascript-client.md](design/javascript-client.md) |
-| 🚧 | Server side functions: `Match` and `Switch` statements, before the JavaScript compiler's statements; then Python `match`. The statements merged in #1334; Python `match` built on branch `python-match`, not yet submitted | [switch-statements.md](issues/switch-statements.md) | [server-side-functions/switch.md](design/server-side-functions/switch.md) |
-| 🚧 | Name case conversion: one specified algorithm per case style, followed and tested by every client, so `UInt64` is `uint64` and Java enumeration constants match the docs. Breaking renames, so in 0.8. Phases 1 to 4 built on branch `name-casing`, not yet submitted; phase 5 waits for the JavaScript client | — | [protocol/name-case-conversion.md](design/protocol/name-case-conversion.md) |
+| 🚧 | Name case conversion: one specified algorithm per case style, followed and tested by every client, so `UInt64` is `uint64` and Java enumeration constants match the docs. Breaking renames, so in 0.8. Phases 1 to 3 merged in #1339, phase 4 dropped; phase 5 done on branch `js-client`, and merges with the JavaScript client | — | [protocol/name-case-conversion.md](design/protocol/name-case-conversion.md) |
 
 <details>
-<summary>Done (26)</summary>
+<summary>Done (27)</summary>
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -137,6 +136,7 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Raster Prop Monitor service: persistent variables, variable reads, monitor pages, buttons, text and images, script-drawn displays, camera views | [#424](https://github.com/krpc/krpc/issues/424), fixed by #1335; [#375](https://github.com/krpc/krpc/issues/375), **close** | [services/raster-prop-monitor.md](design/services/raster-prop-monitor.md) |
 | ✅ | Client name collisions: the clashing `ConfigNode` methods removed, and a contract for client naming. The member key rule is not scheduled | [#1237](https://github.com/krpc/krpc/issues/1237), **remove milestone**; done by #1261, #1273 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md), [protocol/client-naming.md](design/protocol/client-naming.md) |
 | ✅ | Python: build every service from the server's definitions, with generated declarations for type checking; removes `use_pregenerated_stubs` and replaces the Python part of #1195. Phases 1 to 2b, and three phase 3 follow-ups: typed function compiler, `definitions` and `declarations` conformance profiles, pyright on the generated modules. The other follow-ups are not scheduled | [python-declarations.md](issues/python-declarations.md), done by PRs #1298, #1302, #1303, #1304, #1305, #1306, #1307 | [python-declarations.md](design/python-declarations.md) |
+| ✅ | Server side functions: `Match` and `Switch` statements, before the JavaScript compiler's statements; then Python `match` | [switch-statements.md](issues/switch-statements.md), done by PRs #1334, #1337 | [server-side-functions/switch.md](design/server-side-functions/switch.md) |
 
 </details>
 
@@ -198,8 +198,8 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ⬜ | Docs: refresh the third-party projects page: a community note, listings by PR or Discord, a one-time prune | [docs-third-party-page.md](issues/docs-third-party-page.md) | — |
 | ⬜ | RealChute: `test_deploy_and_cut` times out waiting for the cut state, since the mod integration framework's RequiresMod commit; a follow-up once the framework has merged | [realchute-cut-regression.md](issues/realchute-cut-regression.md) | — |
 | ⬜ | Docs: service index pages without the "API" suffix, each with an example showing the service's name in each client, and one page for a small service | [docs-service-index-pages.md](issues/docs-service-index-pages.md) | — |
-| 🚧 | Testing tools: `--load-craft` launches with the craft's default crew, in place of none. Built on branch `service-registry` (mod integration framework part 2a) and checked in game, not yet submitted | [testing-tools-load-craft-crew.md](issues/testing-tools-load-craft-crew.md) | — |
-| ⬜ | SpaceCenter: `Vessel.Name` returns the display name, in place of a localization key for stock craft | [vessel-name-localization.md](issues/vessel-name-localization.md) | — |
+| 🚧 | Testing tools: `--load-craft` launches with the craft's default crew, in place of none. Built on branch `service-registry` (mod integration framework part 2a) and checked in game, in #1340 | [testing-tools-load-craft-crew.md](issues/testing-tools-load-craft-crew.md) | — |
+| 🚧 | SpaceCenter: `Vessel.Name` returns the display name, in place of a localization key for stock craft. Done on a local branch, not yet submitted | [vessel-name-localization.md](issues/vessel-name-localization.md) | — |
 
 <details>
 <summary>Done (27)</summary>
