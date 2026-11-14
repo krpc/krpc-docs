@@ -193,7 +193,7 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Clients: check whether a per-element function needs a real instance | [call-with-arguments-template.md](issues/call-with-arguments-template.md) | [server-side-functions/server-side-functions.md](design/server-side-functions/server-side-functions.md) |
+| 🚧 | Clients: call templates, a call with no instance or arguments for `CallWithArguments` | [call-with-arguments-template.md](issues/call-with-arguments-template.md) | [server-side-functions/call-templates.md](design/server-side-functions/call-templates.md) |
 | 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
 | ⬜ | Docs: refresh the third-party projects page: a community note, listings by PR or Discord, a one-time prune | [docs-third-party-page.md](issues/docs-third-party-page.md) | — |
 | 🚧 | Auto-pilot: tune for the engine gimbal response lag (`gimbalResponseSpeed`), which limit-cycles a gimbal-steered booster | [#1347](https://github.com/krpc/krpc/issues/1347) | [autopilot/gimbal-lag.md](design/autopilot/gimbal-lag.md) |

@@ -1,5 +1,7 @@
 # Clients: check whether a per-element function needs a real instance
 
+**Decision:** option 2, call templates in every client, with no server change. Design: [server-side-functions/call-templates.md](../design/server-side-functions/call-templates.md).
+
 To call an RPC on each element of a collection, a program with the expression API passes the instance twice. This is the Python example from the server side functions guide:
 
 ```python

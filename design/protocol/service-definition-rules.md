@@ -114,12 +114,14 @@ setters in their place, on the `service-identifiers` branch (user's choice, 2026
 
 ## Helper keys
 
-C++ generates `foo_stream` and `foo_call` beside each member `foo`, and `set_foo_call` beside each
-property setter. A member `FooStream` beside a member `Foo` therefore clashes. The member key rule
-gains:
+C++ generates `foo_stream`, `foo_call` and `foo_call_template` beside each member `foo`, and
+`set_foo_call` and `set_foo_call_template` beside each property setter. The call templates are
+[call-templates.md](../server-side-functions/call-templates.md). A member `FooStream` beside a
+member `Foo` therefore clashes. The member key rule gains:
 
-* A method, static method or property `Foo` also reserves `FooStream` and `FooCall`.
-* A property `Foo` also reserves `SetFooCall`.
+* A method, static method or property `Foo` also reserves `FooStream`, `FooCall` and
+  `FooCallTemplate`.
+* A property `Foo` also reserves `SetFooCall` and `SetFooCallTemplate`.
 
 The rule is C++ specific, unlike the rest of the member keys. The alternative, a helper name no
 member can take, renames the public `_stream` and `_call` functions.
