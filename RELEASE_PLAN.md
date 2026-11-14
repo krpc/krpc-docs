@@ -263,6 +263,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | C# functions with statements | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
 | ⬜ | Yielding procedures: deferred calls and resumable functions | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 | ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
+| ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
 
 ## Not scheduled
 
