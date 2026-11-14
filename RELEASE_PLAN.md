@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
-| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 27 of 31 features done |
+| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 29 of 31 features done |
 | ⬜ | [1.0](#10-remaining-protocol-improvements-server-side-function-follow-ups) | Remaining protocol improvements (#906), server side function follow-ups | 0 of 9 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -100,13 +100,11 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | Scanner errors disable only the broken members, listed in a problems window with the mods the mod integration framework disabled and the RPCs a missing member breaks. Checked in game; PR #1345 opened. The KSA side waits for a 0.8 core | [#1227](https://github.com/krpc/krpc/issues/1227), PR #1345 | [server/partial-loading.md](design/server/partial-loading.md), [server/problem-reporting.md](design/server/problem-reporting.md) |
-| 🚧 | Mod integration framework, refactoring first: one registry in `service/` for the services and mods, a build macro, test helpers in krpctools, one binding layer, `ModAPI` loaded at startup, `RequiresMod` in place of `CheckAPI`, tested mod versions in the docs. All seven phases built and checked in game, as three stacked branches for three PRs, submitted one at a time: `service-registry` (phases 1, 2) in #1340, then `mod-api` (3, 4) and `requires-mod` (5 to 7) | [mod-integration-framework.md](issues/mod-integration-framework.md), PR #1340 | [services/mod-integration-framework/](design/services/mod-integration-framework/README.md) |
-| 🚧 | JavaScript client for the browser, on WebSockets, in phases. Phases 1 to 6, the function compiler included, implemented, not yet submitted. Phase 7: links in the server forms and npm publishing done; a first Windows CI run and the submission to do | — | [javascript-client.md](design/javascript-client.md) |
-| 🚧 | Name case conversion: one specified algorithm per case style, followed and tested by every client, so `UInt64` is `uint64` and Java enumeration constants match the docs. Breaking renames, so in 0.8. Phases 1 to 3 merged in #1339, phase 4 dropped; phase 5 done on branch `js-client`, and merges with the JavaScript client | — | [protocol/name-case-conversion.md](design/protocol/name-case-conversion.md) |
+| 🚧 | JavaScript client for the browser, on WebSockets, in phases. Phases 1 to 6, the function compiler included, done; phase 7, links in the server forms and npm publishing, done. In review in PR #1346 | PR #1346 | [javascript-client.md](design/javascript-client.md) |
+| 🚧 | Name case conversion: one specified algorithm per case style, followed and tested by every client, so `UInt64` is `uint64` and Java enumeration constants match the docs. Breaking renames, so in 0.8. Phases 1 to 3 merged in #1339, phase 4 dropped; phase 5 in the JavaScript client's PR #1346 | PR #1346 | [protocol/name-case-conversion.md](design/protocol/name-case-conversion.md) |
 
 <details>
-<summary>Done (27)</summary>
+<summary>Done (29)</summary>
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -134,9 +132,11 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Kerbal Engineer Redux service: impact, suicide burn, staged simulation in flight and the editor, burn times, rendezvous angles; service id 15 by #1329 | [#288](https://github.com/krpc/krpc/issues/288), fixed by #1327 | [services/kerbal-engineer-redux.md](design/services/kerbal-engineer-redux.md) |
 | ✅ | SCANsat service: coverage, readouts, anomalies, scanners, maps; service id 16 by #1329. Phase 2 is not scheduled | [mod-integrations-index.md](issues/mod-integrations-index.md), done by PR #1328 | [services/scansat.md](design/services/scansat.md) |
 | ✅ | Raster Prop Monitor service: persistent variables, variable reads, monitor pages, buttons, text and images, script-drawn displays, camera views | [#424](https://github.com/krpc/krpc/issues/424), fixed by #1335; [#375](https://github.com/krpc/krpc/issues/375), **close** | [services/raster-prop-monitor.md](design/services/raster-prop-monitor.md) |
-| ✅ | Client name collisions: the clashing `ConfigNode` methods removed, and a contract for client naming. The member key rule is not scheduled | [#1237](https://github.com/krpc/krpc/issues/1237), **remove milestone**; done by #1261, #1273 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md), [protocol/client-naming.md](design/protocol/client-naming.md) |
+| ✅ | Client name collisions: the clashing `ConfigNode` methods removed, a contract for client naming, and the scanner rule for member keys, compared case-insensitively | [#1237](https://github.com/krpc/krpc/issues/1237), **set milestone 0.8 and close**; done by #1261, #1273, #1338 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md), [protocol/client-naming.md](design/protocol/client-naming.md) |
 | ✅ | Python: build every service from the server's definitions, with generated declarations for type checking; removes `use_pregenerated_stubs` and replaces the Python part of #1195. Phases 1 to 2b, and three phase 3 follow-ups: typed function compiler, `definitions` and `declarations` conformance profiles, pyright on the generated modules. The other follow-ups are not scheduled | [python-declarations.md](issues/python-declarations.md), done by PRs #1298, #1302, #1303, #1304, #1305, #1306, #1307 | [python-declarations.md](design/python-declarations.md) |
 | ✅ | Server side functions: `Match` and `Switch` statements, before the JavaScript compiler's statements; then Python `match` | [switch-statements.md](issues/switch-statements.md), done by PRs #1334, #1337 | [server-side-functions/switch.md](design/server-side-functions/switch.md) |
+| ✅ | Scanner errors disable only the broken members, listed in a problems window with the mods the mod integration framework disabled and the RPCs a missing member breaks. The KSA side waits for a 0.8 core | [#1227](https://github.com/krpc/krpc/issues/1227), fixed by #1345 | [server/partial-loading.md](design/server/partial-loading.md), [server/problem-reporting.md](design/server/problem-reporting.md) |
+| ✅ | Mod integration framework, refactoring first: one registry in `service/` for the services and mods, a build macro, test helpers in krpctools, one binding layer, `ModAPI` loaded at startup, `RequiresMod` in place of `CheckAPI`, tested mod versions in the docs. Phases 1 and 2 in #1340, 3 and 4 in #1341, 5 to 7 in #1342 | [mod-integration-framework.md](issues/mod-integration-framework.md), done by PRs #1340, #1341, #1342 | [services/mod-integration-framework/](design/services/mod-integration-framework/README.md) |
 
 </details>
 
@@ -196,14 +196,11 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | 🚧 | Clients: call templates, a call with no instance or arguments for `CallWithArguments` | [call-with-arguments-template.md](issues/call-with-arguments-template.md) | [server-side-functions/call-templates.md](design/server-side-functions/call-templates.md) |
 | 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
 | ⬜ | Docs: refresh the third-party projects page: a community note, listings by PR or Discord, a one-time prune | [docs-third-party-page.md](issues/docs-third-party-page.md) | — |
-| 🚧 | Auto-pilot: tune for the engine gimbal response lag (`gimbalResponseSpeed`), which limit-cycles a gimbal-steered booster | [#1347](https://github.com/krpc/krpc/issues/1347) | [autopilot/gimbal-lag.md](design/autopilot/gimbal-lag.md) |
-| 🚧 | RealChute: `test_deploy_and_cut` times out waiting for the cut state. A race in the test between RC_stack's two canopies, not a regression | [realchute-cut-regression.md](issues/realchute-cut-regression.md), PR #1344 | — |
+| 🚧 | Auto-pilot: tune for the engine gimbal response lag (`gimbalResponseSpeed`), which limit-cycles a gimbal-steered booster | [#1347](https://github.com/krpc/krpc/issues/1347), PR #1348 | [autopilot/gimbal-lag.md](design/autopilot/gimbal-lag.md) |
 | ⬜ | Docs: service index pages without the "API" suffix, each with an example showing the service's name in each client, and one page for a small service | [docs-service-index-pages.md](issues/docs-service-index-pages.md) | — |
-| 🚧 | Testing tools: `--load-craft` launches with the craft's default crew, in place of none. Built on branch `service-registry` (mod integration framework part 2a) and checked in game, in #1340 | [testing-tools-load-craft-crew.md](issues/testing-tools-load-craft-crew.md) | — |
-| 🚧 | SpaceCenter: `Vessel.Name`, `EditorVessel.Name` and `EditorVessel.Description` return the display text, in place of a localization key for stock craft | [vessel-name-localization.md](issues/vessel-name-localization.md), PR #1343 | — |
 
 <details>
-<summary>Done (27)</summary>
+<summary>Done (30)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -233,7 +230,10 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Clients: `Connection` for the entry point in every client, with `Transport` for the layer under it and `Remote<Kind>` for the generated bases; breaking | [client-class-names.md](issues/client-class-names.md), done by PR #1332 | — |
 | ✅ | Clients: one shape for errors, with a `RemoteError` base and a subclass per category; type ids (E0) in #1324; breaking | [client-errors.md](issues/client-errors.md), done by PR #1333 | [client-errors.md](design/client-errors.md) |
 | ✅ | Server side functions: name types, exceptions and fields by id, and the C-nano examples with them | [function-api-by-id.md](issues/function-api-by-id.md), done by PR #1336 | [client-errors.md](design/client-errors.md#type-ids) |
-| ✅ | Scanner rules for service and type names: unique case-insensitively, and no type named as its service. The parameter, enumeration value and helper key rules are not scheduled | [clientgen-qualified-names.md](issues/clientgen-qualified-names.md), done by PRs #1324, #1325 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md) |
+| ✅ | Scanner rules for service and type names: unique case-insensitively, and no type named as its service. The parameter and enumeration value name rules by #1338; the helper key rule is not scheduled | [clientgen-qualified-names.md](issues/clientgen-qualified-names.md), done by PRs #1324, #1325, #1338 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md) |
+| ✅ | RealChute: `test_deploy_and_cut` timed out waiting for the cut state. A race in the test between RC_stack's two canopies, not a regression | [realchute-cut-regression.md](issues/realchute-cut-regression.md), done by PR #1344 | — |
+| ✅ | Testing tools: `--load-craft` launches with the craft's default crew, in place of none | [testing-tools-load-craft-crew.md](issues/testing-tools-load-craft-crew.md), done by PR #1340 | — |
+| ✅ | SpaceCenter: `Vessel.Name`, `EditorVessel.Name` and `EditorVessel.Description` return the display text, in place of a localization key for stock craft | [vessel-name-localization.md](issues/vessel-name-localization.md), done by PR #1343 | — |
 
 </details>
 
@@ -314,8 +314,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | Find out what users see with a mismatched client, server or service, per client; document the symptoms in the docs | [client-server-mismatch.md](issues/client-server-mismatch.md) | [protocol-compatibility.md](design/protocol-compatibility.md) |
 | ⬜ | Release what a yielded call holds when its client disconnects; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | Compiled delegates for the KSA control inputs; waits on a `KRPC.Core` release with `Accessor` | [ksa-control-inputs-delegates.md](issues/ksa-control-inputs-delegates.md) | — |
-| ⬜ | Scanner rules for parameter names, enumeration value names and C++ helper keys; no bundled service breaks them | [clientgen-qualified-names.md](issues/clientgen-qualified-names.md) | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md) |
-| ⬜ | Scanner rule for member keys, compared case-insensitively; no bundled service breaks it | [#1237](https://github.com/krpc/krpc/issues/1237) | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md) |
+| ⬜ | Scanner rule for C++ helper keys; no bundled service breaks it | [clientgen-qualified-names.md](issues/clientgen-qualified-names.md) | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md) |
 
 #### Client spec and conformance
 
