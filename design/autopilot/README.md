@@ -24,6 +24,7 @@ oscillation layer damps structural modes the inner loop would otherwise excite.
 | Testing | [test-plan.md](test-plan.md) | The KSP-in-the-loop test craft matrix, metrics, and corner-case catalog. *(In progress.)* |
 | Update timing | [update-timing.md](../synchronization/update-timing.md) | Where in a physics tick the loop runs relative to a program's calls, and the modes that choose it. *(Done, [PR #1070](https://github.com/krpc/krpc/pull/1070).)* |
 | Aerodynamic flight | [aero-extension.md](aero-extension.md) | Extending the controller to aircraft: roll linearization, the aero rate cap, and the Phase 1 and port findings. *(Done, [PR #1191](https://github.com/krpc/krpc/pull/1191), fixing #526.)* |
+| Gimbal lag | [gimbal-lag.md](gimbal-lag.md) | The engine gimbal response lag in the auto-tuner's pole placement. *(In progress, fixes #1347.)* |
 
 ## Proposed extensions (not built)
 
