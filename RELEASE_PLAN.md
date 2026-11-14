@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
-| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 29 of 31 features done |
+| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 31 of 31 features done |
 | ⬜ | [1.0](#10-remaining-protocol-improvements-server-side-function-follow-ups) | Remaining protocol improvements (#906), server side function follow-ups | 0 of 9 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -98,13 +98,10 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 ### Features
 
-| | Feature | Issue | Design doc |
-| --- | --- | --- | --- |
-| 🚧 | JavaScript client for the browser, on WebSockets, in phases. Phases 1 to 6, the function compiler included, done; phase 7, links in the server forms and npm publishing, done. In review in PR #1346 | PR #1346 | [javascript-client.md](design/javascript-client.md) |
-| 🚧 | Name case conversion: one specified algorithm per case style, followed and tested by every client, so `UInt64` is `uint64` and Java enumeration constants match the docs. Breaking renames, so in 0.8. Phases 1 to 3 merged in #1339, phase 4 dropped; phase 5 in the JavaScript client's PR #1346 | PR #1346 | [protocol/name-case-conversion.md](design/protocol/name-case-conversion.md) |
+All done.
 
 <details>
-<summary>Done (29)</summary>
+<summary>Done (31)</summary>
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -137,13 +134,15 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Server side functions: `Match` and `Switch` statements, before the JavaScript compiler's statements; then Python `match` | [switch-statements.md](issues/switch-statements.md), done by PRs #1334, #1337 | [server-side-functions/switch.md](design/server-side-functions/switch.md) |
 | ✅ | Scanner errors disable only the broken members, listed in a problems window with the mods the mod integration framework disabled and the RPCs a missing member breaks. The KSA side waits for a 0.8 core | [#1227](https://github.com/krpc/krpc/issues/1227), fixed by #1345 | [server/partial-loading.md](design/server/partial-loading.md), [server/problem-reporting.md](design/server/problem-reporting.md) |
 | ✅ | Mod integration framework, refactoring first: one registry in `service/` for the services and mods, a build macro, test helpers in krpctools, one binding layer, `ModAPI` loaded at startup, `RequiresMod` in place of `CheckAPI`, tested mod versions in the docs. Phases 1 and 2 in #1340, 3 and 4 in #1341, 5 to 7 in #1342 | [mod-integration-framework.md](issues/mod-integration-framework.md), done by PRs #1340, #1341, #1342 | [services/mod-integration-framework/](design/services/mod-integration-framework/README.md) |
+| ✅ | JavaScript client for the browser and Node.js, on WebSockets: calls, streams, events, server side functions and a compiler from JavaScript functions, TypeScript declarations, docs, npm publishing. The follow-ups are not scheduled | PR #1346 | [javascript-client.md](design/javascript-client.md) |
+| ✅ | Name case conversion: one specified algorithm per case style, followed and tested by every client, so `UInt64` is `uint64` and Java enumeration constants match the docs. Breaking renames. Phases 1 to 3 in #1339, phase 4 dropped, phase 5 in #1346 | PRs #1339, #1346 | [protocol/name-case-conversion.md](design/protocol/name-case-conversion.md) |
 
 </details>
 
 ### Merged
 
 <details>
-<summary>Done (39)</summary>
+<summary>Done (41)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
@@ -186,6 +185,8 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | In-game tests: install a mod zip whose folder sits at the archive root, with no `GameData` | #1316 | — |
 | ✅ | Start the remaining servers when one fails to start, and name each that failed | #1330 | — |
 | ✅ | Build and CI: the build tooling tests grouped in `//tools/build:test` | #1331 | — |
+| ✅ | A new install starts with a running default server: no `settings.cfg` shipped, missing or unreadable settings keep their defaults, auto-start on; a wider server window; "One RPC per update" removed, breaking; getting started guide refreshed. KSA follows | #1349 | — |
+| ✅ | Client guides: the Values section names each language's own values, not the kRPC types | #1351 | — |
 
 </details>
 
@@ -193,14 +194,10 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | Clients: call templates, a call with no instance or arguments for `CallWithArguments` | [call-with-arguments-template.md](issues/call-with-arguments-template.md) | [server-side-functions/call-templates.md](design/server-side-functions/call-templates.md) |
 | 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
-| ⬜ | Docs: refresh the third-party projects page: a community note, listings by PR or Discord, a one-time prune | [docs-third-party-page.md](issues/docs-third-party-page.md) | — |
-| 🚧 | Auto-pilot: tune for the engine gimbal response lag (`gimbalResponseSpeed`), which limit-cycles a gimbal-steered booster | [#1347](https://github.com/krpc/krpc/issues/1347), PR #1348 | [autopilot/gimbal-lag.md](design/autopilot/gimbal-lag.md) |
-| ⬜ | Docs: service index pages without the "API" suffix, each with an example showing the service's name in each client, and one page for a small service | [docs-service-index-pages.md](issues/docs-service-index-pages.md) | — |
 
 <details>
-<summary>Done (30)</summary>
+<summary>Done (34)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -234,6 +231,10 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | RealChute: `test_deploy_and_cut` timed out waiting for the cut state. A race in the test between RC_stack's two canopies, not a regression | [realchute-cut-regression.md](issues/realchute-cut-regression.md), done by PR #1344 | — |
 | ✅ | Testing tools: `--load-craft` launches with the craft's default crew, in place of none | [testing-tools-load-craft-crew.md](issues/testing-tools-load-craft-crew.md), done by PR #1340 | — |
 | ✅ | SpaceCenter: `Vessel.Name`, `EditorVessel.Name` and `EditorVessel.Description` return the display text, in place of a localization key for stock craft | [vessel-name-localization.md](issues/vessel-name-localization.md), done by PR #1343 | — |
+| ✅ | Clients: call templates, a call with no instance or arguments for `CallWithArguments`, which now requires one; breaking | [call-with-arguments-template.md](issues/call-with-arguments-template.md), done by PR #1352 | [server-side-functions/call-templates.md](design/server-side-functions/call-templates.md) |
+| ✅ | Auto-pilot: tune for the engine gimbal response lag (`gimbalResponseSpeed`), which limit-cycles a gimbal-steered booster | [#1347](https://github.com/krpc/krpc/issues/1347), fixed by #1348 | [autopilot/gimbal-lag.md](design/autopilot/gimbal-lag.md) |
+| ✅ | Docs: service index pages without the "API" suffix, each saying what the service is for with an example per client, and the services grouped: the server's, the stock game's, then the mods. The member page is titled "Service" in place of one page for a small service | [docs-service-index-pages.md](issues/docs-service-index-pages.md), done by PR #1350 | — |
+| ✅ | Docs: the third-party projects page, resolved by removing it: most links were stale or do not work with 0.8, and the docs link the forum thread and Discord in its place | [docs-third-party-page.md](issues/docs-third-party-page.md), done by PR #1350 | — |
 
 </details>
 
