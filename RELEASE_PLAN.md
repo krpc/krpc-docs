@@ -195,6 +195,7 @@ All done.
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
+| ⬜ | MechJeb2: the 0.8.0 changelog relative to KRPC.MechJeb 0.7.1, and removing `Operation.MakeNode`, deprecated in 0.7.1 | — | [services/mechjeb.md](design/services/mechjeb.md#changelog-for-080) |
 
 <details>
 <summary>Done (34)</summary>
@@ -301,8 +302,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | 🚧 | RemoteTech API bindings and KAC alarm actions | [remotetech-kac-api.md](issues/remotetech-kac-api.md) | [services/kac-remotetech-tests-and-api.md](design/services/kac-remotetech-tests-and-api.md) |
 | ⬜ | InfernalRobotics input linking and sun tracking | [infernal-robotics-input-linking.md](issues/infernal-robotics-input-linking.md) | [services/infernal-robotics-input-linking.md](design/services/infernal-robotics-input-linking.md) |
 | 🚧 | Principia support; phase 1 shipped as a docs page, phases 2 and 3 wait on upstream | [#767](https://github.com/krpc/krpc/issues/767) | [services/principia-service.md](design/services/principia-service.md) |
-| ⬜ | MechJeb2 service overhaul, after the minimal port in #1326: the API layout, members from KRPC.MechJeb #29, `OperationEccentricity` and the to-do list modules, and the defects inherited from KRPC.MechJeb | [mechjeb-overhaul.md](issues/mechjeb-overhaul.md) | [services/mechjeb.md](design/services/mechjeb.md) |
-| ⬜ | MechJeb2 stage stats from MechJeb's fuel-flow simulation, once MechJeb can share it | [#311](https://github.com/krpc/krpc/issues/311) | [services/mechjeb.md](design/services/mechjeb.md) |
+| ⬜ | MechJeb2 service overhaul, after the minimal port in #1326: the API layout, members from KRPC.MechJeb #29, `OperationEccentricity` and the to-do list modules, the defects inherited from KRPC.MechJeb, the 0.8.0 changelog against KRPC.MechJeb 0.7.1, and stage stats from MechJeb's fuel-flow simulation once MechJeb can share it | [#311](https://github.com/krpc/krpc/issues/311) | [services/mechjeb.md](design/services/mechjeb.md) |
 | ⬜ | SCANsat phase 2: science experiments, background scanning, Breaking Ground surface features, survey waypoints | [mod-integrations-index.md](issues/mod-integrations-index.md) | [services/scansat.md](design/services/scansat.md) |
 | ⛔ | Per-thruster RCS control through IndividualRCS; a PR from an outside contributor | PR #1245 | — |
 
