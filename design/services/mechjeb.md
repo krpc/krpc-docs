@@ -1,8 +1,10 @@
 # MechJeb2 service
 
-**Status:** in progress. Phase 1, the port, done in PR #1326, except its 0.8.0 changelog and
-the removal of `Operation.MakeNode`, which must land before 0.8.0 ships. Phases 2 to 8, the overhaul and the stage stats,
-not scheduled. Issues [#288](https://github.com/krpc/krpc/issues/288)
+**Status:** in progress. Phase 1, the port, done in PR #1326. Its 0.8.0 changelog, the removal
+of `Operation.MakeNode` and phase 2 are on branch `mechjeb-improvements`, for PR #1359, and land
+before 0.8.0 ships. Phase 4, the layout decision, is settled: the window layout, as a clean
+break in 0.8. Phases 3, 5, 6 and 7 are built on branch `mechjeb-features`, stacked on it, for
+PR #1360, also before 0.8.0 ships. Phase 8, the stage stats, is blocked. Issues [#288](https://github.com/krpc/krpc/issues/288)
 (MechJeb2 and Kerbal Engineer Redux services; KER is in
 [kerbal-engineer-redux.md](kerbal-engineer-redux.md)) and
 [#311](https://github.com/krpc/krpc/issues/311) (stage stats), from the
@@ -33,16 +35,21 @@ The service treats 0.7.1 as its previous release.
 
 * **Changelog baseline.** Entries for `service/MechJeb` are relative to 0.7.1. A member removed
   or changed since 0.7.1 gets an entry, even though it never shipped in kRPC.
-* **Deprecate rather than remove.** A 0.7.1 member that the service replaces is deprecated for
-  one release cycle, then removed in the next release. This holds for the port and for every
-  phase of the overhaul.
-* **Exceptions.** These are removed outright, each with a `**Breaking:**` entry:
-  * A member whose MechJeb feature is gone in 2.15, which cannot keep working. The port's
-    "Removed with MechJeb" members are these.
-  * `MechJeb.APIReady`. In 0.8 the mod services' availability members follow the mod
-    integration framework, and the other services' members of this kind break without a
-    deprecation, as Infernal Robotics' `Ready` does (#1341).
-  * A member 0.7.1 already deprecated, which has had its release cycle: `Operation.MakeNode`.
+* **Clean break in 0.8.** 0.8 moves the API to the [window layout](#api-layout) and removes
+  the 0.7.1 members it replaces, with no deprecated aliases. Ruled 2026-11-15. Each removal or
+  rename gets a `**Breaking:**` entry.
+  * 0.8 is the service's first kRPC release, so a break now reaches only 0.7.1 scripts. A break
+    in a later release would reach kRPC users.
+  * 0.7.1 does not load on MechJeb 2.15, and 0.8 breaks client API elsewhere without aliases,
+    so a 0.7.1 script needs editing for 0.8 in any case.
+  * A deprecation release would carry two layouts of about 300 members, with untested wrappers.
+* **Migration guide.** A docs page maps each 0.7.1 member to its replacement. It ships in the
+  0.8 docs only, and is dropped in the release after 0.8.
+* **After 0.8.** A replaced member is deprecated for one release cycle, then removed, as in the
+  other services.
+* Removed in #1359, before the layout change: the port's "Removed with MechJeb" members, whose
+  MechJeb feature is gone in 2.15; `MechJeb.APIReady`, which breaks without a deprecation as
+  Infernal Robotics' `Ready` does (#1341); and `Operation.MakeNode`, deprecated in 0.7.1.
 
 ### Changelog for 0.8.0
 
@@ -65,7 +72,7 @@ and updated for MechJeb 2.15.4.0 (#1326)". It treats the service as new. Against
   exception, as MechJeb 2.15 has no such mode (#1326)
 - **Breaking:** Remove `MechJeb.APIReady`, in place of `MechJeb.Available` and `MechJeb.Ready`
   (#1326)
-- **Breaking:** Remove `Operation.MakeNode`, deprecated in 0.7.1 (#NNNN)
+- **Breaking:** Remove `Operation.MakeNode`, deprecated in 0.7.1 (#1359)
 - `OperationLan.NewLAN` and `OperationLongitude.NewSurfaceLongitude` set the same longitude
   (#1326)
 - Disabling the ascent autopilot releases the autopilots of both ascent paths (#1326)
@@ -74,33 +81,40 @@ and updated for MechJeb 2.15.4.0 (#1326)". It treats the service as new. Against
 ```
 
 * **`MakeNode` needs code.** The port keeps `Operation.MakeNode`. The PR that writes these
-  entries removes it, and is `#NNNN`. No test or doc example uses it.
+  entries removes it, and is #1359. No test or doc example uses it.
 * **Timing.** The changelog and the `MakeNode` removal land before 0.8.0 ships, so the removal
   is in the release that ends its deprecation.
 * The changelog rules let only the PR that adds a component edit its `CHANGELOG.md`. The PR that
   writes these entries is an exception: it rewrites the #1326 entry in
   `service/MechJeb/CHANGELOG.md` directly.
-* Each later phase adds its entries in a fragment, relative to 0.7.1 in the same way.
+* Each later phase adds its entries in a fragment, relative to 0.7.1 in the same way. #1360's
+  fragment lists the layout change as `**Breaking:**` entries, one per moved class, and links
+  the migration guide.
 
 ## Phases
 
-Each phase is one pull request, unless it says otherwise. Each one adds in-game tests to
-`service/MechJeb/test/test_mechjeb.py` and a changelog fragment, and takes the next
-`ksp-vX.Y.Z` milestone.
+Two pull requests carry the work for 0.8, and both land before 0.8 ships:
+
+* #1359, branch `mechjeb-improvements`: the rest of phase 1 and phase 2, in the 0.7.1 layout.
+* #1360, branch `mechjeb-features`, stacked on it: phases 3, 5, 6 and 7.
+
+Each phase adds in-game tests and changelog entries. The tests in `service/MechJeb/test/` have
+one file per MechJeb window, with the shared base classes in `mechjeb_test_case.py`.
 
 | Phase | Work | Changes the API | Depends on |
 | --- | --- | --- | --- |
-| 1. Port | [The port](#phase-1-the-port), done in #1326. The [0.8.0 changelog](#changelog-for-080) and the `MakeNode` removal are still open, and are due in 0.8.0 | Ports 0.7.1 | — |
-| 2. Defect fixes | The fixes under [Inherited defects](#fixes) | Adds throws and remarks only | — |
-| 3. Planner and Smart A.S.S. members | `OperationEccentricity`. From [#29](#members-from-29): `OperationTransfer.Capture`, `PlanCapture`, `Rendezvous`, `LagTime` and `Coplanar`, with `InterceptOnly` and `SimpleTransfer` deprecated, and `SmartASS.Roll` | Additive | — |
-| 4. Layout decision | Settle the [open questions](#open-questions): the layout, the supported MechJeb versions, and Genhis' agreement. Record the ruling here. No code | — | — |
-| 5. Ascent members | The ascent members [#29](#members-from-29) adds, placed in the layout from phase 4: the LAN launches and their `AscentLaunchMode` values, `OverrideWarpToPlane`, `RollAltitude`, the Qα limit and readouts, and the PVG settings | Additive | 2, 4 |
-| 6. Layout migration | Move to the layout from phase 4, deprecating the members it replaces. Skipped if phase 4 keeps the 0.7.1 layout | Deprecations | 5 |
-| 7. To-do list modules | Advanced transfer, attitude adjustment, rover autopilot, spaceplane autoland. One PR per module | Additive | 4 |
+| 1. Port | [The port](#phase-1-the-port), done in #1326. The [0.8.0 changelog](#changelog-for-080) and the `MakeNode` removal are in #1359 | Ports 0.7.1 | — |
+| 2. Defect fixes | The fixes under [Inherited defects](#fixes), in #1359. It also splits the tests into a file per MechJeb module | Adds throws and remarks only | — |
+| 3. Planner and Smart A.S.S. members | Done in #1360. `OperationEccentricity`. From [#29](#members-from-29): `OperationTransfer.Capture`, `PlanCapture`, `Rendezvous`, `LagTime` and `Coplanar`, replacing `InterceptOnly` and `SimpleTransfer`, and `SmartASS.Roll` | Additive, and removes two members | — |
+| 4. Layout decision | Done: [Phase 4: rulings](#phase-4-rulings). No code | — | — |
+| 6. Window layout | Built in #1360. Move to the [window layout](#api-layout) as a clean break, and add the migration guide. Lands before phase 5 | Breaking | 4 |
+| 5. Ascent members | Built in #1360. The ascent members [#29](#members-from-29) adds, in the window layout: the LAN launches and their `AscentLaunchMode` values, `OverrideWarpToPlane`, `RollAltitude`, the Qα limit and readouts, and the PVG settings | Additive | 2, 6 |
+| 7. To-do list modules | Built in #1360. Advanced transfer, attitude adjustment, rover autopilot, spaceplane autoland, each a window class | Additive | 6 |
 | 8. Stage stats | The [stage stats](#stage-stats) | Additive | MechJeb sharing the simulation |
+| 9. Window visibility | Not decided whether it is needed. Show and hide each MechJeb window from a script, as a `Visible` property of each window class. Noted 2026-11-15 | Additive | 6 |
 
-* Phase 3 touches only the maneuver planner and Smart A.S.S., which mirror one MechJeb window
-  each. They sit in the same place under each candidate layout, so they need not wait on phase 4.
+* Phases 5 and 6 keep their numbers from before the layout ruling. Phase 6 now comes first, so
+  phase 5 adds its members straight into the window layout.
 * Phase 5 needs phase 2. Exposing `LimitQaEnabled` interacts with the fix that sets it from the
   ascent path. Decide whether a set value survives a later path change, and document it.
 * Phase 5 also settles the two open choices in the #29 table: whether `LaunchToLan` is PVG only,
@@ -156,8 +170,8 @@ next to Genhis. MechJeb names are fields of `MechJebModuleAscentSettings` unless
 | `LimitingAoA`, `CurrentMaxAoA` | `LimitingAoA`, the autopilot's `CurrentMaxAoA` | Take | Read-only. Degrees |
 | PVG settings: `DesiredAttachAltFixed`, `DesiredFPA`, `CoastBeforeFlag`, `MinDeltaV`, `LastStage`, `OptimizeStage(Flag)`, `CoastStage(Flag)`, `SpinupStage(Flag)`, `SpinupAngularVelocity`, `SpinupLeadTime`, `UnguidedStages(Flag)` | Same names, the stages from their `...Internal` fields | Take | `DesiredFPA` and `SpinupAngularVelocity` hold radians and rad/s, while the window shows degrees and rpm; pick one and document it. #29 exposes `UnguidedStages` read-only. MechJeb also has `MaxCoast`, `MinCoast`, `PreStageTime` and `OptimizerPauseTime`, which #29 omits |
 | `AscentAutopilot.TimedLaunch` | the autopilot's `TimedLaunch` | Skip | `LaunchMode` covers it |
-| `OperationTransfer.Capture`, `PlanCapture`, `Rendezvous`, `LagTime`, `Coplanar` | `OperationGeneric` | Take | `LagTime` in seconds replaces the removed `PeriodOffset`. Keep `InterceptOnly` and `SimpleTransfer` as deprecated aliases |
-| Flat `AscentAutopilot`, `AscentType` 0 or 1 | | Decide with #22 | Breaks `AscentPathClassic`, `AscentPathPVG` and `AscentPathIndex`. If taken, deprecate them rather than remove them |
+| `OperationTransfer.Capture`, `PlanCapture`, `Rendezvous`, `LagTime`, `Coplanar` | `OperationGeneric` | Take | `LagTime` in seconds replaces the removed `PeriodOffset`. They replace `InterceptOnly` and `SimpleTransfer`, removed in the clean break |
+| Flat `AscentAutopilot`, `AscentType` 0 or 1 | | Do not take | The window layout replaces the ascent classes, with `AscentGuidance.AscentType` in place of `AscentPathIndex` |
 | Quickload re-initialization | | Not needed | The port looks up MechJeb on each call |
 | Throttle smoothing bindings | | Do not take | MechJeb 2.15.4.0 has no such members |
 | Removing `OperationLan.NewLAN`, `OperationLongitude.NewSurfaceLongitude` | | Do not take | The port keeps them on the target controller's longitude |
@@ -203,7 +217,18 @@ MechJeb 2.15 reads these settings only under a condition the API cannot set. Wit
 * Document that `FixedCoast` needs a coast stage, set in MechJeb's PVG settings window. Phase 5
   exposes the coast stage.
 * Apply the Smart A.S.S. axis settings after `Engage`, and add the missing "Requires" remarks.
-* Add a test case for each fix to `service/MechJeb/test/test_mechjeb.py`.
+* Add a test case for each fix, in the test file of the module it changes.
+
+As implemented in #1359:
+
+* `LandUntargeted` also throws on a landed vessel, as MechJeb's window disables both landing
+  buttons on the ground.
+* `MakeNodes` reads the vessel's nodes through the planner's `GetManeuverNodes`, which leaves out
+  the landing predictions' aerobrake node, as the window does.
+* `Update` sets the axes only in the three surface modes, the ones whose window section calls
+  `SetAxisControl`.
+* Two fixes have no in-game test. The API cannot read `LimitQaEnabled` until phase 5 exposes it,
+  and no operation's output makes `PlaceManeuverNode` fail on demand.
 
 ## Stage stats
 
@@ -217,11 +242,120 @@ the cases in [Context](#context) that the stock simulation does not.
 * The general "should stage now" check in #311 is a negative result, listed in
   [RELEASE_PLAN.md](../../RELEASE_PLAN.md).
 
-## Open questions
+## Phase 4: rulings
 
-* Genhis' agreement, credit, and what happens to the external project. Genhis no longer
-  maintains it (#28), and the #29 fork has users. Its 0.7.1 API is kept, as
-  [Compatibility with KRPC.MechJeb 0.7.1](#compatibility-with-krpcmechjeb-071) sets out.
-* Which MechJeb versions to support.
-* The API layout: #22's window layout, #29's flat ascent autopilot, or the 0.7.1 layout with
-  members added.
+Settled on 2026-11-15.
+
+* **Layout.** The API follows MechJeb's windows, as Genhis planned in #22: the
+  [window layout](#api-layout). 0.8 moves to it as a clean break, under
+  [Compatibility](#compatibility-with-krpcmechjeb-071).
+* **Inheritance.** The layout does not wait for inheritance (#905), which targets 1.0. Exposing
+  a base class later is additive, as the flattened copies stay. Candidates are `Operation`, with
+  `MakeNodes`, `ErrorMessage` and `TimeSelector`, and an autopilot base with `Enabled` and
+  `Status`. The window classes override no member a base would expose, as the inheritance rules
+  make an override of an exposed member a scanner error.
+* **MechJeb versions.** The latest MechJeb release only, now 2.15.4.0. The pin moves with each
+  release. The dev stream is best effort: members bind by name, so a change fails only the RPCs
+  that use it.
+* **Genhis.** Genhis agreed to the move into kRPC. The GPLv3 credit stays in `LICENSE`, the
+  assembly copyright and the docs page.
+
+## API layout
+
+The API follows MechJeb's windows: a setting is found where MechJeb's GUI shows it, under the
+window's name. Ruled 2026-11-15, as the [phase 4 rulings](#phase-4-rulings) record. Phase 6
+builds it.
+
+### Rules
+
+* **One class per window.** A class takes the window's title, without spaces: Ascent Guidance is
+  `AscentGuidance`. A sub-window that a window opens is a property of it: Ascent Settings is
+  `AscentGuidance.Settings`.
+* **A button takes the window's label**, in the API's casing: "Land at target" is
+  `LandAtTarget`, "Execute next node" is `ExecuteNextNode`. A setting keeps its 0.7.1 name, or
+  MechJeb's field name, as the labels are often abbreviated or shared.
+* **A setting no window shows is not exposed**, such as `LimitQaEnabled`, which the ascent
+  window sets from the path, and the PVG settings MechJeb's window comments out.
+* **A single setting shown in several windows is a property of each.** The node executor's
+  "Auto-warp" is `Autowarp` on Ascent Settings, the maneuver planner, Landing Guidance and the
+  Rendezvous Autopilot, all one MechJeb value.
+* **A group of settings shown in several windows is one object**, which each window returns.
+  The thrust limiters and the autostaging settings appear in Ascent Settings and in Utilities.
+* **State with no window** stays in its own class. `TargetController` holds MechJeb's target,
+  which the game's target sets, and which several windows read.
+* A window's side effects on MechJeb's settings happen in the class too, as the
+  [phase 2 fix](#fixes) to `LimitQaEnabled` does.
+
+### Classes
+
+```text
+MechJeb                     Available, Ready, and one property per window below
+  AscentGuidance            Enabled, Status, AscentType, the target orbit, the timed launches
+    .Settings  AscentSettings      roll, AoA limit, corrective steering, autostage, deploys,
+                                   skip circularization, Autowarp, .Staging, .Thrust
+    .PVGSettings  PVGSettings      pitch program, triggers, coast, Qα limit, stages (phase 5)
+    .ClassicPath  ClassicPath      turn shape, automatic path
+  Utilities                 .Staging, .Thrust, solar panel and antenna deploy
+    .Staging  Autostaging          Enabled, AutostageOnce, delays, limit, fairings, hot staging
+    .Thrust   ThrustLimiter        the limiters, intakes, differential and electric throttle
+  ManeuverPlanner           the operations, and the node execution of the window's lower half
+  LandingGuidance           target coordinates, land at target or somewhere, settings, Status
+  RendezvousAutopilot       as now, plus Autowarp
+  DockingAutopilot          as now
+  AircraftAutopilot         the members of AirplaneAutopilot
+  SmartASS                  as now
+  SmartRCS                  as now, with the RCS settings of its window
+  Translatron               as now
+  TargetController          as now, without the position target members
+  AircraftApproach          phase 7: the Aircraft Approach & Autoland window
+  RoverAutopilot            phase 7: the Rover Autopilot window, with its waypoints
+  AttitudeAdjustment        phase 7: the attitude controller selection
+ManeuverPlanner.OperationAdvancedTransfer   phase 7: the advanced transfer operation
+```
+
+`AircraftApproach` shortens the window's title, "Aircraft Approach & Autoland".
+
+### Implementation notes
+
+Built in #1360, 2026-11-15.
+
+* **Inheritance.** `Enabled` is declared once, on the module base, and a subclass changes the
+  internal `SetEnabled` instead. No window class overrides an exposed member.
+* **Phase 5.** The LAN launches are PVG only, as MechJeb's window offers them. `DesiredFPA` is
+  in degrees, as the service's other angles are, and `SpinupAngularVelocity` in rad/s, as
+  SpaceCenter's angular velocities are. The window shows rpm.
+* **Read-only fields.** MechJeb declares the rover's brake and stability toggles `readonly`,
+  and its GUI writes them by reflection. `MemberBinder.ReadOnlyField` in `core` binds them.
+* **Rover Autopilot.** MechJeb's window holds the rover controller while any of its controls is
+  on. The class does the same when a control is set. The waypoint editor window is out of scope:
+  the class adds, lists and clears waypoints by position.
+* **Advanced transfer.** Only the limited-time search: the porkchop mode needs a point picked on
+  the window's plot. The first `MakeNodes` starts the search in the background and throws until
+  it finishes, as MechJeb's does.
+* **Attitude Adjustment.** The controller selection and RCS auto mode. Each controller's tuning
+  and the debug arrows are left out.
+* **Aircraft Approach.** The navball landing guidance, a display aid, is left out.
+
+### Moves from 0.7.1
+
+The migration guide lists every member. By class:
+
+| 0.7.1 | 0.8 |
+| --- | --- |
+| `AscentAutopilot` | `AscentGuidance`, its target orbit and launches. Its roll, AoA, steering, staging and deploy settings move to `AscentGuidance.Settings` |
+| `AscentAutopilot.AscentPathIndex` (0 or 2) | `AscentGuidance.AscentType`, an `AscentType` enumeration with `Classic` and `PVG` |
+| `AscentAutopilot.ThrustController`, `StagingController` | `AscentGuidance.Settings.Thrust`, `Staging` |
+| `AscentClassic` | `AscentGuidance.ClassicPath` |
+| `AscentPVG` | `AscentGuidance.PVGSettings`. `DesiredApoapsis`, `AttachAltFlag` and `DesiredAttachAlt` move to `AscentGuidance`, as the main window shows them |
+| `MechJeb.ThrustController`, `StagingController` | `Utilities.Thrust`, `Utilities.Staging` |
+| `MechJeb.AntennaController`, `SolarPanelController` | `Utilities`: the deploy and retract buttons and the automatic deploy settings |
+| `MechJeb.NodeExecutor` | `ManeuverPlanner`: `ExecuteNextNode`, `ExecuteAllNodes`, `AbortNodeExecution`, `ExecutingNode`, `Autowarp`, `LeadTime` |
+| `MechJeb.RCSController` | `SmartRCS`: `RCSThrottle`, `RCSForRotation`. `SmartRCS.RCSController` goes |
+| `LandingAutopilot` | `LandingGuidance`. `LandAtPositionTarget` is `LandAtTarget`, `LandUntargeted` is `LandSomewhere`, `StopLanding` is `AbortAutoland` |
+| `TargetController.SetPositionTarget`, `PickPositionTargetOnMap`, `GetPositionTargetString`, `GetPositionTargetPosition` | `LandingGuidance`, which enters the target coordinates in MechJeb's GUI |
+| `AirplaneAutopilot` | `AircraftAutopilot` |
+| `MechJeb.AscentAutopilot`, `AirplaneAutopilot`, `LandingAutopilot`, and the controller properties | Removed, as their classes moved |
+
+Unchanged: `ManeuverPlanner`'s operations and `TimeSelector`, `SmartASS`, `Translatron`,
+`DockingAutopilot`, `RendezvousAutopilot`, the rest of `TargetController`, and the enumerations
+other than the new `AscentType`.
