@@ -88,8 +88,12 @@ and updated for MechJeb 2.15.4.0 (#1326)". It treats the service as new. Against
   writes these entries is an exception: it rewrites the #1326 entry in
   `service/MechJeb/CHANGELOG.md` directly.
 * Each later phase adds its entries in a fragment, relative to 0.7.1 in the same way. #1360's
-  fragment lists the layout change as `**Breaking:**` entries, one per moved class, and links
-  the migration guide.
+  fragment lists the layout change as `**Breaking:**` entries, one per moved class, and points
+  to the migration guide.
+* #1360 edits the entries above that the layout change makes false. It drops the
+  `AscentPathIndex` entry, as `AscentType` replaces the member, and renames the members in
+  #1359's fragment to their window classes, such as `LandingGuidance.LandAtTarget`.
+* The `core` change of #1360, `MemberBinder.ReadOnlyField`, has its own entry under `core`.
 
 ## Phases
 
@@ -115,10 +119,11 @@ one file per MechJeb window, with the shared base classes in `mechjeb_test_case.
 
 * Phases 5 and 6 keep their numbers from before the layout ruling. Phase 6 now comes first, so
   phase 5 adds its members straight into the window layout.
-* Phase 5 needs phase 2. Exposing `LimitQaEnabled` interacts with the fix that sets it from the
-  ascent path. Decide whether a set value survives a later path change, and document it.
-* Phase 5 also settles the two open choices in the #29 table: whether `LaunchToLan` is PVG only,
-  and the units of `DesiredFPA` and `SpinupAngularVelocity`.
+* Phase 5 left `LimitQaEnabled` unexposed, so the phase 2 fix that sets it from the ascent path
+  stands alone. No window shows the setting.
+* Phase 5 settled the two open choices in the #29 table, as the
+  [implementation notes](#implementation-notes) record.
+* What phases 5 and 7 leave out is listed under [Not built](#not-built).
 
 ## Phase 1: the port
 
@@ -160,15 +165,15 @@ next to Genhis. MechJeb names are fields of `MechJebModuleAscentSettings` unless
 
 | Member | MechJeb | Verdict | Notes |
 | --- | --- | --- | --- |
-| `SmartASS.Roll` | `MechJebModuleSmartASS.rol` | Take | Degrees. Applies with `ForceRoll` in the orbital, target, kill rotation and node modes |
-| `AscentAutopilot.DesiredLan`, `LaunchToLan(lan)` | `DesiredLan`, `LaunchingToLan` | Take | MechJeb offers the launch for PVG only; #29 does not check the path. Decide whether to match |
+| `SmartASS.Roll` | `MechJebModuleSmartASS.rol` | Take | Degrees. Applies with `ForceRoll` in every mode but kill rotation and the surface modes, the ones that point in a direction |
+| `AscentAutopilot.DesiredLan`, `LaunchToLan(lan)` | `DesiredLan`, `LaunchingToLan` | Take | MechJeb offers the launch for PVG only; #29 does not check the path. Taken PVG only |
 | `AscentAutopilot.LaunchToMatchLan()` | `LaunchingToMatchLan` | Take, fixed | #29 times it with the minimum time to the target's plane and sets the inclination, as `LaunchToTargetPlane` does. MechJeb's "Launch to target LAN" (PVG only) times it to `target.LAN - LaunchLANDifference` at `DesiredInclination`, which it keeps |
 | `AscentLaunchMode.Lan`, `MatchLan` | | Take | Without them both launches report `Unknown`, which `AbortTimedLaunch` refuses |
 | `AscentAutopilot.OverrideWarpToPlane` | `OverrideWarpToPlane` | Take | |
 | `AscentAutopilot.RollAltitude` | `RollAltitude` | Take | Meters, the altitude above which the roll is controlled |
-| `LimitQa`, `LimitQaEnabled` | `LimitQa`, `LimitQaEnabled` | Take | Pa.rad, the Q-alpha limit. MechJeb's ascent window sets `LimitQaEnabled` to whether the path is PVG each frame it draws, which overrides a set value |
+| `LimitQa`, `LimitQaEnabled` | `LimitQa`, `LimitQaEnabled` | Take `LimitQa` only | Pa.rad, the Q-alpha limit, on `PVGSettings`. MechJeb's ascent window sets `LimitQaEnabled` to whether the path is PVG each frame it draws, which overrides a set value, so it stays unexposed |
 | `LimitingAoA`, `CurrentMaxAoA` | `LimitingAoA`, the autopilot's `CurrentMaxAoA` | Take | Read-only. Degrees |
-| PVG settings: `DesiredAttachAltFixed`, `DesiredFPA`, `CoastBeforeFlag`, `MinDeltaV`, `LastStage`, `OptimizeStage(Flag)`, `CoastStage(Flag)`, `SpinupStage(Flag)`, `SpinupAngularVelocity`, `SpinupLeadTime`, `UnguidedStages(Flag)` | Same names, the stages from their `...Internal` fields | Take | `DesiredFPA` and `SpinupAngularVelocity` hold radians and rad/s, while the window shows degrees and rpm; pick one and document it. #29 exposes `UnguidedStages` read-only. MechJeb also has `MaxCoast`, `MinCoast`, `PreStageTime` and `OptimizerPauseTime`, which #29 omits |
+| PVG settings: `DesiredAttachAltFixed`, `DesiredFPA`, `CoastBeforeFlag`, `MinDeltaV`, `LastStage`, `OptimizeStage(Flag)`, `CoastStage(Flag)`, `SpinupStage(Flag)`, `SpinupAngularVelocity`, `SpinupLeadTime`, `UnguidedStages(Flag)` | Same names, the stages from their `...Internal` fields | Take | `DesiredFPA` and `SpinupAngularVelocity` hold radians and rad/s, while the window shows degrees and rpm; taken as degrees and rad/s. #29 exposes `UnguidedStages` read-only; it is settable here, through the window's text. `DesiredAttachAltFixed` is reached through `DesiredAttachAlt`, which picks the field MechJeb reads. MechJeb also has `MaxCoast`, `MinCoast`, `PreStageTime` and `OptimizerPauseTime`, which #29 omits and no window shows |
 | `AscentAutopilot.TimedLaunch` | the autopilot's `TimedLaunch` | Skip | `LaunchMode` covers it |
 | `OperationTransfer.Capture`, `PlanCapture`, `Rendezvous`, `LagTime`, `Coplanar` | `OperationGeneric` | Take | `LagTime` in seconds replaces the removed `PeriodOffset`. They replace `InterceptOnly` and `SimpleTransfer`, removed in the clean break |
 | Flat `AscentAutopilot`, `AscentType` 0 or 1 | | Do not take | The window layout replaces the ascent classes, with `AscentGuidance.AscentType` in place of `AscentPathIndex` |
@@ -215,7 +220,7 @@ MechJeb 2.15 reads these settings only under a condition the API cannot set. Wit
 * Set `LimitQaEnabled` to `AscentType == PVG` in the `AscentPathIndex` setter and on enabling the
   ascent autopilot, as MechJeb's ascent window does.
 * Document that `FixedCoast` needs a coast stage, set in MechJeb's PVG settings window. Phase 5
-  exposes the coast stage.
+  exposed the coast stage, and the remark now names `PVGSettings.CoastStageFlag`.
 * Apply the Smart A.S.S. axis settings after `Engage`, and add the missing "Requires" remarks.
 * Add a test case for each fix, in the test file of the module it changes.
 
@@ -227,7 +232,7 @@ As implemented in #1359:
   the landing predictions' aerobrake node, as the window does.
 * `Update` sets the axes only in the three surface modes, the ones whose window section calls
   `SetAxisControl`.
-* Two fixes have no in-game test. The API cannot read `LimitQaEnabled` until phase 5 exposes it,
+* Two fixes have no in-game test. The API cannot read `LimitQaEnabled`, which stays unexposed,
   and no operation's output makes `PlaceManeuverNode` fail on demand.
 
 ## Stage stats
@@ -300,7 +305,7 @@ MechJeb                     Available, Ready, and one property per window below
     .Thrust   ThrustLimiter        the limiters, intakes, differential and electric throttle
   ManeuverPlanner           the operations, and the node execution of the window's lower half
   LandingGuidance           target coordinates, land at target or somewhere, settings, Status
-  RendezvousAutopilot       as now, plus Autowarp
+  RendezvousAutopilot       as now, plus Autowarp and MaxClosingSpeed
   DockingAutopilot          as now
   AircraftAutopilot         the members of AirplaneAutopilot
   SmartASS                  as now
@@ -309,6 +314,7 @@ MechJeb                     Available, Ready, and one property per window below
   TargetController          as now, without the position target members
   AircraftApproach          phase 7: the Aircraft Approach & Autoland window
   RoverAutopilot            phase 7: the Rover Autopilot window, with its waypoints
+    .Waypoints  RoverWaypoint  position, radius, name and speed limits of the Waypoints window
   AttitudeAdjustment        phase 7: the attitude controller selection
 ManeuverPlanner.OperationAdvancedTransfer   phase 7: the advanced transfer operation
 ```
@@ -326,15 +332,62 @@ Built in #1360, 2026-11-15.
   SpaceCenter's angular velocities are. The window shows rpm.
 * **Read-only fields.** MechJeb declares the rover's brake and stability toggles `readonly`,
   and its GUI writes them by reflection. `MemberBinder.ReadOnlyField` in `core` binds them.
-* **Rover Autopilot.** MechJeb's window holds the rover controller while any of its controls is
-  on. The class does the same when a control is set. The waypoint editor window is out of scope:
-  the class adds, lists and clears waypoints by position.
+* **Rover Autopilot.** MechJeb's rover window holds the rover controller while any of its
+  controls is on, and the controller runs the window's update each frame while the window is
+  closed. The class runs that update when a control is set, so the controller lets go once a
+  drive ends, as it does for a player.
+* **Rover waypoints.** `RoverWaypoint` wraps MechJeb's waypoint object, with the fields the
+  Waypoints window edits. A list of `(lat, lon)` tuples would have needed a breaking change to
+  add those fields later. Each member of a waypoint out of the controller's list throws
+  `ObjectDestroyedException`, as MechJeb builds new waypoint objects when it loads a list. The
+  object store sweeps only after game events, so the check is in the members. Setting the position of a waypoint
+  at a vessel throws, as MechJeb moves it to the vessel each physics frame.
+* **Window settings.** `ManeuverPlanner.RCSOnly` and `KillRollRotation`,
+  `RendezvousAutopilot.MaxClosingSpeed`, and the thrust limiter's unstable ignition, RCS
+  ullaging and `Limiter` readout were added after the not built review of 2026-11-15. MechJeb
+  shows unstable ignition and RCS ullaging only with Real Fuels.
 * **Advanced transfer.** Only the limited-time search: the porkchop mode needs a point picked on
   the window's plot. The first `MakeNodes` starts the search in the background and throws until
   it finishes, as MechJeb's does.
 * **Attitude Adjustment.** The controller selection and RCS auto mode. Each controller's tuning
   and the debug arrows are left out.
-* **Aircraft Approach.** The navball landing guidance, a display aid, is left out.
+* **Aircraft Approach.** The class name shortens the window's title, "Aircraft Approach &
+  Autoland", and its docs spell the title with "and": the Java client's javadoc rejects `&`.
+* **Tests.** One file per window. The last full in-game run, 2026-11-15, passed every test but
+  two, which passed in a rerun of their files after their fixes. The review of 2026-11-15 ran
+  the files of every window it changed, the rover waypoints and window settings among them.
+* **Review.** The review of #1359 and #1360 on 2026-11-15 found and fixed:
+  * `Operation.MakeNodes` sets `ErrorMessage` to the error it throws, as MechJeb's does.
+  * `Autostaging.AutostageOnce` is the window's "Autostage once" button, and `AutostagingOnce`
+    is read-only, as the window shows it only as a status.
+  * `LandingGuidance.GetTargetPosition` throws with no landing target, and `RcsAdjustment` is
+    renamed `RCSAdjustment`, MechJeb's name.
+  * Setting `PVGSettings.UnguidedStages` writes the window's text, which MechJeb parses the
+    stages from. Writing the list left the text stale, and the window then restored it.
+  * The advanced transfer takes MechJeb's window defaults for a new target: the periapsis
+    10 km above the atmosphere or 100 km, and the arrival time from the synodic period. A
+    value a script sets while the target is selected is kept. Without this, the periapsis was
+    0 km unless the window had drawn the operation.
+  * The transfer test plans a capture at a vessel. MechJeb leaves a warning for a capture at a
+    body, and plans it wrong.
+
+### Not built
+
+Members and features of MechJeb's windows that phases 5 to 7 left out. All are additive, and
+were deferred past 0.8 on 2026-11-15. The rows marked unexposed by design stay out.
+
+| Window | Left out | What it would take |
+| --- | --- | --- |
+| Maneuver Planner, advanced transfer | The porkchop mode. MechJeb plans from a point picked on the window's plot of departure time against transfer time | A method taking a departure time and transfer time, mapped to the plot's indices, or a call to the calculator's `OptimizeEjection` with them |
+| Attitude Adjustment | Each controller's tuning settings, drawn by the controller's own `GUI` method. The readouts under "Show Numbers": axis control, torque, moment of inertia, angular velocity and momentum | A class per controller for its settings. The readouts as read-only properties |
+| Attitude Adjustment | The debug arrows and spheres of `MechJebModuleDebugArrows` | A display aid. Could go with [phase 9](#phases) |
+| Aircraft Approach & Autoland | "Show landing navball guidance", which sets an ILS direction target. The readouts while landing: distance to waypoint, target speed, altitude, vertical speed and heading | A property for the guidance. The readouts as read-only properties |
+| Rover Autopilot | The rest of the Waypoints window: removing and reordering waypoints, routes saved and loaded, and the waypoint quicksave flag. The rover's tuning settings in MechJeb's info items: turn speed, terrain look-ahead, brake speed limit, traction limit and the heading and speed PIDs | Methods on `RoverAutopilot` and `RoverWaypoint`, and properties for the tuning |
+| PVG Settings | `ExtendIfRequired` and `MaxCoast`, which MechJeb's window comments out. `MinCoast`, `PreStageTime` and `OptimizerPauseTime`, which no window shows | Properties on `PVGSettings`, if MechJeb shows them again |
+| Ascent Guidance | `LimitQaEnabled`, set from the ascent path, as no window shows it | Unexposed by design |
+| Utilities and Ascent Settings | The thrust controller's terminal velocity limit, `LimitToTerminalVelocity`, which MechJeb's windows comment out | Unexposed by design, while no window shows it |
+| Docking Autopilot | "Draw Bounding Box". "Override Start Distance" is `OverrideTargetSize`, from 0.7.1 | A property. A display aid, so it could go with phase 9 |
+| Landing Guidance | The landing predictions: their display toggles, `DescentSpeedPolicy`, `UseAtmosphereToBrake`, and the predicted landing site and readouts | Properties for the settings, and a class for the prediction |
 
 ### Moves from 0.7.1
 

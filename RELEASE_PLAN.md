@@ -100,7 +100,7 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | MechJeb2 service overhaul, after the minimal port in #1326, on branch `mechjeb-features`: the window layout as a clean break with a migration guide, members from KRPC.MechJeb #29, `OperationEccentricity` (done) and the to-do list modules | — | [services/mechjeb.md](design/services/mechjeb.md#phases) |
+| 🚧 | MechJeb2 service overhaul, after the minimal port in #1326: the window layout as a clean break with a migration guide, members from KRPC.MechJeb #29, `OperationEccentricity` and the to-do list modules. Phases 3 and 5 to 7 built on branch `mechjeb-features`, for PR #1360, not yet submitted; what they left out is listed in the design doc | — | [services/mechjeb.md](design/services/mechjeb.md#phases) |
 
 <details>
 <summary>Done (31)</summary>
@@ -197,7 +197,7 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
-| 🚧 | MechJeb2: the 0.8.0 changelog relative to KRPC.MechJeb 0.7.1, removing `Operation.MakeNode`, deprecated in 0.7.1, and the inherited defect fixes (phase 2), on branch `mechjeb-improvements` | — | [services/mechjeb.md](design/services/mechjeb.md#phases) |
+| 🚧 | MechJeb2: the 0.8.0 changelog relative to KRPC.MechJeb 0.7.1, removing `Operation.MakeNode`, deprecated in 0.7.1, and the inherited defect fixes (phase 2). Built on branch `mechjeb-improvements`, for PR #1359, not yet submitted | — | [services/mechjeb.md](design/services/mechjeb.md#phases) |
 
 <details>
 <summary>Done (34)</summary>
