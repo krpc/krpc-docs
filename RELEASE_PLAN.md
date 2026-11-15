@@ -366,6 +366,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | In-game tests: fewer scene loads per test class, as most classes reload the save and then launch, about 10 s each | [ingame-test-scene-loads.md](issues/ingame-test-scene-loads.md) | — |
 | ⬜ | CI: install each client's release package and make one call, as only C++ and C-nano are installed today | [client-package-smoke-tests.md](issues/client-package-smoke-tests.md) | — |
 | ⬜ | Flaky tests: SCANsat `test_state_out_of_range`, the FAR wrench reference frames test and C++ conformance `test_wait_on_condition_object` each failed once and passed on rerun | [flaky-tests.md](issues/flaky-tests.md) | — |
+| ⬜ | Formatters for the C#, Java and Arduino doc examples, at the 76 columns of a rendered code block | [doc-example-formatters.md](issues/doc-example-formatters.md) | — |
 
 ### Negative results
 
