@@ -2,39 +2,59 @@
 
 This issue indexes the mod support that is planned or worth considering. Each option gets its own issue when work starts. Download counts are lifetime CKAN totals from 2026-11-07, for rough comparison only. They include installs pulled in as dependencies, and some look too low: MechJeb2 shows about 36k.
 
-## Existing Issues and Pull Requests
+## Done for 0.8
+
+| Mod | Downloads | Done by | Notes |
+| --- | --- | --- | --- |
+| MechJeb2 | 36k | #1326 | Port of the third-party [kRPC.MechJeb](https://genhis.github.io/KRPC.MechJeb) service, fixes #288. The overhaul is in progress: [design/services/mechjeb.md](../design/services/mechjeb.md#phases). |
+| Kerbal Engineer Redux | 1.92M | #1327 | Impact, suicide burn, staged simulation, burn times, rendezvous angles: [design/services/kerbal-engineer-redux.md](../design/services/kerbal-engineer-redux.md). |
+| [SCANsat](https://github.com/KSPModStewards/SCANsat) | 1.43M | #1328 | Coverage, readouts, anomalies, scanners and maps. Phase 2 is not scheduled: [design/services/scansat.md](../design/services/scansat.md). |
+| Raster Prop Monitor | 2.05M | #1335 | Persistent variables, monitors, script pages and cameras. Fixes #424 and #375. The count likely includes installs as a dependency of IVA packs. |
+| Trajectories | 1.11M | #1253 | From an outside contributor. |
+| RealAntennas | - | #1320 | Link budget and targeting on `Antenna`, data rates on `CommLink`. |
+| [Near Future Solar](https://github.com/post-kerbin-mining-corporation/NearFutureSolar) | 1.50M | #1314 | `SolarPanel` wraps the curved panels' `ModuleCurvedSolarPanel`. |
+| [B9PartSwitch](https://github.com/blowfishpro/B9PartSwitch) | 2.02M | #1314 | Setting a `PartField` now calls the UI control's `onFieldChanged`, which switches the subtype. |
+| [TweakScale](https://github.com/TweakScale/TweakScale), [TweakScale Rescaled](https://github.com/JonnyOThan/TweakScale) | 1.52M, 1.07M | #1314 | Scaled parts read correctly. `Part.Cost` adds module costs as the game's ship cost does. |
+| Procedural Fairings, Firespitter, KerbalActuators | 1.19M, -, - | #1319 | In-game tests for the last integrations without them. |
+
+The [mod integration framework](mod-integration-framework.md) (#1340, #1341, #1342) gives every service a shared build, binding and availability check. Every integration now has in-game tests, except LIDAR.
+
+## Open
 
 | Mod | Downloads | Tracked in | Notes |
 | --- | --- | --- | --- |
-| MechJeb2 | 36k | #288, #311 | Port the third-party [kRPC.MechJeb](https://genhis.github.io/KRPC.MechJeb) service into kRPC: [design/services/mechjeb.md](../design/services/mechjeb.md). |
-| Kerbal Engineer Redux | 1.92M | #288 | `Vessel.DeltaV` and `Stage` already cover delta-v. Find which stats are missing: [design/services/kerbal-engineer-redux.md](../design/services/kerbal-engineer-redux.md). |
-| Trajectories | 1.11M | PR #1253 | Open, from an outside contributor. |
-| Principia | not on CKAN | #767 | Phase 1 shipped as a docs page. Phases 2 and 3 wait on upstream. |
-| Raster Prop Monitor | 2.05M | #375, #424, [design](../design/services/raster-prop-monitor.md) | The count likely includes installs as a dependency of IVA packs. Four phases: persistent variables, monitors, script pages, cameras. Built on branch `raster-prop-monitor`, with readback outside the IVA and page button captures. |
-| IndividualRCS | - | PR #1245 | Open, from an outside contributor. |
-| [Near Future Solar](https://github.com/post-kerbin-mining-corporation/NearFutureSolar) | 1.50M | PR #1314 | `SolarPanel` wraps the curved panels' `ModuleCurvedSolarPanel`, with in-game tests. Merged. |
-| [B9PartSwitch](https://github.com/blowfishpro/B9PartSwitch) | 2.02M | PR #1314 | Setting a `PartField` did not switch the subtype: B9PartSwitch acts only on the UI control's `onFieldChanged`, which `PartField` now calls as the right-click menu does. In-game tests switch the subtype in the editor and check resources and mass there and in flight. Merged. |
-| [TweakScale](https://github.com/TweakScale/TweakScale), [TweakScale Rescaled](https://github.com/JonnyOThan/TweakScale) | 1.52M, 1.07M | PR #1314 | Mass, thrust, torque and resources read correctly on scaled parts. `Part.Cost` ignored module costs, and now adds them as the game's ship cost does. TweakScale's own cost does not follow the scale, and adds nothing in flight. In-game tests for both. Merged. |
-| RemoteTech, Kerbal Alarm Clock | 689k, 1.33M | [remotetech-kac-api](remotetech-kac-api.md) | Complete the existing services. |
+| MechJeb2 | 36k | [design/services/mechjeb.md](../design/services/mechjeb.md#phases), #311 | Overhaul in progress. Stage stats wait on MechJeb sharing its simulation. |
+| RemoteTech, Kerbal Alarm Clock | 689k, 1.33M | [remotetech-kac-api](remotetech-kac-api.md) | Complete the existing services. In progress. |
+| IndividualRCS | - | PR #1245 | Per-thruster RCS control. Open, from an outside contributor. |
 | Infernal Robotics | - | [infernal-robotics-input-linking](infernal-robotics-input-linking.md) | Input linking and sun tracking. |
-| Procedural Fairings | 1.19M | [mod-compat-tests](mod-compat-tests.md) | The one existing integration with no in-game tests. |
+| Principia | not on CKAN | #767 | Phase 1 shipped as a docs page. Phases 2 and 3 wait on upstream. |
+| [Kerbalism](https://github.com/Kerbalism/Kerbalism) | 684k | - | A service for radiation, crew health and background resource state, through its `API` class. Also a compatibility fix, below. |
 
-The [mod integration framework](mod-integration-framework.md) gives every new service a shared build, binding and availability check.
+## Real Scale and Realism Overhaul
 
-## New Services
+Phases 1 to 3 are built, with in-game tests, and not yet in a PR. RP-1 stays after 0.8.
 
-| Mod | Downloads | Adds |
-| --- | --- | --- |
-| [SCANsat](https://github.com/KSPModStewards/SCANsat) | 1.43M | Scan coverage, terrain and biome data for choosing landing sites. |
-| [Kerbalism](https://github.com/Kerbalism/Kerbalism) | 684k | Radiation, crew health and background resource state, through its `API` class. |
+| Mod | Downloads | Tests | Found |
+| --- | --- | --- | --- |
+| Kopernicus | 1.41M | The stock system with its star renamed Kerbol, through a test overlay | The root body's velocity skipped the body named `Sun`, so a star with another name threw from every velocity, orbit and orbital frame that depends on it. Fixed. |
+| Real Solar System | 1.32M | Bodies, atmosphere, a vessel on the Cape Canaveral pad, low Earth orbit, escape, an orbit around Mars | `CelestialBody.SurfaceGravity` multiplied `GeeASL` by 9.81, and read about 0.03% off on stock and RSS bodies alike. Now the gravitational parameter over the radius squared. |
+| Realism Overhaul | 985k | A craft of RO parts: the AJ10-137's RealFuels config, nitrogen RCS, an auto-pilot hold in orbit, an ignition | No defect. RealFuels varies each engine's thrust by a few percent, so `Thrust` differs from `AvailableThrust` by that much. |
+| Procedural Parts | - | A service module tank's shape, contents and mass, and resizing it in the editor | No defect. |
+| RP-1 | 581k | - | Career flow: `LaunchVessel` and the KCT build queue, programs, funds. After 0.8. |
 
-Kerbalism also needs a compatibility fix. It replaces `ModuleScienceExperiment` with its `Experiment` module, and `ModuleScienceContainer` with its `HardDrive` module. The `Experiment` class in SpaceCenter only wraps the stock experiment module.
+The test framework needed three changes:
 
-## Compatibility Fixes and Checks
+- **Mod presence.** A mod no service reports counted as loaded, so a stock game passed for one with RSS. TestingTools now lists the GameData folders the game loaded.
+- **Generated files.** FAR writes `Custom_FARAeroData.cfg` to GameData, which failed the install check of every later run. A mod version now lists such files.
+- **RO saves.** RO's parts do not load the stock test saves, so the RO tests use a blank save and a craft built in game. RealFuels' stock engine configs clash with RO's, and are now requested only by the RealFuels tests.
+
+Costs: each of the Kopernicus, RSS and RO mod sets restarts the game, and a run of its tests takes one to two minutes. RSS textures are the 2048 set, 117 MB.
+
+## Other Compatibility Fixes and Checks
 
 | Mod | Downloads | Work |
 | --- | --- | --- |
-| Real Solar System, Kopernicus, Realism Overhaul, RP-1 | 1.32M, 1.41M, 985k, 581k | Check reference frames, orbits and the auto-pilot at real scale and on changed bodies. Only RealFuels is integrated so far. |
+| Kerbalism | 684k | It replaces `ModuleScienceExperiment` with its `Experiment` module, and `ModuleScienceContainer` with its `HardDrive` module. The `Experiment` class in SpaceCenter only wraps the stock module, so the replaced experiments are missing. |
 | Contract Configurator | 1.50M | Check its contracts and parameters through the contracts API. |
 
 ## Considered and Not Planned
@@ -46,9 +66,10 @@ Kerbalism also needs a compatibility fix. It replaces `ModuleScienceExperiment` 
 | Transfer Window Planner | Scripts can calculate transfer windows themselves. |
 | KAS | No clear scripting use. |
 
-## Suggested Order
+## Suggested Order for 0.8
 
-1. Near Future Solar, as a small fix for a known gap. Merged in #1314.
-2. Smoke tests on Real Solar System and Kopernicus, then B9PartSwitch and TweakScale. A bug here returns wrong values with no error. B9PartSwitch and TweakScale merged in #1314.
-3. A SCANsat service, as the first new integration.
-4. Kerbalism, scoped separately because it spans a service and compatibility work.
+1. The root star fix, RSS smoke tests, then RO craft tests with Procedural Parts. Built.
+2. Review IndividualRCS, PR #1245, as the code exists already. Later.
+3. The Kerbalism experiment compatibility fix. Later.
+
+After 0.8: RP-1, the Kerbalism service, Contract Configurator and SCANsat phase 2.
