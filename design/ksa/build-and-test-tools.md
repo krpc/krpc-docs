@@ -2,7 +2,7 @@
 
 **Status:** in progress. Part of [kRPC for KSA](README.md). The `--reference-dir` option of
 `krpc-servicedefs` merged in PR #1271, and the shared harness core in PR #1299. The KSA harness
-extension and Bazel targets are not started.
+backend and the Bazel targets are built, not yet in a PR (see *As built*).
 
 Most tools are already game-agnostic. The in-game test harness and the service lists are the two
 that assume KSP.
@@ -39,6 +39,29 @@ install. The KSA prototype has its own `ksatest.py` with the same shape.
 * **KSA has no mod sets yet.** Its backend installs StarMap and kRPC only.
 * **The harness is `krpctools.game`**, a game-agnostic core with one extension per game, moved out
   of `krpctest` by PR #1299. See [krpctest-in-krpctools.md](../build-tools/krpctest-in-krpctools.md).
+
+## As built
+
+Everything sits in `experimental/ksa`, ahead of the `ksp/` and `ksa/` layout move.
+
+| Script | Bazel target |
+| --- | --- |
+| `build.sh`, `build.bat` | `//experimental/ksa:mod`, `:mod-testing`, `:install`, `//experimental/ksa/stubs` |
+| `test.sh`, `test.bat` | `//experimental/ksa:test-ksa` |
+| `run-ksa.sh`, `run-ksa.bat`, `install-starmap.*` | `//experimental/ksa:run-ksa`, with StarMap pinned as `@starmap` |
+| `docs.sh` | `//experimental/ksa/doc:html`, `:serve` |
+| `release.sh` | `//experimental/ksa:release` |
+| `publish-docs.sh` | stays a Linux script on the Bazel docs output, until CI publishes the docs |
+
+* **The KSA backend is `BazelKSA`** in `experimental/ksa/game`, a `krpctools.game.game.Game`.
+  The `krpctools` package gains no KSA code. The tests keep `ksatest.TestCase`, now a subclass of
+  the shared `TestCase`.
+* **StarMap runs from `../StarMap`**, refreshed from `@starmap` when it holds another release.
+  StarMap writes its config beside itself, so it cannot run from the read-only runfiles.
+* **The game's output goes to `experimental/ksa/bin/ksa.log`**, which `run-ksa` follows. KSA names
+  its own log by the launch time.
+* **The KSA docs build without `-n`.** The generated API pages hold references with no target,
+  such as the C-nano client's types.
 
 ## Service lists
 

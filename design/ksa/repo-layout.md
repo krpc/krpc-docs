@@ -74,4 +74,22 @@ into Bazel next to the KSP mod.
 * **`kRPC.sln` holds both games.** `//:csproj` stages the generated sources and stub assemblies for
   each.
 * **KSA is pre-alpha**, so the `@ksa` pin moves often. Each bump is one commit to `MODULE.bazel`
+
+### As built
+
+Built in `experimental/ksa/`, ahead of the layout move. Where it departs from the table:
+
+* **`@ksa` links a local install.** A repository rule reads `KSA_DIR`, defaulting to `../KSA`.
+  KSA stubs cannot be published yet, so without an install the KSA targets are incompatible and
+  `bazel build //...` skips them. CI still cannot build the mod.
+* **The versions are in `experimental/ksa/versions.bzl`**, which the scripts also read.
+* **The ASP.NET Core runtime packs are NuGet packages** in `paket.dependencies`.
+* **The targets are `//experimental/ksa:mod`, `:mod-testing` and `:install`**, plus
+  `//experimental/ksa/stubs`. The example scripts compile against the stubs.
+* **The `.csproj` files are gone.** `kRPC.sln` does not hold KSA yet.
+* **The scripts are Bazel targets too**, apart from `publish-docs.sh`. See
+  [build-and-test-tools.md](build-and-test-tools.md).
+* **`core` fixes replaced KSA workarounds**: the TCP disconnect patch (#1189) and the IL scan
+  for broken RPCs, now `BrokenProcedures` in core. The gRPC server reaches core internals through
+  `InternalsVisibleTo`.
   and `config.bzl`.

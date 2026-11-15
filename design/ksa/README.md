@@ -85,6 +85,7 @@ Related, outside this folder:
 | KSA build v2026.11.10.5801 and StarMap 0.5.4 | Built and tested in game, not yet in a PR |
 | Release scripts for the KSA train | Built, not yet in a PR |
 | API additions for v2026.11.10.5801 ([api-v2026.11.10.md](api-v2026.11.10.md)) | Phases 1 to 4 built and tested in game, not yet in a PR |
+| Bazel build against `//core` at HEAD, phase 1 without the layout move ([repo-layout.md](repo-layout.md)) | Built, not yet in a PR |
 
 ## Phases
 
