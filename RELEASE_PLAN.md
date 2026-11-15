@@ -277,7 +277,8 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
 | ⬜ | Streams and events over serial IO, after the single connection; needs flow control | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/single-connection.md](design/protocol/single-connection.md) |
 | ⬜ | Per-client receive patience | [recv-patience.md](issues/recv-patience.md) | [synchronization/recv-timeout-cliff.md](design/synchronization/recv-timeout-cliff.md) |
-| ⬜ | gRPC support, possibly through an external bridge; the game's runtime cannot host it | [#1187](https://github.com/krpc/krpc/issues/1187) | [protocol/grpc-support.md](design/protocol/grpc-support.md) |
+| ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
+| ⬜ | Call cancellation and deadlines, after request ids | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 
 #### Clients
 
@@ -378,6 +379,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | CI remote cache | [build-tools/ci-remote-cache.md](design/build-tools/ci-remote-cache.md) |
 | Constructor calls ([#898](https://github.com/krpc/krpc/issues/898)), closed: static class methods cover it | [protocol/inheritance.md](design/protocol/inheritance.md#constructors) |
 | Nullable set elements and dictionary keys: implemented, then dropped over open questions on key semantics | [protocol/nullable-keys-and-set-elements.md](design/protocol/nullable-keys-and-set-elements.md) |
+| gRPC on KSP ([#1187](https://github.com/krpc/krpc/issues/1187)), by a bridge or an in-process HTTP/2 server: the native clients serve KSP better, for far less work. KSA has gRPC on Kestrel | [protocol/grpc-in-process.md](design/protocol/grpc-in-process.md), [protocol/grpc-support.md](design/protocol/grpc-support.md) |
 | Clients calling by procedure id in place of name: measured in C++, C#, Java and Python, with no measurable round trip gain over TCP/IP or a local socket, for 36% fewer bytes on a one-argument call. C-nano keeps ids, for flash and slow serial links | [analysis/procedure-ids-vs-names.md](analysis/procedure-ids-vs-names.md) |
 | Leaving an argument at its default out of a generated stub's call: 84 of 2198 procedures have a defaulted parameter, mostly setup calls, and 55 of them save 6 or 7 bytes a call. Omitting it would let a stub call an older server after a service appends a parameter, at the cost of a comparison per argument, and of an explicit value equal to the stub's default giving way to the server's | — |
 | Detecting a stub older than a service, such as by a hash of the signature on each call. An old stub leaves out a parameter appended with a default, so the call runs with the default, and a server cannot tell it from a current client. A client and server mismatch is never guaranteed to work. This case stays undetected, and users keep their stubs matched to the server | — |

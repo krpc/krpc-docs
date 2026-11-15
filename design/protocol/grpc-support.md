@@ -1,7 +1,10 @@
 # gRPC support (issue #1187)
 
-**Status:** proposal (2026-10-25). Not scheduled. Issue [#1187](https://github.com/krpc/krpc/issues/1187),
-which replaced the gRPC discussion on [#899](https://github.com/krpc/krpc/issues/899).
+**Status:** negative result for KSP (2026-11-15). Neither the bridge nor the in-process server
+([grpc-in-process.md](grpc-in-process.md)) is planned, for the reasons in its
+[Decision](grpc-in-process.md#decision). KSA hosts gRPC in process ([ksa/grpc.md](../ksa/grpc.md)).
+Issue [#1187](https://github.com/krpc/krpc/issues/1187), which replaced the gRPC discussion on
+[#899](https://github.com/krpc/krpc/issues/899).
 
 Related: [local-transports.md](local-transports.md) (why the game's runtime cannot host gRPC),
 [single-connection.md](single-connection.md), [request-ids.md](request-ids.md),
@@ -124,8 +127,9 @@ better served by the native clients.
 
 ## gRPC features kRPC lacks
 
-Three matter, and no planned design covers them. Each is worth doing in kRPC itself, with or without
-the bridge.
+Three matter. Each is worth doing in kRPC itself, without gRPC, and each is now an issue:
+[dead-peer-detection.md](../../issues/dead-peer-detection.md) and
+[call-cancellation-and-deadlines.md](../../issues/call-cancellation-and-deadlines.md).
 
 | gRPC feature | kRPC today | Proposal |
 | --- | --- | --- |
