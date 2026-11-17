@@ -5,7 +5,8 @@
 findings were not part of it. Phase 1 measurements done (2026-10-24); the first set of changes
 ported and tested (2026-10-25). See
 [Phase 1 findings](#phase-1-findings-2026-10-24) and [Port findings](#port-findings-2026-10-25),
-which supersede parts of sections A, D, E and the roadmap below.
+which supersede parts of sections A, D, E and the roadmap below. Section D is built in full
+(2026-11-17), not yet in a PR; see [Target-rate feedforward findings](#target-rate-feedforward-findings-2026-11-17).
 **Scope:** `service/SpaceCenter/src/AutoPilot/` (AttitudeController, OscillationDetectors,
 MitigationPolicy), `service/SpaceCenter/src/Services/AutoPilot.cs`,
 `service/SpaceCenter/src/Services/Parts/ControlSurface.cs`
@@ -215,8 +216,85 @@ surfaces" and "Control surfaces".
   torque figures raise its gains: `main` overestimated its roll torque about 5×.
 - **Aeris 4A 8 Hz pitch chatter** through the elevator rate limit, driven by the controller. A fix
   needs the rate loop's high-frequency phase (the one-tick delay plus the actuator) modeled.
-- **Section D in full.** The target-rate estimate exists but feeds only the reversal lag.
+- **Section D in full.** Done, see [Target-rate feedforward findings](#target-rate-feedforward-findings-2026-11-17).
 - The cap is off under FAR, and a `RollGain` RPC is not exposed.
+
+## Target-rate feedforward findings (2026-11-17)
+
+Section D built on the port's target-rate estimate. The test case was the Python launch into
+orbit tutorial on the AeroEquus. Its pitch program sets the target pitch every loop, and the
+vessel trailed the target at the deadband's edge. The yaw gimbal chattered through the turn
+and set off the control oscillation mitigations, while a fixed target held steady.
+
+### What was built
+
+| Rule in D | Implementation |
+|---|---|
+| Target rate as a base term of the commanded ω | Pitch and yaw only. The profile acts on the angular velocity relative to the followed rate, and the rate is added to its output. |
+| Bypasses the deadband attenuation | Yes, the rate is added after the profile. |
+| `Wait()` threshold relative to the target rate | Yes, through the relative angular velocity of the last tick. Before the first tick it falls back to the absolute rate. |
+| Zero for static targets | Close to zero rather than exactly zero. The estimate's noise is gated out, see below. |
+| Analytic feedforward | The pitch and yaw slew-rate term drops by the followed weight, so the two do not count the target's motion twice. The stopping distance uses the relative rate. |
+
+Departures from D:
+
+- **Roll keeps the absolute rate.** The roll error is weighted by the pointing error, so its
+  estimated target rate is unreliable.
+- **A pointing-error window.** The rate is followed in full up to 5° of pointing error and fades
+  out by 10°. In a large slew the error's axis turns, and at the antipode it jumps, both of which
+  the estimator reads as target motion.
+- **A rate threshold.** The rate fades in from 0.001 rad/s and is followed in full from
+  0.003 rad/s. The two weights multiply.
+
+### Tried and rejected
+
+| Attempt | Why rejected |
+|---|---|
+| Follow the estimate at any pointing error | The antipodal flip and blend-region tests failed, as the slew read as target motion. |
+| Follow the estimate at any rate | Aeris 4A pitch step settled in about 8 s in half of runs, vs 3.4 s on `main`. With the aircraft holding a pitch, the estimate was about 0.001 rad/s, twice the surface frame's real 0.0004 rad/s. Following it held the error about 0.1° nearer the 0.5° settle band. |
+| Target smoothing, or 0.1° target steps in the tutorial | The chatter came and went as before. The cause was the trailing error, not the step size. |
+
+Rates in the tested cases:
+
+| Case | Target rate | Followed |
+|---|---|---|
+| AeroEquus gravity turn | 0.0054 rad/s | In full |
+| Burn steering in low orbit | About 0.0035 rad/s (the orbital rate) | In full |
+| Aircraft holding a fixed pitch | About 0.001 rad/s | No |
+
+### Oscillation state after staging
+
+The same tutorial showed a second problem. A latch set on the full stack stayed set after
+separation, and the mitigations held back the upper stage. The detectors, the chatter level, the
+rate and output filters and the mitigation policy now reset when the vessel's part count changes.
+The transients at separation and ignition remain, and die down as intended.
+
+### Results
+
+- A new launch test flies the AeroEquus gravity turn through SRB separation, with the default
+  limits apart from 0.15 oscillation and 0.5° error.
+- The full `test_autopilot.py` run passes: 437 passed, 3 skipped.
+- Aeris 4A pitch step: 3.46-3.56 s in 6 of 6 runs, as on `main`.
+
+### Test limits revalidated
+
+Each loosened limit was run at the default. Those that passed lost their override, and the rest
+take about 1.3 times the measured value.
+
+| Test class | Before | After |
+|---|---|---|
+| Attitude TVC | roll control 1 | Default |
+| Attitude Slow | winding 1.2 | Default |
+| Attitude Chatter | saturation 2, slew chatter 0.75, flip plane 0.15, control spike 40, rebound 2 | Slew chatter 0.7, control spike 30, rebound 1.5 |
+| Attitude Flexible | control spike 60 | 50. `main` measured 17-44 over 8 runs, the branch 18-34 over 9. |
+| Launch Munsplorer | hold error 1 | Default |
+| Launch Science Jr | hold error 1.5, hold oscillation 0.4 | Hold error 1.2, hold oscillation 0.4. It measured 0.277 against the default 0.2. |
+| Launch Ariane 5 | hold and turn error 1.5, hold and turn oscillation 0.5 | Hold error 1.2 |
+| Launch AeroEquus | turn error 2 | Default |
+| Launch Learstar A1 | turn oscillation 0.5 | Default |
+| Launch Orbiter One | error and oscillation 3, hold and turn | Hold error 1.6 |
+| Launch GDLV3 | hold and turn oscillation 1.5 | Hold oscillation 0.9 |
+| Flight Gull | pitch settle 10 s | Default 8 s |
 
 ## Motivation
 
