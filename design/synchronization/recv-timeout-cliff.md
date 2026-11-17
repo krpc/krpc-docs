@@ -1,10 +1,9 @@
 # The receive timeout throughput cliff
 
 **Status:** investigation, done. Two adaptive schemes were measured as negative results. Of the
-recommendations below, 1 is done (the `krpc` server performance page), 2 and 3 are open issues
-([recv-timeout-default.md](../../issues/recv-timeout-default.md),
-[recv-patience.md](../../issues/recv-patience.md)), and 4 is
-[non-blocking calls and batching](non-blocking-calls.md).
+recommendations below, 1 is done (the `krpc` server performance page), 2 and 3 are superseded by
+[update-loop.md](update-loop.md), whose arrival stamps remove the cause of the negative results,
+and 4 is [non-blocking calls and batching](non-blocking-calls.md).
 
 ## Summary
 

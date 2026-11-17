@@ -32,6 +32,7 @@ falls in the tick.
 
 | Doc | Status | Covers |
 | --- | --- | --- |
+| [update-loop.md](update-loop.md) | Proposal, not started, 0.8 | The server update loop: transport threads, a wait policy from measured turnarounds, a per-frame budget, the rate settings and presets, read-ahead for pipelining |
 | [recv-timeout-cliff.md](recv-timeout-cliff.md) | Investigation, done | Why a client slower than `RecvTimeout` gets one call per tick, two negative results, and the options |
 | [non-blocking-calls.md](non-blocking-calls.md) | Proposal, not started | `submit` futures and client batches. Client APIs only |
 | [fire-and-forget.md](fire-and-forget.md) | Proposal, not started | `Request.no_response`, negotiated in the handshake |

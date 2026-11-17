@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
-| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 31 of 31 features done |
+| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 31 of 33 features done |
 | ⬜ | [1.0](#10-remaining-protocol-improvements-server-side-function-follow-ups) | Remaining protocol improvements (#906), server side function follow-ups | 0 of 9 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -100,6 +100,7 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
+| ⬜ | Server update loop: transport threads, a wait policy from measured turnarounds in place of the receive timeout, a per-frame budget, presets for the rate settings, read-ahead for pipelining on the server; supersedes raising the default receive timeout and per-client receive patience | — | [synchronization/update-loop.md](design/synchronization/update-loop.md) |
 | 🚧 | MechJeb2 service overhaul, after the minimal port in #1326: the window layout as a clean break with a migration guide, members from KRPC.MechJeb #29, `OperationEccentricity` and the to-do list modules. Phases 3 and 5 to 7 built on branch `mechjeb-features`, for PR #1360, not yet submitted; what they left out is listed in the design doc | — | [services/mechjeb.md](design/services/mechjeb.md#phases) |
 
 <details>
@@ -279,7 +280,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | --- | --- | --- | --- |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
 | ⬜ | Streams and events over serial IO, after the single connection; needs flow control | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/single-connection.md](design/protocol/single-connection.md) |
-| ⬜ | Per-client receive patience | [recv-patience.md](issues/recv-patience.md) | [synchronization/recv-timeout-cliff.md](design/synchronization/recv-timeout-cliff.md) |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 | ⬜ | Call cancellation and deadlines, after request ids | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 
@@ -314,7 +314,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Raise the default receive timeout | [recv-timeout-default.md](issues/recv-timeout-default.md) | [synchronization/recv-timeout-cliff.md](design/synchronization/recv-timeout-cliff.md) |
 | ⬜ | Reject a string argument holding invalid UTF-8 in the KSP mod; measure the cost first | [invalid-utf8-arguments.md](issues/invalid-utf8-arguments.md) | — |
 | ⬜ | Find out what users see with a mismatched client, server or service, per client; document the symptoms in the docs | [client-server-mismatch.md](issues/client-server-mismatch.md) | [protocol-compatibility.md](design/protocol-compatibility.md) |
 | ⬜ | Release what a yielded call holds when its client disconnects; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
