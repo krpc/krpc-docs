@@ -1,6 +1,7 @@
 # The server update loop
 
-**Status:** proposal, not started. Planned for 0.8, apart from pipelining in the clients, which
+**Status:** in progress. Phases 0 to 3 built, with [results](#baseline) against today's loop, not yet
+submitted. Planned for 0.8, apart from pipelining in the clients, which
 stays with [request-ids.md](../protocol/request-ids.md) phase 2. Supersedes the issues
 "Raise the default receive timeout" and "Per-client receive patience", both from
 [recv-timeout-cliff.md](recv-timeout-cliff.md).
@@ -116,6 +117,26 @@ from Kestrel's threads for the game thread the same way ([../ksa/grpc.md](../ksa
 The threads run under the OS culture, not the en-US the game sets on its main thread. The
 culture analyzers already cover kRPC's own threads.
 
+**Phase 1 as built** differs from the plan above:
+
+| Plan | As built | Why |
+| --- | --- | --- |
+| The reader frames and parses messages | The reader queues bytes. Framing and parsing stay on the game thread, in `Message.Connection`, unchanged | The smallest change that takes the socket off the game thread. Moving framing is a placement question, for phase 5 with decoding |
+| An inbox of messages, bounded | A queue of bytes per connection, unbounded | Nothing reads ahead past the one request in flight until phase 4, which adds the bound |
+| Arrival stamps | None yet | Phase 2 adds them, where the wait policy uses them |
+| A writer thread sends everything | The game thread sends a write of up to 4 KB itself when nothing is queued and the socket polls writable. Larger writes, and writes behind queued bytes, go to the writer thread | A writer for every response added a thread wake to each round trip, and cost a synchronous client a third of its calls |
+| A reader and writer per connection, in a new layer | In `SocketStream`, renamed from `TCPStream`, which carries TCP/IP, WebSockets and local sockets. `TCPClient.Connected` and `LocalSocketClient.Connected` read the stream's state: open until the peer closes and its bytes are read | One class covers every socket transport. SerialIO keeps `BufferedPort`'s threads, which now signal the wake event too |
+| The outbox bound disconnects | A write past 16 MB queued fails, and the connection closes with no `disconnect` message | The client is not reading, so a message would not reach it |
+
+The wake event is a `ManualResetEventSlim` with no spinning, for the Mono result in the
+[baseline](#baseline). A wait blocks only for a deadline more than 2 ms away, 16 ms on Windows,
+and spins on the event's flag for the rest. At the default 1 ms `RecvTimeout`, every wait spins,
+so the CPU cost is unchanged until phase 2 waits longer.
+
+The core tests' scripted client stands for elapsed time by counting polls. It now signals the
+wake event on each poll, as a client whose bytes are still arriving, so that the loop polls
+again in place of blocking.
+
 ### Decoding and Encoding
 
 Today the game thread does all of it. `PollRequests` calls `Stream.Read`, which decodes every
@@ -197,25 +218,46 @@ response to receiving the client's next request. The server knows it even for a 
 arrived while the server was not waiting. This removes the measurement error that sank the
 turnaround estimate in [recv-timeout-cliff.md](recv-timeout-cliff.md#negative-results).
 
-Per client, the scheduler keeps the last few turnarounds, for example 16:
+Per client, the scheduler keeps the last 16 turnarounds. Of those, the ones that fit in both
+the remaining budget and `MaxCallWait` are **in reach**:
 
-* **Wait for a client** while the 75th percentile of its turnarounds fits in both the remaining
-  budget and `MaxCallWait`. The wait lasts that long plus a margin.
-* **A client that calls once a tick** has every turnaround near a tick. The percentile then
-  exceeds `MaxCallWait`, and the server does not wait for it. This is the case where waiting
-  buys nothing, per the bottom row of the cliff doc's table.
-* **A client in bursts**, such as four calls a tick, has three short turnarounds and one long
-  one. The percentile is the short turnaround, so the server waits within the burst and not
-  between bursts.
-* **A connected, idle client** has no recent turnarounds, and costs nothing.
+* `f` is the share of the window in reach. `w`, the wait, is the longest turnaround in reach,
+  plus a quarter of it and 100 us, and at least 1 ms. A wait ends on arrival, so a long one
+  costs only when the call misses it.
+* A wait ends on arrival, so it costs `f × mean(in reach) + (1 - f) × w` of frame time, and
+  gains `f` calls this tick in place of next tick.
+* **Wait for a client** while the cost per call gained is at most `MaxCallWait`. `w` is also
+  capped at `MaxCallWait`.
+
+So `MaxCallWait` is the most frame time the server spends to gain a call, and the longest wait
+for a synchronous client. With `MaxCallWait` at 5 ms:
+
+| Shape | Cost per call gained | Waits |
+| --- | --- | --- |
+| Synchronous, 0.5 ms or 4 ms gap | 0.5 or 4 ms | Yes |
+| Synchronous, 8 ms gap | None in reach | No |
+| Bursts of 2, 0.5 ms or 2 ms gap | 1.5 or 4.6 ms | Yes |
+| Bursts of 3, 2 ms gap | 3.2 ms | Yes |
+| One call a tick | None in reach | No |
+| One call a tick, every 16th followed by a quick one | 15.5 ms | No |
+| Connected and idle | No turnarounds | No |
+
 * **With several clients**, the server waits until the earliest expected arrival among the
   clients worth waiting for, and wakes at once for any arrival.
 * **A new client** starts as if its turnarounds were 1 ms, today's default.
+* **The end of a burst** costs a fruitless wait of `w` each tick. Learning a client's calls per
+  tick would remove it, and is added only if measurement shows it matters.
 
-So the cliff becomes a slope that ends at `MaxCallWait`, with no idle cost. The percentile, the
-window and the margin are starting points, and phase 2 sets them by measurement. The policy may
-also take a turnaround's payoff into account, if measurement shows the percentile rule waits too
-eagerly.
+So the cliff becomes a slope that ends at `MaxCallWait`, with no idle cost. Each wait is
+decided once per response, as of the time since the response, and ends at its deadline. A wait
+of the 90th percentile plus 10% lost a tick to each hiccup of a fast client, and cost a
+synchronous client at a 0 ms gap a quarter of its calls. A margin of half the turnaround put
+bursts of 2 at a 2 ms gap just over `MaxCallWait`.
+
+A percentile rule, waiting while the 75th percentile turnaround fits, was the first proposal.
+It never waits within bursts of 2 or 3 calls a tick, as most of their turnarounds are the gap to
+the next tick, and so serves a common control loop worse than today. Bursts of 4 sit on its
+boundary.
 
 A client cannot set its own patience. The per-client patience procedure, proposed as option 3
 of the cliff doc, would be a client-side guess at what the server now measures. If measurement
@@ -232,7 +274,8 @@ the frame's updates: calls, waits and streams.
   server updates once a frame already. It measures the frame period, and its own time in the
   frame.
 * **Spending.** Each update may use what is left of the frame's budget. Every update gets at
-  least a floor of 1 ms, so calls progress on every tick, even in a slow game.
+  least a floor of 1 ms, or `MaxTimePerFrame` if lower, so calls progress on every tick, even in
+  a slow game. A fixed floor is simpler than a share of the frame, and held in the heavy game.
 * **Streams are not limited by the budget,** but their time counts toward it, so heavy streams
   leave less time for calls.
 
@@ -249,8 +292,9 @@ With adaptive rate control on, the controller holds the frame rate at `TargetFra
   existed to stop drift.
 * **A held tick** is skipped, as today.
 * **Noise.** A garbage collection spike in one frame should not shrink the budget, so a shrink
-  needs the overshoot in two frames running. Phase 3 sets the step and the smoothing by
-  measurement.
+  needs a second slow frame within four. A load in bursts slows only some frames, so the two
+  need not be in a row. A grow step is an eighth of the budget plus 0.1 ms, and a frame within
+  2% of the target period meets it.
 
 With adaptive rate control off, the budget is `MaxTimePerFrame`.
 
@@ -283,7 +327,7 @@ Five settings, as today, with a preset in the server window. `ServerSettings` an
 | `AdaptiveRateControl` | Same name, new behavior | On | Hold the frame rate at `TargetFrameRate` |
 | `TargetFrameRate` | The fixed 59 Hz target | 60 | The lowest frame rate kRPC's work pushes the game to |
 | `MaxTimePerFrame` | `MaxTimePerUpdate` | 10 ms | The most kRPC spends per frame. The budget when adaptive rate control is off, and the ceiling when it is on |
-| `MaxCallWait` | `BlockingRecv`, `RecvTimeout` | 5 ms | The longest turnaround the server waits for. 0 never waits |
+| `MaxCallWait` | `BlockingRecv`, `RecvTimeout` | 5 ms | The most frame time the server spends to gain a call, and the longest wait. 0 never waits |
 | `TickHoldTimeout` | Unchanged | 1 s | How long a client may hold a tick |
 
 The defaults are starting points, and phase 3 sets them by measurement. `MaxTimePerFrame` goes
@@ -301,17 +345,19 @@ four values, and editing a value shows "Custom".
 
 | Preset | For | Adaptive | Target | Max time per frame | Max call wait |
 | --- | --- | --- | --- | --- | --- |
-| Game first | Playing while a script watches: dashboards, telemetry, recording | Off | - | 1 ms | 0 |
+| Game first | Playing while a script watches: dashboards, telemetry, recording | Off | - | 1 ms | 1 ms |
 | Balanced (default) | Most scripts | On | 60 fps | 10 ms | 5 ms |
-| Calls first | Throughput over frame rate: data collection, training, batch jobs | Off | - | 100 ms | 100 ms |
+| Calls first | Calls over frame rate: data collection, training, batch jobs | Off | - | 20 ms | 20 ms |
 
-**Calls first** is for the user who wants the most calls a second from a synchronous client.
-While the client calls, it gets up to 100 ms of every frame, so the game runs at about 10 fps or
-less. An idle client costs nothing.
+**Game first** waits up to 1 ms, so a fast client is not pegged at one call a tick. Its 1 ms
+budget bounds the cost.
 
-KSP slows game time when a frame passes `PHYSICS_FRAME_DT_LIMIT` (0.04 s by default), so with
-100 ms frames game time runs at under half speed. A user who wants more raises
-`MaxTimePerFrame` toward 1 s.
+**Calls first** puts calls ahead of the frame rate, and ahead of other mods, but keeps the game
+playable. While a client calls, it gets a fixed 20 ms of every frame, whatever the frame rate.
+A fixed budget is easier to explain than an adaptive one with a low target. KSP slows game time
+when a frame passes `PHYSICS_FRAME_DT_LIMIT` (0.04 s by default), and 20 ms keeps a light game
+below it. A user who wants more raises `MaxTimePerFrame` toward 1 s. An idle client costs
+nothing.
 
 What a synchronous client gets, roughly:
 
@@ -352,12 +398,21 @@ fast as it can with `--no-frame-pacing`. New flags model a game frame:
 | `--frame-work-us N` | The game's own work per frame: `Update`, rendering |
 | `--frame-limit 60` | A frame limiter, which sleeps out the rest of the frame |
 
-The defaults keep today's loop, so the existing client numbers stay comparable.
+The defaults keep today's loop, so the existing client numbers stay comparable. A fixed step
+adds at most 40 ms a frame to the accumulator, KSP's default `PHYSICS_FRAME_DT_LIMIT`.
+
+**Counters.** The suite reads running totals through `Benchmark.LoopCounters`, at the ends of
+each window. `Core` keeps the updates, and the stopwatch ticks spent in updates, polling,
+executing and streams, as internal fields. The host counts frames by calling
+`Benchmark.GameLoop.FrameEnded` once a frame: TestServer's loop, and in game a TestingTools
+addon's `Update`. `ServerStatistics` is left for phase 3.
 
 **Update loop suite**, `//tools/benchmarks:update-loop`. It runs against the modeled game loop,
 and sweeps the client's work between calls over 0, 0.5, 1, 2, 5, 10, 20 and 40 ms. Each point
-reports calls a second, frame rate, kRPC's time per frame split as in
-[Statistics](#statistics), and the server's CPU. The client shapes:
+reports calls a second, frame rate, kRPC's time per frame and the part of it spent waiting, the
+longest frame, `MaxTimePerUpdate` and the server's CPU. Each client runs in its own process and
+counts its own calls, so a busy-waiting client holds no lock another client needs. Every client
+calls `KRPC.GetClientName`, which exists in TestServer and in game. The client shapes:
 
 | Shape | What it checks |
 | --- | --- |
@@ -367,17 +422,187 @@ reports calls a second, frame rate, kRPC's time per frame split as in
 | Connected and idle | Zero cost while idle |
 | Two clients, one fast, one slow | Fairness, and waiting for several clients |
 | Pipelined, k requests ahead | The read-ahead path, with a raw protocol client |
-| A client that stops reading streams | The writer's bound, and no stall of the game |
+| A client that stops reading streams | The writer's bound, and no stall of the game. A raw client streams a 256 KB value that changes every tick, and reads nothing for 5 s |
 
-The suite runs each shape under the three presets, under a light game (2 ms of frame work) and
-under a heavy one (14 ms of tick work).
+Each point runs on a fresh TestServer, so adaptive rate control carries no state from one point
+to the next. The suite runs each shape under a light game (1 ms of work per step, 2 ms per
+frame) and a heavy one (8 ms per step, 6 ms per frame). From phase 3 it runs each preset too.
 
-**In game.** The in-game suite gets the synchronous loop shape against a real procedure, with
-the frame rate read from `ServerStatistics`. TestServer's model is checked against it once.
+**Waits.** `Benchmark.Wait` times the ways the game thread could wait, server side, on the
+server's runtime: an event or semaphore signaled from another thread, a 1 ms timed wait, and
+sleeps. The suite reports the minimum, median, 99th percentile and maximum.
+
+**In game.** `tools/benchmarks/server/test_update_loop.py` runs every shape but the stalled
+stream, and the waits, against the reference craft in orbit. The waits there are KSP's Mono.
 
 **Client suites.** Paced runs of the client benchmarks stop showing the cliff, as the wait
 policy waits for a client whose turnaround is known. The unpaced mode stays, as it measures the
 client alone. `doc/src/krpc-development/benchmarks.rst` changes to match.
+
+## Baseline
+
+Today's loop on `main`, against TestServer on Linux, .NET 10. Default settings: adaptive rate
+control on, `RecvTimeout` 1000 us. Each point ran on a fresh server, and the figures are
+medians of five 0.5 s windows. Calls a second for the synchronous sweep:
+
+| Client gap | Light game | Heavy game |
+| --- | --- | --- |
+| 0 ms | 31223, 60 fps | 23504, 30 fps |
+| 0.5 ms | 979, 60 fps | 905, 24 fps |
+| 1 ms | 52 | 52 |
+| 2, 5, 10 ms | 50 | 50 |
+| 20 ms | 30 | 30 |
+| 40 ms | 20 | 20 |
+
+Other shapes, light game:
+
+| Shape | Calls a second | kRPC per frame | Longest frame |
+| --- | --- | --- | --- |
+| Idle, connected | - | 0.88 ms, 0.84 of it waiting | 16.7 ms |
+| Bursts of 4 per tick, 0 and 0.5 ms gaps | 120 | 1.0 and 1.8 ms | 16.7 ms |
+| Bursts of 4 per tick, 1 ms gap and over | 40 | 0.9 ms | 16.7 ms |
+| One call per tick | 30 | 0.93 ms | 16.7 ms |
+| Two clients, 0.1 ms and 2 ms gaps | 4158 and 250 | 8.3 ms | 16.7 ms |
+| Pipelined, depth 1, 4, 16 | 38102, 65006, 68878 | 9.5 ms | 17 ms |
+| Not reading a stream | - | 238 ms | 4667 ms |
+
+In game, KSP 1.12.5 on Linux, the reference craft in orbit. The table holds the fastest of five
+windows:
+
+| Shape | Calls a second | kRPC per frame | Longest frame |
+| --- | --- | --- | --- |
+| Synchronous, 0 ms gap | 23287 | 7.2 ms | 30 ms |
+| Synchronous, 0.5 ms gap | 956 | 8.3 ms | 29 ms |
+| Synchronous, 1 ms gap | 54 | 0.94 ms | 20 ms |
+| Synchronous, 2 to 10 ms gaps | 50 | 0.91 ms | 20 ms |
+| Bursts of 4 per tick, 0 and 0.5 ms gaps | 124 and 120 | 0.93 and 1.6 ms | 20 ms |
+| Idle, connected | - | 0.85 ms | 20 ms |
+| Two clients, 0.1 ms and 2 ms gaps | 4847 and 302 | 9.7 ms | 31 ms |
+| Pipelined, depth 1, 4, 16 | 25423, 26483, 27242 | 9.6 ms | 30 ms |
+
+The game held 60 fps throughout. The model matches the game on the cliff, the idle cost and
+the bursts. Pipelining gains little in game, as the game's calls cost more than TestServer's and
+the update's time limit binds first.
+
+Waits, in microseconds, from the median, 99th percentile and maximum of 200:
+
+| Wait | Linux, .NET 10 | Linux, KSP's Mono | Windows 11, .NET Framework 4.8 |
+| --- | --- | --- | --- |
+| Event signaled from another thread | 4.5, 18, 40 | **157, 170, 415** | 8.5, 58, 117 |
+| The same, no spinning | 4.5, 17, 17 | 4.8, 9.1, 126 | 8.8, 49, 165 |
+| Semaphore | 4.5, 20, 64 | 6.0, 28, 42 | 7.1, 50, 104 |
+| Timed wait, 1 ms | 1066, 1075, 1118 | 1547, 1633, 1715 | **15645, 18308, 30843** |
+| Sleep 1 ms | 1054, 1057, 1083 | 1053, 1056, 1070 | **15615, 16759, 16802** |
+
+The Windows figures are from a standalone copy of the timing code in Windows PowerShell 5.1, not
+the game, on a Ryzen 7 7840U laptop. Unity may raise the timer resolution in KSP.
+
+What it shows:
+
+* **The cliff**, at the same place in both games: 979 calls a second at a 0.5 ms gap, then one
+  call per fixed step, 50 a second, from 1 ms. Bursts show the same step.
+* **Idle costs 0.85 ms a frame,** all of it waiting out `RecvTimeout` with nothing to wait for.
+* **Adaptive rate control does not hold the frame rate in the heavy game.** A busy synchronous
+  client takes it to 24 to 30 fps, with `MaxTimePerUpdate` still at 8.1 to 9.9 ms. Where it
+  settles depends on the load's shape: a pipelined client at depth 1 settles at 8.2 ms and
+  29 fps, and at depth 4 at 2.9 ms and 59 fps. This answers the phase 0 question about its
+  signal.
+* **A client that stops reading stalls the game.** The longest frame was 4.66 s of the 5 s the
+  client did not read.
+* **A slow client beside a fast one gets five times its solo rate,** 250 against 50 calls a
+  second, as the fast client keeps the loop polling. Service depends on who else is connected.
+* **Pipelining pays already.** TCP holds the requests sent ahead, and the server reads each one
+  as it finishes the last. Depth 4 gives 1.7 times depth 1 in the light game, and depth 16 little
+  more.
+* **A blocking wait wakes in 5 to 9 us**, so it costs about the latency of a spin, on every
+  runtime measured. The exception is `ManualResetEventSlim` with its default spinning on KSP's
+  Mono, at 157 us. Phase 1 uses an event with no spinning, or a `SemaphoreSlim`.
+* **Kernel timeouts are coarse.** On Windows, at the default timer resolution, a 1 ms timed
+  wait or sleep takes 15.6 ms. On KSP's Mono a 1 ms timed wait takes 1.55 ms. Phase 1 keeps
+  deadlines with `Stopwatch`, blocks only for a deadline whole milliseconds away, and spins the
+  rest. The game on Windows is still to measure.
+
+### Phase 1
+
+Against the same baseline. The figures move by up to 10% between runs of one build, so the
+synchronous and pipelined rows are the range over three runs.
+
+| Shape | Baseline | Phase 1 |
+| --- | --- | --- |
+| Synchronous, 0 ms gap, light game | 31223 calls/s | 27961 to 31254 calls/s |
+| Synchronous, 0.5 ms gap, light game | 979 | 969 |
+| Pipelined, depth 1, 4, 16, light game | 38102, 65006, 68878 | 33470 to 35936, 49781 to 62226, 78723 to 82688 |
+| Not reading a stream, light game | 3.98 fps, longest frame 4667 ms | 60 fps, longest frame 16.7 ms |
+| Not reading a stream, heavy game | 3.76 fps, longest frame 4660 ms | 59.8 fps, longest frame 31 ms |
+| Idle | 0.88 ms a frame, 0.32 cores | Unchanged |
+
+Every other point is unchanged. Before the direct writes, the synchronous client got 21143 calls
+a second.
+
+### Phase 2
+
+Against phase 1, in calls a second, with the server's time per frame where it moved. Light game:
+
+| Shape | Phase 1 | Percentile rule | Phase 2 |
+| --- | --- | --- | --- |
+| Synchronous, 0 ms gap | 27871 | 15952 | 26957 |
+| Synchronous, 1 ms gap | 50 | 500 | 499, 7.8 ms a frame |
+| Synchronous, 2 ms gap | 50 | 248 | 250, 6.9 ms a frame |
+| Synchronous, 5 ms gap and over | 50 | 50 | 50 |
+| Bursts of 2, 0.5 and 2 ms gaps | 60 and 40 | 41 and 41 | 60 and 60 |
+| Bursts of 3, 0.5 and 2 ms gaps | 90 and 40 | 41 and 39 | 90 and 90 |
+| Bursts of 4, 1 and 2 ms gaps | 40 | 120 | 120 |
+| One call a tick, with or without a rare second | 30 to 32 | 30 | 30 |
+| Varying gap, 0 to 4 ms | 58 | 170 | 282 |
+| Idle, per frame | 0.87 ms | 0.01 ms | 0.04 ms |
+| Pipelined, depth 1, 4, 16 | 28766, 45658, 48910 | 34344, 28499, 45951 | 32173, 55210, 62449 |
+
+* **The percentile rule** never waits within bursts of 2 or 3, and loses a third of the
+  synchronous client at a 0 ms gap to its short waits.
+* **The heavy game** gets the same calls, but a client the server now waits for takes the frame
+  rate to 25 to 31 fps, as it did at a 0 ms gap before. Holding the frame rate is phase 3's
+  budget controller.
+* **The heavy game's pipelined points** move by up to two times between runs, with adaptive rate
+  control settling at a different limit each time.
+* **In game,** the reference craft in orbit at 60 fps, every point matches the model: 500 and
+  250 calls a second at 1 and 2 ms gaps, bursts of 4 at 112 to 120, and 0.01 ms a frame idle.
+  Pipelining at depth 16 fell from 28369 to 12474 calls a second, with the server stopping at
+  4.25 ms of a frame. A request sent ahead of its previous response measures a turnaround of 0,
+  so each batch leaves one sample to decide on. Left for phase 4, as no 0.8 client pipelines.
+
+### Phase 3
+
+The budget per frame and its controller, against phase 2, in calls a second and frames a
+second. The light game is unchanged, within run to run spread. Heavy game, Balanced:
+
+| Shape | Phase 2 | Phase 3 |
+| --- | --- | --- |
+| Synchronous, 0 ms gap | 18677 at 31 fps | 7307 at 58 fps |
+| Synchronous, 1 and 2 ms gaps | 483 and 249 at 26 and 31 fps | 174 and 119 at 59 and 58 fps |
+| Bursts of 3, 2 ms gap | 75 at 54 fps | 63 at 59 fps |
+| Bursts of 4, 2 ms gap | 101 at 51 fps | 71 at 59 fps |
+| Varying gap, 0 to 4 ms | 262 at 25 fps | 106 at 59 fps |
+| Two clients | 4059 at 25 fps | 1376 at 58 fps |
+| Pipelined, depth 1 | 21867 at 32 fps | 8532 at 58 fps |
+
+* **The controller holds the target** in every heavy shape, at 58 to 60 fps, with the budget
+  settling at 2 to 5 ms. Requiring two slow frames in a row left bursts above it, as a burst
+  slows only the frames it lands in: bursts of 3 sat at 54 fps. Two slow frames within four
+  hold them at 59 fps.
+* **The presets**, synchronous client at a 0 ms gap, light and heavy game:
+
+  | Preset | Calls a second | Frames a second |
+  | --- | --- | --- |
+  | Game first | 1525 and 1732 | 60 and 60 |
+  | Balanced | 25472 and 7307 | 60 and 58 |
+  | Calls first | 44943 and 25147 | 43 and 23 |
+
+  Calls first gives 1.8 times Balanced's calls in the light game and 3 to 4 times in the heavy
+  game. As first proposed, Game first never waited, and served 50 calls a second at any gap.
+  Calls first spent 100 ms a frame, for 51k and 44k calls a second at 10 and 8 fps.
+* **A client that calls rarely** after a quick burst still gets waits while its window holds the
+  burst's turnarounds. With a 100 ms max call wait, the suite's own counters connection, two
+  calls a second, cost 1 ms a frame this way. With 5 or 20 ms, it costs 0.05 ms.
 
 ## Testing
 
@@ -433,10 +658,11 @@ suite.
 
 | Phase | Work | Behavior change |
 | --- | --- | --- |
-| 0, instruments | TestServer game-loop model, the update loop suite, a baseline of today's loop, and the in-game case. Measures: game-thread time per call spent on I/O, block versus spin wake latency on Linux and Windows, and adaptive rate control at a 50 Hz fixed step | None |
-| 1, transport threads | Readers, writers, inboxes, outboxes and the wake event. The loop keeps today's policy, as a blocking wait with `RecvTimeout` as its deadline | Lower CPU. A client that stops reading no longer stalls the game |
-| 2, wait policy | Arrival and send stamps, per-client turnarounds, waiting by the percentile rule. `MaxCallWait` replaces `BlockingRecv` and `RecvTimeout` | The cliff becomes a slope |
-| 3, budget controller | Per-frame budget, the new adaptive controller, `TargetFrameRate`, `MaxTimePerFrame`, presets, statistics, the server window, the docs rewrite | Settings change, breaking |
+| 0, instruments | TestServer game-loop model, the update loop suite, a baseline of today's loop, and the in-game case. Measures: block versus spin wake latency, and adaptive rate control at a 50 Hz fixed step. The I/O cost per call shows in phase 1's A/B instead. Built, with the [baseline](#baseline) on Linux, in game and the Windows waits | None |
+| 1, transport threads | Readers, writers, inboxes, outboxes and the wake event. The loop keeps today's policy, as a blocking wait with `RecvTimeout` as its deadline. Built, as [above](#transport-threads) | A client that stops reading no longer stalls the game. CPU unchanged at the default `RecvTimeout` |
+| 1b, cleanup | A review of the server code before the behavior changes, as a run of commits: a fix for the KSP plugin's shutdown handlers, dead code removed, `IStream` split into `IByteStream` and `IMessageStream` with clients and servers generic in the stream type, one `SocketServer` and `SocketClient` for TCP/IP and local sockets, connection approval only at the message level (`IMessageServer`), the length-prefixed framing moved from `ProtocolBuffers` to `Delimited`, the HTTP handshake types moved into `WebSockets`, the non-generic `IServer` dropped, clients polled from a list, and duplication removed from the KSP plugin | Clients are polled in the order they connected, not newest first |
+| 2, wait policy | Arrival and send stamps, per-client turnarounds, waiting by the cost per call gained. `MaxCallWait` replaces `BlockingRecv` and `RecvTimeout`. Built, with the [results](#phase-2) | The cliff becomes a slope, with no idle cost |
+| 3, budget controller | Per-frame budget, the new adaptive controller, `TargetFrameRate`, `MaxTimePerFrame`, presets, statistics, the server window, the docs rewrite. Built, with the [results](#phase-3) | Settings change, breaking |
 | 4, read-ahead | Inbox depth past one request, FIFO across queued requests, the pipelining tests | Concurrent calls from one client run back to back |
 | 5, placement | The value flag on `TypeSpec`. Decoding and encoding moved to the reader and writer where the [placement](#decoding-and-encoding) measurements show a gain, with their tests | Lower game-thread time per call, if any placement pays |
 
@@ -471,9 +697,3 @@ window still carry the 0.7 settings, including "One RPC per update".
 1. **Read-ahead without negotiation.** This doc proposes a fixed depth for 0.8, with phase 2 of
    request ids reduced to client APIs. The alternative keeps a depth of one until phase 2
    negotiates it.
-2. **The presets' values,** and whether "Calls first" keeps adaptive rate control on with a low
-   target in place of a fixed budget. A fixed budget is easier to explain. A target adapts to the
-   machine.
-3. **The floor of 1 ms per update,** and whether it should be a share of the frame.
-4. **The percentile rule** against a rule that weighs a wait's cost against its payoff. Phase 2
-   decides from the suite's burst and two-client shapes.
