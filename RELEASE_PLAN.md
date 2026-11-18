@@ -198,6 +198,7 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
+| 🚧 | In-game tests: reloading a save from flight hangs the game, as KSP's flight camera fails the load and the game stays on the loading screen. Hit by `test_game_scene.py` and `test_game_state.py`, and possibly every test that reloads from flight; reproduces on `main`. Fixed locally, PR to come | [game-scene-test-flight-reload-hang.md](issues/game-scene-test-flight-reload-hang.md) | — |
 | 🚧 | MechJeb2: the 0.8.0 changelog relative to KRPC.MechJeb 0.7.1, removing `Operation.MakeNode`, deprecated in 0.7.1, and the inherited defect fixes (phase 2). Built on branch `mechjeb-improvements`, for PR #1359, not yet submitted | — | [services/mechjeb.md](design/services/mechjeb.md#phases) |
 
 <details>
