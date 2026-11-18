@@ -1,6 +1,9 @@
 # Go client
 
-**Status:** proposal, 2026-11-18. Not started.
+**Status:** in progress, 2026-11-18. Phases 1 to 4 are implemented and pass their conformance
+profiles and the repository's test and build gates. They are not yet submitted as PRs. Phases 5
+and 6 are not started. [Implementation notes](#implementation-notes) lists where the code
+diverged from this plan.
 
 ## Goal
 
@@ -189,17 +192,19 @@ defaults, 74 of them not Go's zero value):
 
 Each phase is implementable and mergeable on its own. None is scheduled yet.
 
-| Phase | Adds | Conformance profiles |
-| --- | --- | --- |
-| 1 | TCP and local socket, unary calls, the runtime, a Go target in `clientgen` | `core`, `defaults`, `skipped-arguments`, `connections`, `concurrency`, `bound-classes`, `tcpip`, `localsocket` |
-| 2 | Error types | `error-types` |
-| 3 | Stubs for every bundled service, client guide, design page, docs API reference | — |
-| 4 | Streams, events, update channels | `streams`, `events` |
-| 5 | Server side functions built with the `KRPC.Expression` API | `functions`, `function-types` |
-| 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, phases 1 to 6 submitted as PRs | — |
-| later | WebSockets transport, not planned yet | `websockets` |
-| later | Serial IO transport | `serialio` |
-| later | Benchmarks: a Go client in `//tools/benchmarks` | — |
+| | Phase | Adds | Conformance profiles |
+| --- | --- | --- | --- |
+| ✅ | 1 | TCP and local socket, unary calls, the runtime, a Go target in `clientgen` | `core`, `defaults`, `skipped-arguments`, `connections`, `concurrency`, `bound-classes`, `tcpip`, `localsocket` |
+| ✅ | 2 | Error types | `error-types` |
+| ✅ | 3 | Stubs for every bundled service, client guide, design page, docs API reference | — |
+| 🚧 | 4 | Streams, events, update channels. Its doc examples are not yet run in game | `streams`, `events` |
+| ⬜ | 5 | Server side functions built with the `KRPC.Expression` API | `functions`, `function-types` |
+| ⬜ | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, phases 1 to 6 submitted as PRs | — |
+| ⬜ | later | WebSockets transport, not planned yet | `websockets` |
+| ⬜ | later | Serial IO transport | `serialio` |
+| ⬜ | later | Benchmarks: a Go client in `//tools/benchmarks` | — |
+
+✅ implemented, not yet submitted · 🚧 in progress · ⬜ not started
 
 Compared with the JavaScript phases:
 
@@ -211,8 +216,9 @@ Compared with the JavaScript phases:
 | 3b: importable types | Out: Go types exist without a connection by construction |
 | 6: function compiler | Out: Go has no runtime access to a function's source. A `go generate` tool reading annotated functions is possible later |
 
-`ordering` stays out unless a Go idiom calls for it: Go has no comparison operator for structs. A
-`races` decision comes with phase 4.
+`ordering` stays out unless a Go idiom calls for it: Go has no comparison operator for structs.
+`races` stays out too, decided in phase 4: the client has no hooks to pause its reading goroutine,
+and the race detector runs over its native tests.
 
 ### Phase 1: TCP, local socket, unary calls
 
@@ -293,7 +299,51 @@ and runs of a function.
 - `Release-Guide.md` and `design/releases.md` gain the Go train and channel.
 - A first Windows CI run, then the PRs.
 
+## Implementation notes
+
+Where the code, as of phase 4, diverged from or added to this plan.
+
+### Client API
+
+| Area | As built |
+| --- | --- |
+| Static methods | A package function named after the class, with the connection after the context: `spacecenter.OrbitReferencePlaneDirection(ctx, conn, frame)`. `BindOrbit(conn)` gives the bound form, as C#, Java and C++ have |
+| Object equality | An object embeds `krpc.Object`, holding its connection and id, so `==` across two connections is false. `test_equality_across_connections` is an expected failure |
+| Timeouts | `Options.HandshakeTimeout` and `StallTimeout` follow Go's network settings: zero is the default, negative is no limit. The zero, negative and NaN timeout tests are unsupported |
+| Collections | A nil slice or map encodes as empty. The null-for-a-collection tests are unsupported |
+| Errors | The base is the interface `krpc.RemoteError`, as `KRPC` has an exception named `Error`. Each service exception is a generated type wrapping `*krpc.ServerError`, registered as its package initializes. Go has no native type for any mapped .NET exception, so each raises its `KRPC` type. `*krpc.ArgumentError` is not a `RemoteError` |
+| Option names | An option takes its procedure's name too when the service uses the parameter name with two types, such as `WithReferenceFrameCreateHybridRotation`. `clientgen` and `docgen` share the rule |
+| Streams | Each member that returns a value has a generated `<Member>Call` form returning a `krpc.Call[T]`, which `krpc.AddStream(ctx, call)` takes. Phase 5 reuses the `Call` for `Expression.Call` |
+| Stream waits | A stream counts its values and an event its firings. Each wait compares with the count when it began, so several waits all return on one value |
+| Deprecation | The tests of deprecation signals are unsupported: a `Deprecated:` paragraph is reported by `gopls` and `staticcheck`, not the compiler |
+
+### Build and tests
+
+- **Generated code is formatted.** `clientgen` runs its Go output through `go/format`, by a small
+  `//tools/build/go:gofmt` tool, as a template cannot align fields as gofmt does. `go vet` runs
+  through `nogo` as each Go package compiles. The KRPC stubs are in the runtime's package, and the
+  protobuf messages in `schema`.
+- **Native tests sit beside the code**, as `_test.go` files of the package, not in
+  `client/go/test/`. The stream tests run under the race detector.
+- **`go.sum` regenerates** with `go mod tidy -e` in `client/go`, which passes over the generated
+  packages missing from the directory. A Bazel target for the assembled module comes in phase 6.
+- **The Sphinx domain** is a local library in `doc/sphinx_go`, loaded by `sphinx-build`.
+
+### Shared changes
+
+- **Conformance:** `test_skipped_arguments` is split, so skipping a required argument is
+  `test_skipped_required_argument`. Go lists only that one as unsupported. Two driver helpers that
+  watched a stream with a callback read the stream when the client has no callbacks, as Go is the
+  first client with streams and none.
+- **In-game doc tests:** the parallel runner moves an example's connection with `LD_PRELOAD` over
+  libc's `connect`, which Go never calls. The Go examples run in game from a build with the
+  `krpc_test_redirect` tag, which compiles the same move into the client.
+
 ## Open items
 
-None. The transports are TCP/IP and local sockets. WebSockets, and its library, are left until
-that transport is planned.
+- Run the phase 4 doc examples in game. The phase 1 to 3 examples pass.
+- The examples that use server side functions, including the home page's launch example, wait
+  for phase 5.
+- Phases 5 and 6, then the PRs. The work so far stacks on the parallel in-game test runner, which
+  merges first.
+- WebSockets, and its library, are left until that transport is planned.
