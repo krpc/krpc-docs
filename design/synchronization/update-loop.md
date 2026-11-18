@@ -1,6 +1,6 @@
 # The server update loop
 
-**Status:** in progress. Phases 0 to 3 built, with [results](#baseline) against today's loop, not yet
+**Status:** in progress. Phases 0 to 4 built, with [results](#baseline) against today's loop, not yet
 submitted. Planned for 0.8, apart from pipelining in the clients, which
 stays with [request-ids.md](../protocol/request-ids.md) phase 2. Supersedes the issues
 "Raise the default receive timeout" and "Per-client receive patience", both from
@@ -270,9 +270,11 @@ The budget is time per **frame**, not per update. A frame runs zero, one or seve
 steps, and the player sees frames. kRPC's game-thread time in a frame is everything it does in
 the frame's updates: calls, waits and streams.
 
-* **Measurement.** The server marks frame boundaries from `Addon.Update` in KSP. In KSA the
-  server updates once a frame already. It measures the frame period, and its own time in the
-  frame.
+* **Measurement.** The server marks frame boundaries from `Addon.Update` in KSP, and counts
+  its own time in the frame. The frame's length is Unity's `Time.unscaledDeltaTime`, from the
+  start of one frame to the next. KSP runs a frame's fixed updates before `Update`, so the time
+  between `Update` calls moves with their work, kRPC's included. In KSA the server updates once
+  a frame already.
 * **Spending.** Each update may use what is left of the frame's budget. Every update gets at
   least a floor of 1 ms, or `MaxTimePerFrame` if lower, so calls progress on every tick, even in
   a slow game. A fixed floor is simpler than a share of the frame, and held in the heavy game.
@@ -291,10 +293,15 @@ With adaptive rate control on, the controller holds the frame rate at `TargetFra
   about whether the budget is too small. This replaces today's reset to 10 ms when idle, which
   existed to stop drift.
 * **A held tick** is skipped, as today.
-* **Noise.** A garbage collection spike in one frame should not shrink the budget, so a shrink
-  needs a second slow frame within four. A load in bursts slows only some frames, so the two
-  need not be in a row. A grow step is an eighth of the budget plus 0.1 ms, and a frame within
-  2% of the target period meets it.
+* **Noise.** KSP has periodic hitches, from garbage collection and its own periodic tasks, so
+  the controller looks at the last 16 frames, and meets the target by the average period of the
+  fastest 12. Under KSP's frame limiter, frames run 15 to 18 ms about a 16.7 ms target, so a
+  single frame or a percentile of them sits on the threshold, and their average holds the
+  target. Spikes in fewer than a quarter of frames do not move it. A load in bursts that slows
+  one frame in three does. The shrink sets the budget to kRPC's average time less the excess,
+  at most once in 8 frames and only once the window is full, so a cut does not compound and
+  a load's long frames leave the budget. A grow step is an eighth of the budget plus 0.1 ms,
+  and an average within 2% of the target period meets it.
 
 With adaptive rate control off, the budget is `MaxTimePerFrame`.
 
@@ -586,9 +593,16 @@ second. The light game is unchanged, within run to run spread. Heavy game, Balan
 | Pipelined, depth 1 | 21867 at 32 fps | 8532 at 58 fps |
 
 * **The controller holds the target** in every heavy shape, at 58 to 60 fps, with the budget
-  settling at 2 to 5 ms. Requiring two slow frames in a row left bursts above it, as a burst
-  slows only the frames it lands in: bursts of 3 sat at 54 fps. Two slow frames within four
-  hold them at 59 fps.
+  settling at 2 to 5 ms.
+* **The time between `Update` calls is not the frame's length in KSP.** In game, the first
+  controller drove the budget to the 1 ms floor at 60 fps: a synchronous client got 2193 calls a
+  second against 22987 in phase 2. Rules on averages and on the 75th percentile did no better,
+  at 10033 and 1601. The frames were measured between `Update` calls, which move with the
+  frame's fixed updates, so a frame where kRPC worked measured long. TestServer's frames end at
+  a fixed point, so it never showed this. With Unity's `unscaledDeltaTime`, the budget stays at
+  10 ms in game, and every point matches phase 2 at 60 fps: 500 and 250 calls a second at 1 and
+  2 ms gaps, and 282 at a varying gap. A synchronous client at a 0 ms gap gets 18470, as 10 ms
+  is now a frame's budget, and an update comes in 5 of 6 frames.
 * **The presets**, synchronous client at a 0 ms gap, light and heavy game:
 
   | Preset | Calls a second | Frames a second |
@@ -603,6 +617,78 @@ second. The light game is unchanged, within run to run spread. Heavy game, Balan
 * **A client that calls rarely** after a quick burst still gets waits while its window holds the
   burst's turnarounds. With a 100 ms max call wait, the suite's own counters connection, two
   calls a second, cost 1 ms a frame this way. With 5 or 20 ms, it costs 0.05 ms.
+
+* **The 75th percentile rule cut on frame-limiter jitter in game.** A same-session A/B against
+  `main` found a synchronous client at a 0 ms gap getting 17k calls a second in one run, with
+  the budget averaging 5.7 ms at 60 fps. A log of every frame showed 37 cuts in 6415 frames:
+  16% of KSP's frames run over 17 ms with no help from kRPC, so the 75th percentile sat at the
+  threshold, and the cuts also blocked growth. The rule now averages the fastest 12 of the 16
+  frames, and waits for a full window: 1 cut in 6455 frames, during scene setup, and the budget
+  held at 10 ms through the suite. The heavy game holds 57 to 58 fps where it held 58 to 59,
+  for 5 to 25% more calls.
+* **Against main, the remaining gap at a 0 ms gap is budget, not cost per call.** `main`'s
+  adaptive rate control raised its limit to 10.8 ms an update, about 9.1 ms a frame, for 22759
+  calls a second. The branch caps kRPC at 10 ms a frame, about 7.7 ms on average as one frame in
+  six has no fixed step, for 19.8k. Calls per millisecond of kRPC's time are the same, 41.5
+  and 42.8. A request waits about 3 us between its bytes arriving and the game thread taking it.
+
+### Phase 4
+
+The connection parses up to 16 requests ahead into an inbox, and holds a message of another kind,
+or a malformed one, until the requests before it have run. Past the inbox it reads at most 64 KB
+ahead, and the socket reader stops at 1 MB unread, so TCP holds a client that sends faster than
+the server runs its calls. Before, the server read every byte a client sent, with no bound.
+
+A request sent ahead of the previous response is no longer counted as a turnaround. In game,
+pipelining at depth 16 went from 13592 to 22004 calls a second, with kRPC back at 8.3 ms a frame.
+Depths 1 and 4 got 20548 and 21973. Every other point, in game and in TestServer, is unchanged.
+
+### Phase 5
+
+`//tools/benchmarks:testserver -- --steps`, and `test_steps.py` in game, time each step of a call
+on its own. In game, per call:
+
+| Case | Parse | Decode | Call | Encode | Serialize |
+| --- | --- | --- | --- | --- | --- |
+| `part.mass` | 0.61 us | 0.41 us | 1.82 us | 0.34 us | 0.10 us |
+| `part.name` | 0.59 us | 0.43 us | 0.43 us | 0.36 us | 0.10 us |
+| Three scalars | 0.81 us | 0.66 us | 0.74 us | 0.33 us | 0.10 us |
+| List of 100 ints, in and out | 0.73 us | 20.8 us | 0.42 us | 12.8 us | 0.12 us |
+| `vessel.parts.all` | 0.61 us | 0.43 us | 2.71 us | 9.6 us | 0.12 us |
+
+Mono is 2 to 3 times slower than .NET 10. In TestServer the send dominates: about 5 us a
+response, 4.4 us of it the write call.
+
+The placements that were built:
+
+* **Parse and decode on the reader.** On a socket or a serial port, the reader frames and parses the session's requests as
+  their bytes arrive, looks up the procedures and decodes each argument that holds only values,
+  under a lock it shares with the game thread. An argument holding an object is decoded as its
+  request is taken to run. A call that fails to decode on the reader is decoded again on the game
+  thread, so its error is unchanged. The game thread takes requests from a concurrent queue with
+  no lock: holding the lock there cost 0.6 us a call in waits while the reader parsed.
+* **Encoding stays on the game thread.** A synchronous client needs the game thread's direct
+  send, so its result is encoded there. A single value encodes in about 0.35 us in game, less
+  than handing the response to the writer costs.
+* **One write per WebSockets message.** The header and payload went out in two writes. The game
+  thread's time per response fell from 11.6 to 5.6 us in TestServer.
+
+Results, against the previous build in the same session: in game, pipelining at depths 4 and 16
+went from 22613 and 24230 calls a second to 24867 and 26672. A synchronous client is unchanged,
+at 20.4k, as its round trip is the limit. In TestServer the game thread's time polling for a call
+fell from 1.2-1.4 us to 0.4-0.65 us.
+
+* **Serial ports read as bytes arrive.** The read thread checked the port every 10 ms, so a
+  synchronous client's turnaround passed the max call wait and it got one call per update. It
+  now waits in the read: with a timeout on Mono and Windows, where a timed-out read takes
+  nothing, and with none on .NET's Unix stream, where a timeout cancels a queued read. Over socat
+  in game on Linux, a synchronous client went from 51 to 11.8k calls a second, and one 4 requests
+  ahead from 203 to 20.9k. In TestServer, whose .NET serial stream adds latency of its own, they
+  went to 490 and 1100.
+* **Responses coalesced.** While a client has more requests queued, its response is held back
+  and goes out with the ones after it in one send: once the queue is empty, once 64 KB is held,
+  and at the end of each update. In TestServer, depth 16 went from 63k to 77k calls a second,
+  and depth 4 from 46k to 54k. A synchronous client is unchanged.
 
 ## Testing
 
@@ -663,8 +749,8 @@ suite.
 | 1b, cleanup | A review of the server code before the behavior changes, as a run of commits: a fix for the KSP plugin's shutdown handlers, dead code removed, `IStream` split into `IByteStream` and `IMessageStream` with clients and servers generic in the stream type, one `SocketServer` and `SocketClient` for TCP/IP and local sockets, connection approval only at the message level (`IMessageServer`), the length-prefixed framing moved from `ProtocolBuffers` to `Delimited`, the HTTP handshake types moved into `WebSockets`, the non-generic `IServer` dropped, clients polled from a list, and duplication removed from the KSP plugin | Clients are polled in the order they connected, not newest first |
 | 2, wait policy | Arrival and send stamps, per-client turnarounds, waiting by the cost per call gained. `MaxCallWait` replaces `BlockingRecv` and `RecvTimeout`. Built, with the [results](#phase-2) | The cliff becomes a slope, with no idle cost |
 | 3, budget controller | Per-frame budget, the new adaptive controller, `TargetFrameRate`, `MaxTimePerFrame`, presets, statistics, the server window, the docs rewrite. Built, with the [results](#phase-3) | Settings change, breaking |
-| 4, read-ahead | Inbox depth past one request, FIFO across queued requests, the pipelining tests | Concurrent calls from one client run back to back |
-| 5, placement | The value flag on `TypeSpec`. Decoding and encoding moved to the reader and writer where the [placement](#decoding-and-encoding) measurements show a gain, with their tests | Lower game-thread time per call, if any placement pays |
+| 4, read-ahead | Inbox depth past one request, FIFO across queued requests, the pipelining tests. Built, with the [results](#phase-4) | Concurrent calls from one client run back to back. A client that floods is held by TCP, not buffered |
+| 5, placement | The value flag on `TypeSpec`. Decoding and encoding moved to the reader and writer where the [placement](#decoding-and-encoding) measurements show a gain, with their tests. Built: parsing and value decoding on the reader, coalesced responses, and one write per WebSockets message, with the [results](#phase-5) | Lower game-thread time per call |
 
 Phases 1 to 3 are the basic new loop, with decoding and encoding on the game thread. Phases 2
 and 3 can swap. Phase 4 needs only phase 1. Phase 5 follows phases 1 to 3, and may find nothing
@@ -694,6 +780,5 @@ window still carry the 0.7 settings, including "One RPC per update".
 
 ## Open Questions
 
-1. **Read-ahead without negotiation.** This doc proposes a fixed depth for 0.8, with phase 2 of
-   request ids reduced to client APIs. The alternative keeps a depth of one until phase 2
-   negotiates it.
+None. Read-ahead has a fixed depth for 0.8, with no negotiation: the server already read ahead
+with no bound, so a bound of 16 requests changes nothing for a client.
