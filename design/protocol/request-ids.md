@@ -98,7 +98,8 @@ What phase 1 gives on its own:
 The server side is proposed for 0.8 in
 [update-loop.md](../synchronization/update-loop.md#pipelining): a per-client inbox, read ahead to a
 fixed depth with no negotiation. If that lands, this phase keeps the client APIs, and negotiates a
-depth only if a client needs one. The plan as first written:
+depth only if a client needs one. The server side is built, as phase 4 of the update loop: a
+depth of 16, with TCP flow control past it. The plan as first written:
 
 - Replace the one-in-flight guard in `PollRequests` with a per-client FIFO queue.
 - The depth is a negotiated feature with a value: a field in `ConnectionRequest`, and the granted
