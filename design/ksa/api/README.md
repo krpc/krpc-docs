@@ -14,7 +14,7 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
 | 2026.10.19.5638 | [v2026.10.19.md](v2026.10.19.md) | Released in `ksa-v0.1.0` | Phases 1 to 7 merged in PRs #1207 to #1215 |
 | 2026.10.25.5707 | — | Released in `ksa-v0.2.0` (PR #1205) | The radiation calls moved to `SievertsPerSecond` |
 | 2026.11.10.5801 | [v2026.11.10.md](v2026.11.10.md) | Built, not yet in a PR | Phases 1 to 4 built and tested in game, not yet in a PR |
-| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Built, not yet in a PR | Phase 5 built and tested in game, not yet in a PR. The rest is a proposal |
+| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Built, not yet in a PR | Phases 1 to 7 built and tested in game, not yet in a PR. KFS is deferred |
 
 ## Service Rules
 
@@ -28,7 +28,8 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
   added to it), vectors and quaternions, every `Orbit` member, the mass, radius and sphere of
   influence of a body, latitudes and longitudes, and altitudes. Durations outside `Orbit` are
   `float`, as their precision scales with them.
-* **Units are SI**: meters, seconds, kilograms, `m/s`, pascals, joules, watts, teslas, sieverts.
+* **Units are SI**: meters, seconds, kilograms, `m/s`, pascals, joules, watts, teslas, sieverts,
+  grays.
   The service converts the game's own units, such as km/s, nPa, nT and radians, and each XML doc
   names the unit. Angles are the exception, in degrees as in KSP's services. A member that keeps
   another unit names it, as `Body.CoronalMassEjectionsPerDay` does.
@@ -46,13 +47,14 @@ per-build doc records it. *Since* is the build that made the item possible.
 | Item | Since | Doc | State |
 | --- | --- | --- | --- |
 | Atmosphere, life support, kitten condition, EVA supplies | 5801 | [v2026.11.10.md](v2026.11.10.md), phases 1 to 4 | Built, not yet in a PR |
-| Control state, power switching and forecast, avionics | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 1 | Proposal |
-| Crew forecasts, linked habitat zones | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 2 | Proposal |
-| Lift, drag and aero torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 3 | Proposal |
-| Solid boosters, engine performance at a pressure, inertia and torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 4 | Proposal |
+| Control state, power switching and forecast, avionics | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 1 | Built and tested in game, not yet in a PR |
+| Crew forecasts, linked habitat zones | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 2 | Built and tested in game, not yet in a PR. A positive linked zone test needs a two-zone craft |
+| Lift, drag and aero torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 3 | Built and tested in game, not yet in a PR |
+| Solid boosters, engine performance at a pressure, inertia and torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 4 | Built and tested in game, not yet in a PR |
 | Space weather: solar wind, storm flux, coronal mass ejections | 5707 | [v2026.11.16.md](v2026.11.16.md), phase 5 | Built and tested in game, not yet in a PR |
-| KSP parity: raycasts, highlighting, buoyancy, orbit formulas, `Burn.UT`, `Debug.AddForce` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Proposal |
-| Mission plans and supply verdicts | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Proposal |
+| KSP parity: raycasts, highlighting, buoyancy, orbit formulas, `Burn.UT` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Built and tested in game, not yet in a PR |
+| `Debug.AddForce` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Left for later. Needs a patch to the physics step |
+| Mission plans and supply verdicts | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Built and tested in game, not yet in a PR. Read only |
 | Radiation shielding: `Part.ShieldArealDensity`, `ShieldMass`, `TankCover` and `DoseRate`, as the game's part window | 5638 | [v2026.10.19.md](v2026.10.19.md) | Built and tested in game, not yet in a PR |
 | `Debug.SetResourceAmount`, `Debug.VelocityArrows` as a property | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 5 | Left for later |
 | `Kitten.ReferenceFrame` on EVA, EVA movement controls | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 4 | Left for later |
@@ -78,7 +80,7 @@ KSP areas with no game type in the latest build. Checked at each audit.
 | Career: funds, reputation, contracts, waypoints | No type |
 | Antennas, comms | No type |
 | Reaction wheels | Attitude comes from RCS, gimbals and aero torque |
-| Control surfaces | Lift and aero torque come from the hull, with no movable surfaces |
+| Control surfaces | Lift and aero torque come from the hull, with no movable surfaces. `Flight` gives them |
 | Wheels, landing gear | Legs are animations, ground contact is `Situation` |
 | Fairings | Fairing parts are tanks and decouplers |
 | Action groups | Toggles live on the modules and `InputAction` |
