@@ -298,6 +298,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
+| ⬜ | HTTP gateway: JSON calls on one permanent server-side session, built from `GetServices`; OpenAPI and Server-Sent Events later | — | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 | ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 | ⬜ | Call cancellation and deadlines, after request ids | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
