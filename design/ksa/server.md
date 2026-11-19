@@ -4,6 +4,11 @@
 [PR #1190](https://github.com/krpc/krpc/pull/1190), and the server window in PR #1206. The `core`
 workarounds stay until the mod builds against a `core` with the fixes.
 
+**Update 2026-11-19:** the port to the 0.8 `core` at HEAD is built, not yet in a PR. The key
+prefixes are in, the `TCPClient.Connected` finalizer and the `port` drop are gone, and gRPC serves
+through `core`'s `IMessageServer`, with `InternalsVisibleTo` as the seam. The server window takes
+the 0.8 rate settings and presets. The problem reporting steps below are not done.
+
 The mod is a StarMap code mod, `experimental/ksa/server/`, built against the KRPC.Core 0.7.0
 release. It does the jobs kRPC's KSP addon does:
 

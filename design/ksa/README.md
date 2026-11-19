@@ -2,8 +2,9 @@
 
 **Status:** in progress. The mod, under `experimental/ksa/`, merged as
 [PR #1190](https://github.com/krpc/krpc/pull/1190) and is released as `ksa-v0.2.0` against the kRPC
-0.7.0 release, on Borea and SpaceDock. Phases 1 to 5 below, the move out of `experimental/`, are not
-started.
+0.7.0 release, on Borea and SpaceDock. Of phases 1 to 5 below, the move out of `experimental/`, the
+Bazel build against `//core` at HEAD, the in-game test targets and the release scripts are built,
+without the layout move, and not yet in a PR.
 
 kRPC for Kitten Space Agency (KSA) shares the protocol, `core`, the clients and the tools with kRPC
 for KSP. The repo, its build, CI, releases and docs all assume KSP is the only game. These docs plan
@@ -17,8 +18,8 @@ carry, and keeps a KSA change from paying for KSP work it does not touch.
 | Doc | Covers |
 | --- | --- |
 | [server.md](server.md) | The StarMap mod: tick hook, settings file, server window, `core` workarounds |
-| [api-coverage.md](api-coverage.md) | The `KSA` service: its rules, gaps against KSP's services, and the phases that fill them |
-| [api-v2026.11.10.md](api-v2026.11.10.md) | `KSA` service additions for game build 2026.11.10.5801: atmosphere, life support, kitten condition, EVA supplies |
+| [api/](api/README.md) | The `KSA` service: its rules, the backlog across game builds, and one doc per build that changes the API |
+| [api/tracking.md](api/tracking.md) | How a new KSA build is ported, audited and planned |
 | [grpc.md](grpc.md) | An in-process gRPC server, unary calls now and streams after 0.8 |
 | [repo-layout.md](repo-layout.md) | Monorepo or split, the directory layout, the Bazel build of the KSA mod |
 | [build-and-test-tools.md](build-and-test-tools.md) | In-game test harness, `run-<game>`, servicedefs, clientgen and docgen service lists |
@@ -53,7 +54,7 @@ Related, outside this folder:
 | Question | Decision |
 | --- | --- |
 | Name | kRPC for KSA. Mod id and folder `kRPC` from 0.2.0 (`kRPC.KSA` in 0.1.0), assemblies `KRPC.KSA.*` |
-| Service | A `KSA` service in KSA's terms, not a `SpaceCenter` subset ([api-coverage.md](api-coverage.md)) |
+| Service | A `KSA` service in KSA's terms, not a `SpaceCenter` subset ([api/](api/README.md)) |
 | `core` | The latest kRPC release (0.7.0 now), until phase 1 builds against HEAD |
 | gRPC | An in-process server beside the kRPC protocol, never a replacement ([grpc.md](grpc.md)) |
 | One repo or several | One repo. Shared code changes and their game consequences land in one commit and one CI run |
@@ -71,11 +72,11 @@ Related, outside this folder:
 | Prototype: server, `KSA` service, tests, docs, release scripts | Merged in PR #1190, released as `ksa-v0.1.0` |
 | Tooling fixes, the v2026.10.25.5707 build, archive layout for Borea ([borea.md](borea.md)) | Merged in PR #1205 |
 | Server window ([server.md](server.md)) | Merged in PR #1206 |
-| Manual inputs and API phase 1, existing classes ([api-coverage.md](api-coverage.md)) | Merged in PR #1207 |
-| Object store sweep ([api-coverage.md](api-coverage.md)) | Merged in PR #1209 |
-| API phases 2 to 5 ([api-coverage.md](api-coverage.md)) | Merged in PRs #1210 to #1213 |
-| Floats for values that need no double ([api-coverage.md](api-coverage.md)) | Merged in PR #1214 |
-| API phases 6 and 7, drawing and UI ([api-coverage.md](api-coverage.md)) | Merged in PR #1215 |
+| Manual inputs and API phase 1, existing classes ([api/v2026.10.19.md](api/v2026.10.19.md)) | Merged in PR #1207 |
+| Object store sweep ([api/v2026.10.19.md](api/v2026.10.19.md)) | Merged in PR #1209 |
+| API phases 2 to 5 ([api/v2026.10.19.md](api/v2026.10.19.md)) | Merged in PRs #1210 to #1213 |
+| Floats for values that need no double ([api/v2026.10.19.md](api/v2026.10.19.md)) | Merged in PR #1214 |
+| API phases 6 and 7, drawing and UI ([api/v2026.10.19.md](api/v2026.10.19.md)) | Merged in PR #1215 |
 | Windows scripts | Merged in PR #1216 |
 | Changelog | Merged in PR #1217 |
 | Unary gRPC server ([grpc.md](grpc.md)) | Merged in PR #1222 |
@@ -84,8 +85,11 @@ Related, outside this folder:
 | Borea listing ([borea.md](borea.md)) | Listed from `ksa-v0.2.0` |
 | KSA build v2026.11.10.5801 and StarMap 0.5.4 | Built and tested in game, not yet in a PR |
 | Release scripts for the KSA train | Built, not yet in a PR |
-| API additions for v2026.11.10.5801 ([api-v2026.11.10.md](api-v2026.11.10.md)) | Phases 1 to 4 built and tested in game, not yet in a PR |
+| API additions for v2026.11.10.5801 ([api/v2026.11.10.md](api/v2026.11.10.md)) | Phases 1 to 4 built and tested in game, not yet in a PR |
 | Bazel build against `//core` at HEAD, phase 1 without the layout move ([repo-layout.md](repo-layout.md)) | Built, not yet in a PR |
+| The server on the 0.8 core: message server interface, frame budget and rate presets ([server.md](server.md)) | Built, not yet in a PR |
+| KSA build v2026.11.16.5901 | Built and tested in game, not yet in a PR |
+| API audit at v2026.11.16.5901 ([api/v2026.11.16.md](api/v2026.11.16.md)) | Proposal |
 
 ## Phases
 
