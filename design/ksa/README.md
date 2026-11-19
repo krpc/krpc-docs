@@ -89,7 +89,7 @@ Related, outside this folder:
 | Bazel build against `//core` at HEAD, phase 1 without the layout move ([repo-layout.md](repo-layout.md)) | Built, not yet in a PR |
 | The server on the 0.8 core: message server interface, frame budget and rate presets ([server.md](server.md)) | Built, not yet in a PR |
 | KSA build v2026.11.16.5901 | Built and tested in game, not yet in a PR |
-| API audit at v2026.11.16.5901 ([api/v2026.11.16.md](api/v2026.11.16.md)) | Proposal |
+| API audit at v2026.11.16.5901 ([api/v2026.11.16.md](api/v2026.11.16.md)) | Space weather built and tested in game, not yet in a PR. The rest is a proposal |
 
 ## Phases
 

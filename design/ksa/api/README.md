@@ -14,7 +14,7 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
 | 2026.10.19.5638 | [v2026.10.19.md](v2026.10.19.md) | Released in `ksa-v0.1.0` | Phases 1 to 7 merged in PRs #1207 to #1215 |
 | 2026.10.25.5707 | — | Released in `ksa-v0.2.0` (PR #1205) | The radiation calls moved to `SievertsPerSecond` |
 | 2026.11.10.5801 | [v2026.11.10.md](v2026.11.10.md) | Built, not yet in a PR | Phases 1 to 4 built and tested in game, not yet in a PR |
-| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Built, not yet in a PR | Proposal |
+| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Built, not yet in a PR | Phase 5 built and tested in game, not yet in a PR. The rest is a proposal |
 
 ## Service Rules
 
@@ -28,6 +28,10 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
   added to it), vectors and quaternions, every `Orbit` member, the mass, radius and sphere of
   influence of a body, latitudes and longitudes, and altitudes. Durations outside `Orbit` are
   `float`, as their precision scales with them.
+* **Units are SI**: meters, seconds, kilograms, `m/s`, pascals, joules, watts, teslas, sieverts.
+  The service converts the game's own units, such as km/s, nPa, nT and radians, and each XML doc
+  names the unit. Angles are the exception, in degrees as in KSP's services. A member that keeps
+  another unit names it, as `Body.CoronalMassEjectionsPerDay` does.
 * **A duration that never ends is infinite**, and an event that never comes is NaN for a time and
   `null` for an object.
 * **Game result enums stay out of the API.** A boolean `Can*` member pairs with an action that
@@ -46,10 +50,10 @@ per-build doc records it. *Since* is the build that made the item possible.
 | Crew forecasts, linked habitat zones | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 2 | Proposal |
 | Lift, drag and aero torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 3 | Proposal |
 | Solid boosters, engine performance at a pressure, inertia and torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 4 | Proposal |
-| Space weather: solar wind, storm flux, coronal mass ejections | 5707 | [v2026.11.16.md](v2026.11.16.md), phase 5 | Proposal. The calls held from 5801 to 5901 |
+| Space weather: solar wind, storm flux, coronal mass ejections | 5707 | [v2026.11.16.md](v2026.11.16.md), phase 5 | Built and tested in game, not yet in a PR |
 | KSP parity: raycasts, highlighting, buoyancy, orbit formulas, `Burn.UT`, `Debug.AddForce` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Proposal |
 | Mission plans and supply verdicts | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Proposal |
-| Radiation shielding | 5638 | [v2026.10.19.md](v2026.10.19.md) | Not started |
+| Radiation shielding: `Part.ShieldArealDensity`, `ShieldMass`, `TankCover` and `DoseRate`, as the game's part window | 5638 | [v2026.10.19.md](v2026.10.19.md) | Built and tested in game, not yet in a PR |
 | `Debug.SetResourceAmount`, `Debug.VelocityArrows` as a property | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 5 | Left for later |
 | `Kitten.ReferenceFrame` on EVA, EVA movement controls | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 4 | Left for later |
 | Drawing: orbit paths, images, line thickness | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 6 | Left for later |
