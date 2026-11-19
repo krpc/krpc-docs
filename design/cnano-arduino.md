@@ -1,8 +1,9 @@
 # C-nano on Arduino: board support and a build test
 
-**Status:** proposal. Depends on [#1176](https://github.com/krpc/krpc/issues/1176) (C-nano
-transport chosen at run time), which lands first and carries phase 1
-([cnano-transports.md](cnano-transports.md)). No GitHub issue yet.
+**Status:** in progress. Phase 1 is done, in #1275 with
+[#1176](https://github.com/krpc/krpc/issues/1176) ([cnano-transports.md](cnano-transports.md)).
+The 0.8.0 release step rewrites the nanopb includes. Phase 2 is open, tracked by
+[cnano-arduino-ci.md](../issues/cnano-arduino-ci.md).
 
 ## Problem
 
