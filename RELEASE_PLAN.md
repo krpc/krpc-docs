@@ -209,6 +209,7 @@ All done.
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
+| ⬜ | SpaceCenter: crew roster follow-ups to #1384: check the level-up event in game, no-game errors for the roster RPCs, a set `Experience` that lasts | [crew-roster-follow-ups.md](issues/crew-roster-follow-ups.md) | — |
 
 <details>
 <summary>Done (42)</summary>
