@@ -14,7 +14,7 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
 | 2026.10.19.5638 | [v2026.10.19.md](v2026.10.19.md) | Released in `ksa-v0.1.0` | Phases 1 to 7 merged in PRs #1207 to #1215 |
 | 2026.10.25.5707 | — | Released in `ksa-v0.2.0` (PR #1205) | The radiation calls moved to `SievertsPerSecond` |
 | 2026.11.10.5801 | [v2026.11.10.md](v2026.11.10.md) | Built, not yet in a PR | Phases 1 to 4 built and tested in game, not yet in a PR |
-| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Built, not yet in a PR | Phases 1 to 7 built and tested in game, not yet in a PR. KFS is deferred |
+| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Built, not yet in a PR | Phases 1 to 7 built and tested in game, not yet in a PR. KFS is designed in [kfs.md](../kfs.md) |
 
 ## Service Rules
 
@@ -68,7 +68,7 @@ Game systems with no API yet, checked again at each build.
 
 | System | Since | Waiting for |
 | --- | --- | --- |
-| KFS, the in-game flight software VM | 5901 | Leaving the `KFS_PROTOTYPE` gate. Check how it shares control with `AutoPilot` |
+| KFS, the in-game flight software VM | 5901 | Nothing. Proposed as a `KFS` service in [kfs.md](../kfs.md) |
 
 ## Absent in KSA
 

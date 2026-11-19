@@ -20,6 +20,7 @@ carry, and keeps a KSA change from paying for KSP work it does not touch.
 | [server.md](server.md) | The StarMap mod: tick hook, settings file, server window, `core` workarounds |
 | [api/](api/README.md) | The `KSA` service: its rules, the backlog across game builds, and one doc per build that changes the API |
 | [api/tracking.md](api/tracking.md) | How a new KSA build is ported, audited and planned |
+| [kfs.md](kfs.md) | kFS, the in-game flight software: how it works, and a `KFS` service for programs and shared globals |
 | [grpc.md](grpc.md) | An in-process gRPC server, unary calls now and streams after 0.8 |
 | [repo-layout.md](repo-layout.md) | Monorepo or split, the directory layout, the Bazel build of the KSA mod |
 | [build-and-test-tools.md](build-and-test-tools.md) | In-game test harness, `run-<game>`, servicedefs, clientgen and docgen service lists |
