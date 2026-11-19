@@ -13,8 +13,8 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
 | --- | --- | --- | --- |
 | 2026.10.19.5638 | [v2026.10.19.md](v2026.10.19.md) | Released in `ksa-v0.1.0` | Phases 1 to 7 merged in PRs #1207 to #1215 |
 | 2026.10.25.5707 | — | Released in `ksa-v0.2.0` (PR #1205) | The radiation calls moved to `SievertsPerSecond` |
-| 2026.11.10.5801 | [v2026.11.10.md](v2026.11.10.md) | Built, not yet in a PR | Phases 1 to 4 built and tested in game, not yet in a PR |
-| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Built, not yet in a PR | Phases 1 to 7 built and tested in game, not yet in a PR. KFS is designed in [kfs.md](../kfs.md) |
+| 2026.11.10.5801 | [v2026.11.10.md](v2026.11.10.md) | Done | Phases 1 to 4 done |
+| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Done | Phases 1 to 7 done. KFS is a proposal in [kfs.md](../kfs.md) |
 
 ## Service Rules
 
@@ -41,21 +41,25 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
 
 ## Backlog
 
-The open work across all builds, in the order to do it. A row leaves once its PR merges, and the
-per-build doc records it. *Since* is the build that made the item possible.
+The work across all builds. Done rows come first, and leave once their PR merges, as the per-build
+doc records them. Open rows follow in the order to do them. *Since* is the build that made the
+item possible.
 
 | Item | Since | Doc | State |
 | --- | --- | --- | --- |
-| Atmosphere, life support, kitten condition, EVA supplies | 5801 | [v2026.11.10.md](v2026.11.10.md), phases 1 to 4 | Built, not yet in a PR |
-| Control state, power switching and forecast, avionics | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 1 | Built and tested in game, not yet in a PR |
-| Crew forecasts, linked habitat zones | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 2 | Built and tested in game, not yet in a PR. A positive linked zone test needs a two-zone craft |
-| Lift, drag and aero torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 3 | Built and tested in game, not yet in a PR |
-| Solid boosters, engine performance at a pressure, inertia and torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 4 | Built and tested in game, not yet in a PR |
-| Space weather: solar wind, storm flux, coronal mass ejections | 5707 | [v2026.11.16.md](v2026.11.16.md), phase 5 | Built and tested in game, not yet in a PR |
-| KSP parity: raycasts, highlighting, buoyancy, orbit formulas, `Burn.UT` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Built and tested in game, not yet in a PR |
+| Atmosphere, life support, kitten condition, EVA supplies | 5801 | [v2026.11.10.md](v2026.11.10.md), phases 1 to 4 | Done |
+| Control state, power switching and forecast, avionics | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 1 | Done |
+| Crew forecasts, linked habitat zones | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 2 | Done |
+| Lift, drag and aero torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 3 | Done |
+| Solid boosters, engine performance at a pressure, inertia and torque | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 4 | Done |
+| Space weather: solar wind, storm flux, coronal mass ejections | 5707 | [v2026.11.16.md](v2026.11.16.md), phase 5 | Done |
+| KSP parity: raycasts, highlighting, buoyancy, orbit formulas, `Burn.UT` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Done |
+| Mission plans and supply verdicts, read only | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Done |
+| Radiation shielding: `Part.ShieldArealDensity`, `ShieldMass`, `TankCover` and `DoseRate`, as the game's part window | 5638 | [v2026.10.19.md](v2026.10.19.md) | Done |
+| A `KFS` service: program upload and control, shared globals | 5901 | [kfs.md](../kfs.md) | Proposal |
+| A linked habitat zone test with two zones | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 2 | Open. Needs a two-zone craft built in game |
+| Mission timing "from flight plan" | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Left for later |
 | `Debug.AddForce` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Left for later. Needs a patch to the physics step |
-| Mission plans and supply verdicts | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Built and tested in game, not yet in a PR. Read only |
-| Radiation shielding: `Part.ShieldArealDensity`, `ShieldMass`, `TankCover` and `DoseRate`, as the game's part window | 5638 | [v2026.10.19.md](v2026.10.19.md) | Built and tested in game, not yet in a PR |
 | `Debug.SetResourceAmount`, `Debug.VelocityArrows` as a property | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 5 | Left for later |
 | `Kitten.ReferenceFrame` on EVA, EVA movement controls | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 4 | Left for later |
 | Drawing: orbit paths, images, line thickness | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 6 | Left for later |
@@ -64,11 +68,7 @@ per-build doc records it. *Since* is the build that made the item possible.
 
 ## Watched
 
-Game systems with no API yet, checked again at each build.
-
-| System | Since | Waiting for |
-| --- | --- | --- |
-| KFS, the in-game flight software VM | 5901 | Nothing. Proposed as a `KFS` service in [kfs.md](../kfs.md) |
+Game systems with no API and no design yet, checked again at each build. None as of 5901.
 
 ## Absent in KSA
 

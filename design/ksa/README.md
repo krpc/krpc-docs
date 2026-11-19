@@ -2,9 +2,8 @@
 
 **Status:** in progress. The mod, under `experimental/ksa/`, merged as
 [PR #1190](https://github.com/krpc/krpc/pull/1190) and is released as `ksa-v0.2.0` against the kRPC
-0.7.0 release, on Borea and SpaceDock. Of phases 1 to 5 below, the move out of `experimental/`, the
-Bazel build against `//core` at HEAD, the in-game test targets and the release scripts are built,
-without the layout move, and not yet in a PR.
+0.7.0 release, on Borea and SpaceDock. Of phases 1 to 5 below, the Bazel build against `//core` at HEAD, the
+in-game test targets and the release scripts are done, without the layout move.
 
 kRPC for Kitten Space Agency (KSA) shares the protocol, `core`, the clients and the tools with kRPC
 for KSP. The repo, its build, CI, releases and docs all assume KSP is the only game. These docs plan
@@ -84,13 +83,15 @@ Related, outside this folder:
 | Docs rework | Merged in PR #1223 |
 | Release `ksa-v0.2.0` | Released 2026-10-30 |
 | Borea listing ([borea.md](borea.md)) | Listed from `ksa-v0.2.0` |
-| KSA build v2026.11.10.5801 and StarMap 0.5.4 | Built and tested in game, not yet in a PR |
-| Release scripts for the KSA train | Built, not yet in a PR |
-| API additions for v2026.11.10.5801 ([api/v2026.11.10.md](api/v2026.11.10.md)) | Phases 1 to 4 built and tested in game, not yet in a PR |
-| Bazel build against `//core` at HEAD, phase 1 without the layout move ([repo-layout.md](repo-layout.md)) | Built, not yet in a PR |
-| The server on the 0.8 core: message server interface, frame budget and rate presets ([server.md](server.md)) | Built, not yet in a PR |
-| KSA build v2026.11.16.5901 | Built and tested in game, not yet in a PR |
-| API audit at v2026.11.16.5901 ([api/v2026.11.16.md](api/v2026.11.16.md)) | Space weather built and tested in game, not yet in a PR. The rest is a proposal |
+| KSA build v2026.11.10.5801 and StarMap 0.5.4 | Done |
+| Release scripts for the KSA train | Done |
+| API additions for v2026.11.10.5801 ([api/v2026.11.10.md](api/v2026.11.10.md)) | Done |
+| Bazel build against `//core` at HEAD, phase 1 without the layout move ([repo-layout.md](repo-layout.md)) | Done |
+| The server on the 0.8 core: message server interface, frame budget and rate presets ([server.md](server.md)) | Done |
+| KSA build v2026.11.16.5901 | Done |
+| API additions for v2026.11.16.5901 ([api/v2026.11.16.md](api/v2026.11.16.md)) | Done |
+| Kitten Engineer Redux service ([kitten-engineer-redux.md](kitten-engineer-redux.md)) | Done |
+| kFS service ([kfs.md](kfs.md)) | Proposal |
 
 ## Phases
 

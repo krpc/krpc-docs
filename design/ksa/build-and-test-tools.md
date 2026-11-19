@@ -1,8 +1,8 @@
 # Build and test tools
 
-**Status:** in progress. Part of [kRPC for KSA](README.md). The `--reference-dir` option of
+**Status:** done. Part of [kRPC for KSA](README.md). The `--reference-dir` option of
 `krpc-servicedefs` merged in PR #1271, and the shared harness core in PR #1299. The KSA harness
-backend and the Bazel targets are built, not yet in a PR (see *As built*).
+backend and the Bazel targets are done (see *As built*).
 
 Most tools are already game-agnostic. The in-game test harness and the service lists are the two
 that assume KSP.

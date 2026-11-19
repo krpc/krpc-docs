@@ -327,7 +327,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | RP-1: pin it and its 11 dependencies for tests, then crew retirement and training, the build queue and its career systems; `LaunchVessel` bypasses the build queue | [rp1-integration.md](issues/rp1-integration.md) | — |
 | ⬜ | SCANsat phase 2: science experiments, background scanning, Breaking Ground surface features, survey waypoints | [mod-integrations-index.md](issues/mod-integrations-index.md) | [services/scansat.md](design/services/scansat.md) |
 | ⛔ | Per-thruster RCS control through IndividualRCS; a PR from an outside contributor | PR #1245 | — |
-| ⬜ | KSA API at game build 2026.11.16.5901: control and power state, avionics, crew forecasts, aerodynamics, solid boosters, space weather, KSP parity, mission planning | — | [ksa/api/v2026.11.16.md](design/ksa/api/v2026.11.16.md) |
+| ✅ | KSA API at game build 2026.11.16.5901: control and power state, avionics, crew forecasts, aerodynamics, solid boosters, space weather, KSP parity, mission planning | — | [ksa/api/v2026.11.16.md](design/ksa/api/v2026.11.16.md) |
 | ⬜ | A `KFS` service for kFS, the in-game flight software: program upload and control, shared globals as a two-way channel | — | [ksa/kfs.md](design/ksa/kfs.md) |
 
 ### Fixes, tests and tooling
