@@ -1,7 +1,8 @@
 # kFS: Audit and kRPC API
 
-**Status:** proposal. Audited 2026-11-19 against KSA build 2026.11.16.5901, from the decompiled
-game. Nothing here is built or tested in game yet. Part of [kRPC for KSA](README.md). The
+**Status:** in progress. Phases 1 and 2 are done and tested in game. Of phase 3, the `AutoPilot`
+rule and a tutorial are done. Audited 2026-11-19 against KSA build 2026.11.16.5901, from the
+decompiled game. Part of [kRPC for KSA](README.md). The
 [service rules](api/README.md#service-rules) apply.
 
 kFS ("kitten Flight Software") is a flight computer that runs player programs inside the game.
@@ -97,6 +98,10 @@ the catalogue's messages, and a program cannot define its own.
 
 The table is from the code. Each row needs an in-game check before kRPC documents it.
 
+A program's services also need the vehicle under control. On a vehicle with no crew or powered
+probe core, the game rejects `set_throttle` and `engines_on` ("the service override doesn't
+apply while the vehicle isn't controllable"), though kRPC's `Control` inputs still fly it.
+
 ## Proposed API
 
 A second service, `KFS`, beside `KSA`. `KFS.Available` is the prototype flag, as a mod service's
@@ -181,16 +186,14 @@ latest snapshot, so one read call sees one tick.
 | Bus messages | Read any catalogue message by field | Later. Shared globals cover a program's own data |
 | Frame budget | `kfs budget` | Left out. It is a global debug setting |
 
-## Open Questions
+## Decisions
 
-* **Waiting for the physics thread.** `Load`, `Start` and `WriteGlobals` are applied at the next
-  dispatch, which never comes while the game is paused or the vehicle is on rails. An RPC that
-  yields until then would hang. Throwing in those states looks simpler.
-* **Lost on reload.** kRPC cannot save a program for the game. The client reloads it.
-* **Control conflicts.** The interplay table needs checking in game, then a rule for `AutoPilot`
-  while a program has control: throw, or take control back.
-* **Thread safety.** The snapshot and `ConsoleLog` are safe to read from the main thread. `Leaves`
-  and the trace store need checking.
+| Question | Decision |
+| --- | --- |
+| Waiting for the physics thread | The calls that change the computer wait until it applies the change, however long that takes. A call fails if the vehicle is destroyed while it waits |
+| Lost on reload | Accepted. The client loads the program again |
+| Control conflicts | `AutoPilot` throws on any change while a program controls the vehicle, in either mode. `Control` inputs are not yet checked in game |
+| Thread safety | Reads go through the game's snapshot, log and trace store, which lock or publish a copy. Writes are queued for the physics thread. The in-game tests pass with this, with no sign of a race |
 
 ## Phases
 
@@ -198,5 +201,33 @@ latest snapshot, so one read call sees one tick.
 | --- | --- | --- |
 | 1. Programs | The service, `Computer`, load with diagnostics, start, stop, reset, kill, state, trap, log | One of the game's examples. A divide by zero for the trap |
 | 2. Shared globals | `Globals`, `ReadGlobal`, `WriteGlobals`, trace channels | A mailbox program that echoes a value. A stream of the acknowledgment |
-| 3. Control | The interplay table checked, the `AutoPilot` rule, the user guide page | A pilot-mode hold, then a full control program, against `Control` and `AutoPilot` |
+| 3. Control | The interplay table checked, the `AutoPilot` rule, a tutorial | A pilot-mode hold, then a full control program, against `Control` and `AutoPilot`. The `AutoPilot` rule and the tutorial are done |
 | 4. Extras | Headers, the bench machine, profiling | As each one needs |
+
+## Built Differently
+
+| Phase | Change | Why |
+| --- | --- | --- |
+| 1 | `Computer.Build(files)` gives the diagnostics, and `Load(files)` throws on errors, in place of a `BuildResult` | A list of structures is simpler for every client than a structure holding a list |
+| 1 | No `LoadFile(path)` | The game's workbench builds a workspace file with side effects on its editor. A client reads the file itself |
+| 1 | `Log` is the console's lines, with `ClearLog` | A client clears the log, then reads what follows |
+| 1 | `Diagnostic` and `Trap` are structures, and `TrapCode` an enumeration | Snapshots read in one call |
+| 1 | No `Headers` | Left for phase 4 |
+
+## Tutorial
+
+"Launching with kFS", in the kRPC for KSA tutorials, launches the Rocket with a kC program flying
+the ascent in pilot mode. The program reports its phase, altitude, apoapsis, pitch and available
+thrust in a `telemetry` global. The script writes a `request` global to lift off, and to stage
+when the reported thrust drops to zero. The program acknowledges a staging once the next stage
+has thrust, so the script never asks twice for one stage.
+
+| Finding | Effect on the tutorial |
+| --- | --- |
+| The Rocket is the only stock launcher. Gemini7 starts in orbit, and Hunter, Banjo and Polaris are kittens on EVA | The tutorial uses the Rocket |
+| The Rocket's first stage reaches an apoapsis of 200 km, and runs dry at about 357 km | The target apoapsis is 400 km, so the script always stages |
+| The Rocket launches with an empty seat, so its control state is `NoCrew` | The script seats a kitten. The game updates the control state at its next frame, so the script waits for it |
+| `.c` files under the docs' scripts are compiled as C-nano examples | The docs build leaves the kC program out of that check |
+
+The in-game test runs the script, and checks its output for the staging request and the
+program's "staged 1" log line. The flight takes about three and a half minutes.

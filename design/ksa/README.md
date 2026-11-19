@@ -91,7 +91,7 @@ Related, outside this folder:
 | KSA build v2026.11.16.5901 | Done |
 | API additions for v2026.11.16.5901 ([api/v2026.11.16.md](api/v2026.11.16.md)) | Done |
 | Kitten Engineer Redux service ([kitten-engineer-redux.md](kitten-engineer-redux.md)) | Done |
-| kFS service ([kfs.md](kfs.md)) | Proposal |
+| kFS service ([kfs.md](kfs.md)) | Phases 1 and 2 done, and a launch tutorial |
 
 ## Phases
 

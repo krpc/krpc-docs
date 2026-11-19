@@ -14,7 +14,7 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
 | 2026.10.19.5638 | [v2026.10.19.md](v2026.10.19.md) | Released in `ksa-v0.1.0` | Phases 1 to 7 merged in PRs #1207 to #1215 |
 | 2026.10.25.5707 | — | Released in `ksa-v0.2.0` (PR #1205) | The radiation calls moved to `SievertsPerSecond` |
 | 2026.11.10.5801 | [v2026.11.10.md](v2026.11.10.md) | Done | Phases 1 to 4 done |
-| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Done | Phases 1 to 7 done. KFS is a proposal in [kfs.md](../kfs.md) |
+| 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Done | Phases 1 to 7 done. KFS phases 1 and 2 done, in [kfs.md](../kfs.md) |
 
 ## Service Rules
 
@@ -56,7 +56,9 @@ item possible.
 | KSP parity: raycasts, highlighting, buoyancy, orbit formulas, `Burn.UT` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Done |
 | Mission plans and supply verdicts, read only | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Done |
 | Radiation shielding: `Part.ShieldArealDensity`, `ShieldMass`, `TankCover` and `DoseRate`, as the game's part window | 5638 | [v2026.10.19.md](v2026.10.19.md) | Done |
-| A `KFS` service: program upload and control, shared globals | 5901 | [kfs.md](../kfs.md) | Proposal |
+| A `KFS` service: program upload and control, shared globals | 5901 | [kfs.md](../kfs.md), phases 1 and 2 | Done |
+| A kFS launch tutorial | 5901 | [kfs.md](../kfs.md), phase 3 | Done |
+| kFS: `Control` against a program in game, `Headers`, the bench machine, profiling | 5901 | [kfs.md](../kfs.md), phases 3 and 4 | Open |
 | A linked habitat zone test with two zones | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 2 | Open. Needs a two-zone craft built in game |
 | Mission timing "from flight plan" | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Left for later |
 | `Debug.AddForce` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Left for later. Needs a patch to the physics step |
