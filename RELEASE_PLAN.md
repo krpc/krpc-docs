@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
-| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 31 of 33 features done |
+| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 33 of 33 features done; the vcpkg ports wait on the release |
 | ⬜ | [1.0](#10-remaining-protocol-improvements-server-side-function-follow-ups) | Remaining protocol improvements (#906), server side function follow-ups | 0 of 9 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -98,13 +98,10 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 ### Features
 
-| | Feature | Issue | Design doc |
-| --- | --- | --- | --- |
-| ⬜ | Server update loop: transport threads, a wait policy from measured turnarounds in place of the receive timeout, a per-frame budget, presets for the rate settings, read-ahead for pipelining on the server; supersedes raising the default receive timeout and per-client receive patience | — | [synchronization/update-loop.md](design/synchronization/update-loop.md) |
-| 🚧 | MechJeb2 service overhaul, after the minimal port in #1326: the window layout as a clean break with a migration guide, members from KRPC.MechJeb #29, `OperationEccentricity` and the to-do list modules. Phases 3 and 5 to 7 built on branch `mechjeb-features`, for PR #1360, not yet submitted; what they left out is listed in the design doc | — | [services/mechjeb.md](design/services/mechjeb.md#phases) |
+All done.
 
 <details>
-<summary>Done (31)</summary>
+<summary>Done (33)</summary>
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -139,13 +136,15 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Mod integration framework, refactoring first: one registry in `service/` for the services and mods, a build macro, test helpers in krpctools, one binding layer, `ModAPI` loaded at startup, `RequiresMod` in place of `CheckAPI`, tested mod versions in the docs. Phases 1 and 2 in #1340, 3 and 4 in #1341, 5 to 7 in #1342 | [mod-integration-framework.md](issues/mod-integration-framework.md), done by PRs #1340, #1341, #1342 | [services/mod-integration-framework/](design/services/mod-integration-framework/README.md) |
 | ✅ | JavaScript client for the browser and Node.js, on WebSockets: calls, streams, events, server side functions and a compiler from JavaScript functions, TypeScript declarations, docs, npm publishing. The follow-ups are not scheduled | PR #1346 | [javascript-client.md](design/javascript-client.md) |
 | ✅ | Name case conversion: one specified algorithm per case style, followed and tested by every client, so `UInt64` is `uint64` and Java enumeration constants match the docs. Breaking renames. Phases 1 to 3 in #1339, phase 4 dropped, phase 5 in #1346 | PRs #1339, #1346 | [protocol/name-case-conversion.md](design/protocol/name-case-conversion.md) |
+| ✅ | Server update loop: transport threads, a wait policy from measured turnarounds in place of the receive timeout, a per-frame budget, presets for the rate settings, read-ahead for pipelining on the server; supersedes raising the default receive timeout and per-client receive patience. Settings renamed, breaking. The KSA server follows with a 0.8 core | PR #1376 | [synchronization/update-loop.md](design/synchronization/update-loop.md) |
+| ✅ | MechJeb2 service overhaul, after the minimal port in #1326: the window layout as a clean break with a migration guide, the 0.8.0 changelog against KRPC.MechJeb 0.7.1, the inherited defect fixes, members from KRPC.MechJeb #29, the MechJeb 2.15 windows and a tutorial. What it left out is listed in the design doc; phase 9 is undecided | PR #1382 | [services/mechjeb.md](design/services/mechjeb.md#phases) |
 
 </details>
 
 ### Merged
 
 <details>
-<summary>Done (41)</summary>
+<summary>Done (53)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
@@ -190,6 +189,18 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Build and CI: the build tooling tests grouped in `//tools/build:test` | #1331 | — |
 | ✅ | A new install starts with a running default server: no `settings.cfg` shipped, missing or unreadable settings keep their defaults, auto-start on; a wider server window; "One RPC per update" removed, breaking; getting started guide refreshed. KSA follows | #1349 | — |
 | ✅ | Client guides: the Values section names each language's own values, not the kRPC types | #1351 | — |
+| ✅ | User guides for parts and staging, vectors and rotations, streams and events, scenes and saves, and time warp; the guides page regrouped | #1354 | — |
+| ✅ | Docs: JavaScript examples highlighted, and a JavaScript tab in the tutorials and reference frames guide; the clients as logo cards; the supported mods list moved to a Mods user guide | #1356, #1364, #1365, #1372 | — |
+| ✅ | Docs: code wrapped at 76 columns, checked for the C, C++, Python, Lua and JavaScript examples; C#, Java and Arduino are wrapped by hand, see [doc-example-formatters.md](issues/doc-example-formatters.md) | #1358 | — |
+| ✅ | Doc examples run in game in every language, fixed where they drifted; the tutorials fly stock craft, a docking tutorial in every language. Phase 7, the `extending/` clients, is not scheduled | #1375 | [build-tools/doc-examples-in-game.md](design/build-tools/doc-examples-in-game.md) |
+| ✅ | SpaceCenter tested with Kopernicus, Real Solar System, Realism Overhaul and Procedural Parts: a root star not named `Sun` no longer throws, `SurfaceGravity` is GM/R² | #1359 | [mod-integrations-index.md](issues/mod-integrations-index.md) |
+| ✅ | A new install also starts a WebSockets server, on port 50001, the JavaScript client's default | #1371 | — |
+| ✅ | Auto-pilot: follows a moving target through a gravity turn, clears the flexible-craft latch after staging, and smooths a reference frame change | #1373 | — |
+| ✅ | Client conformance: the small fixes to the expected failures, malformed results refused in every client, and the tests a language cannot carry out listed as unsupported | #1377 | [client-conformance/](design/client-conformance/README.md) |
+| ✅ | Dependency manifest `tools/deps/deps.toml` with an update tool and a check of every pin, and the dependencies updated for 0.8; replaces `//tools/build/dotnet:versions-test` | #1378 | — |
+| ✅ | Release: publish the KSP mod on SpaceDock from a release script | #1368 | — |
+| ✅ | In-game tests: wait on game time, read compared values in one held tick, forces through `Debug.AddForce` | #1381 | — |
+| ✅ | Build and CI: a moderate timeout for the Python lock file check, an older ccache restored on a key miss, the pipelining drop test waits for the disconnect | #1357, #1379, #1380 | — |
 
 </details>
 
@@ -198,11 +209,9 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
-| 🚧 | In-game tests: reloading a save from flight hangs the game, as KSP's flight camera fails the load and the game stays on the loading screen. Hit by `test_game_scene.py` and `test_game_state.py`, and possibly every test that reloads from flight; reproduces on `main`. Fixed locally, PR to come | [game-scene-test-flight-reload-hang.md](issues/game-scene-test-flight-reload-hang.md) | — |
-| 🚧 | MechJeb2: the 0.8.0 changelog relative to KRPC.MechJeb 0.7.1, removing `Operation.MakeNode`, deprecated in 0.7.1, and the inherited defect fixes (phase 2). Built on branch `mechjeb-improvements`, for PR #1359, not yet submitted | — | [services/mechjeb.md](design/services/mechjeb.md#phases) |
 
 <details>
-<summary>Done (34)</summary>
+<summary>Done (42)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -240,6 +249,14 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Auto-pilot: tune for the engine gimbal response lag (`gimbalResponseSpeed`), which limit-cycles a gimbal-steered booster | [#1347](https://github.com/krpc/krpc/issues/1347), fixed by #1348 | [autopilot/gimbal-lag.md](design/autopilot/gimbal-lag.md) |
 | ✅ | Docs: service index pages without the "API" suffix, each saying what the service is for with an example per client, and the services grouped: the server's, the stock game's, then the mods. The member page is titled "Service" in place of one page for a small service | [docs-service-index-pages.md](issues/docs-service-index-pages.md), done by PR #1350 | — |
 | ✅ | Docs: the third-party projects page, resolved by removing it: most links were stale or do not work with 0.8, and the docs link the forum thread and Discord in its place | [docs-third-party-page.md](issues/docs-third-party-page.md), done by PR #1350 | — |
+| ✅ | In-game tests: reloading a save from flight hung the game, as KSP's flight camera failed the load. SpaceCenter's loads, launches and vessel switches out of flight now start the load from Update | [game-scene-test-flight-reload-hang.md](issues/game-scene-test-flight-reload-hang.md), done by PR #1374 | — |
+| ✅ | MechJeb2: the 0.8.0 changelog relative to KRPC.MechJeb 0.7.1, removing `Operation.MakeNode`, deprecated in 0.7.1, and the inherited defect fixes (phase 2) | PR #1382 | [services/mechjeb.md](design/services/mechjeb.md#phases) |
+| ✅ | kRPC is very slow to load on large installs: documentation crefs resolved from an index of types by name, and other mods' assemblies no longer read | [#1353](https://github.com/krpc/krpc/issues/1353), fixed by #1355 | — |
+| ✅ | `Engine.GimbalResponseSpeed`, and the gimbal's axis toggles, honored by `AvailableTorque` and the overrides | [#1360](https://github.com/krpc/krpc/issues/1360), fixed by #1367 | [autopilot/gimbal-lag.md](design/autopilot/gimbal-lag.md) |
+| ✅ | Legs and wheels: live suspension spring, damper and travel, ground load, damage limits and contact position | [#1361](https://github.com/krpc/krpc/issues/1361), fixed by #1370 | — |
+| ✅ | `Part`: break force, break torque and stiffness of the joint to its parent | [#1362](https://github.com/krpc/krpc/issues/1362), fixed by #1369 | — |
+| ✅ | `Vessel.LaunchSite`, and a launch site's latitude, longitude and altitude | [#1363](https://github.com/krpc/krpc/issues/1363), fixed by #1366 | — |
+| ✅ | C#: keep the `.csproj` package versions in step with the Bazel lock files, through the dependency manifest | [csproj-package-versions.md](issues/csproj-package-versions.md), done by PR #1378 | — |
 
 </details>
 
@@ -302,7 +319,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Autopilot extensions: bank-to-turn, heterogeneous actuators, output filter knobs, sign convention refactor | — | [autopilot/bank-to-turn.md](design/autopilot/bank-to-turn.md), [autopilot/heterogeneous-actuators.md](design/autopilot/heterogeneous-actuators.md), [autopilot/output-filter-manual-knobs.md](design/autopilot/output-filter-manual-knobs.md), [autopilot/sign-convention-refactor.md](design/autopilot/sign-convention-refactor.md) |
-| 🚧 | Index of mod integrations: what is done for 0.8, Kopernicus, RSS and RO checks with a likely root star bug, Kerbalism and other compatibility checks | [mod-integrations-index.md](issues/mod-integrations-index.md) | — |
+| 🚧 | Index of mod integrations: what is done for 0.8, Kopernicus, RSS and RO tested in #1359, RP-1, Kerbalism and other compatibility checks | [mod-integrations-index.md](issues/mod-integrations-index.md) | — |
 | 🚧 | RemoteTech API bindings and KAC alarm actions | [remotetech-kac-api.md](issues/remotetech-kac-api.md) | [services/kac-remotetech-tests-and-api.md](design/services/kac-remotetech-tests-and-api.md) |
 | ⬜ | InfernalRobotics input linking and sun tracking | [infernal-robotics-input-linking.md](issues/infernal-robotics-input-linking.md) | [services/infernal-robotics-input-linking.md](design/services/infernal-robotics-input-linking.md) |
 | 🚧 | Principia support; phase 1 shipped as a docs page, phases 2 and 3 wait on upstream | [#767](https://github.com/krpc/krpc/issues/767) | [services/principia-service.md](design/services/principia-service.md) |
@@ -339,7 +356,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | Clients: defects more than one client shares | [client-design-shared-defects.md](issues/client-design-shared-defects.md) | — |
 | ⬜ | Generate the client API references from the client sources | [client-api-reference-autodoc.md](issues/client-api-reference-autodoc.md) | — |
 | ⬜ | C#: defects found writing the design doc | [client-csharp-defects.md](issues/client-csharp-defects.md) | — |
-| 🚧 | C#: keep the `.csproj` package versions in step with the Bazel lock files; follows the `nuget_repo` import; the dependency manifest checks them | [csproj-package-versions.md](issues/csproj-package-versions.md) | — |
 | ⬜ | C++: client defects | [client-cpp-defects.md](issues/client-cpp-defects.md) | — |
 | ⬜ | Clients: a manual ASan, UBSan and TSan run for C++ and C-nano | [sanitizer-testing.md](issues/sanitizer-testing.md) | — |
 | ⬜ | Java: defects found writing the design doc | [client-java-defects.md](issues/client-java-defects.md) | — |
@@ -374,7 +390,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | CI: install each client's release package and make one call, as only C++ and C-nano are installed today | [client-package-smoke-tests.md](issues/client-package-smoke-tests.md) | — |
 | ⬜ | Flaky tests: SCANsat `test_state_out_of_range`, the FAR wrench reference frames test and C++ conformance `test_wait_on_condition_object` each failed once and passed on rerun | [flaky-tests.md](issues/flaky-tests.md) | — |
 | ⬜ | Formatters for the C#, Java and Arduino doc examples, at the 76 columns of a rendered code block | [doc-example-formatters.md](issues/doc-example-formatters.md) | — |
-| ⬜ | Run the doc examples in game, in every language, with checks on the game state for the key ones | — | [build-tools/doc-examples-in-game.md](design/build-tools/doc-examples-in-game.md) |
+| ⬜ | Run the `extending/` client examples in game, with the example service as a test add-on (phase 7) | — | [build-tools/doc-examples-in-game.md](design/build-tools/doc-examples-in-game.md) |
 
 ### Negative results
 

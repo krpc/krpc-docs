@@ -6,7 +6,7 @@ This issue indexes the mod support that is planned or worth considering. Each op
 
 | Mod | Downloads | Done by | Notes |
 | --- | --- | --- | --- |
-| MechJeb2 | 36k | #1326 | Port of the third-party [kRPC.MechJeb](https://genhis.github.io/KRPC.MechJeb) service, fixes #288. The overhaul is in progress: [design/services/mechjeb.md](../design/services/mechjeb.md#phases). |
+| MechJeb2 | 36k | #1326 | Port of the third-party [kRPC.MechJeb](https://genhis.github.io/KRPC.MechJeb) service, fixes #288. The overhaul is done in #1382: [design/services/mechjeb.md](../design/services/mechjeb.md#phases). |
 | Kerbal Engineer Redux | 1.92M | #1327 | Impact, suicide burn, staged simulation, burn times, rendezvous angles: [design/services/kerbal-engineer-redux.md](../design/services/kerbal-engineer-redux.md). |
 | [SCANsat](https://github.com/KSPModStewards/SCANsat) | 1.43M | #1328 | Coverage, readouts, anomalies, scanners and maps. Phase 2 is not scheduled: [design/services/scansat.md](../design/services/scansat.md). |
 | Raster Prop Monitor | 2.05M | #1335 | Persistent variables, monitors, script pages and cameras. Fixes #424 and #375. The count likely includes installs as a dependency of IVA packs. |
@@ -32,7 +32,7 @@ The [mod integration framework](mod-integration-framework.md) (#1340, #1341, #13
 
 ## Real Scale and Realism Overhaul
 
-Phases 1 to 3 are built, with in-game tests, and not yet in a PR. RP-1 stays after 0.8.
+Phases 1 to 3 are done, with in-game tests, in PR #1359. RP-1 stays after 0.8.
 
 | Mod | Downloads | Tests | Found |
 | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ Costs: each of the Kopernicus, RSS and RO mod sets restarts the game, and a run 
 
 ## Suggested Order for 0.8
 
-1. The root star fix, RSS smoke tests, then RO craft tests with Procedural Parts. Built.
+1. The root star fix, RSS smoke tests, then RO craft tests with Procedural Parts. Done in #1359.
 2. Review IndividualRCS, PR #1245, as the code exists already. Later.
 3. The Kerbalism experiment compatibility fix. Later.
 

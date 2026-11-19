@@ -1,6 +1,6 @@
 # Run the documentation examples in game
 
-**Status:** in progress. Phases 1 to 6 are built, and every language runs, see [As built](#as-built). Not yet in a pull request. Phase 7 is open.
+**Status:** done, phases 1 to 6 in PR #1375, see [As built](#as-built). Phase 7, the optional `extending/` clients, is not scheduled.
 
 The examples in `doc/src/scripts/` are compiled, type-checked and linted, but never run against a
 game. About 600 runnable programs in seven languages can drift from the API, or fail at run time,

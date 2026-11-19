@@ -1,6 +1,6 @@
 # Keep the `.csproj` package versions in step with the Bazel lock files
 
-**Status: in progress.** The dependency manifest `tools/deps/deps.toml` lists every `.csproj` that names a package, next to the Bazel files and `paket.main.bzl`. `//tools/deps:test` fails on a version that differs, and `deps.py update` rewrites them all. It replaces `//tools/build/dotnet:versions-test`. This is the first option below, with one list for every pin in place of a check per file. It is unpushed, and the PR number goes here once opened.
+**Status: done by PR #1378.** The dependency manifest `tools/deps/deps.toml` lists every `.csproj` that names a package, next to the Bazel files and `paket.main.bzl`. `//tools/deps:test` fails on a version that differs, and `deps.py update` rewrites them all. It replaces `//tools/build/dotnet:versions-test`. This is the first option below, with one list for every pin in place of a check per file.
 
 The `.csproj` files name each NuGet package with a `<PackageReference>` and a version. They are used by the IDE solution (`kRPC.sln`, after `//:csproj`) and by the `dotnet build` that reproduces a CI compile failure. Bazel takes the same packages from `tools/build/dotnet/paket.lock`, after the `nuget_repo` import (see [csharp-nuget-repo.md](csharp-nuget-repo.md)).
 

@@ -34,4 +34,4 @@ Verified in game on 2026-11-17:
 * Baseline, the timeout alone: `test_game_scene.py` failed on its first flight reload, with the `FlightCamera.SetTarget` exception. The class errored after 120 s, and the run went on.
 * With both commits: `test_game_scene.py` and `test_game_state.py` passed, 15 tests and 4 flight reloads. `test_spacecenter.py`, `test_camera.py`, `test_stage.py`, `test_orbit.py` and `test_vessel.py` passed, 194 tests and 49 flight reloads. Neither run logged the exception.
 
-Status: fixed, awaiting a PR.
+Status: done by PR #1374, which moved the fix into SpaceCenter's loads, launches and vessel switches as well.

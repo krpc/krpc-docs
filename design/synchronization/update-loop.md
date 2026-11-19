@@ -1,7 +1,6 @@
 # The server update loop
 
-**Status:** in progress. Phases 0 to 4 built, with [results](#baseline) against today's loop, not yet
-submitted. Planned for 0.8, apart from pipelining in the clients, which
+**Status:** done, phases 0 to 5 in PR #1376, for 0.8. Pipelining in the clients
 stays with [request-ids.md](../protocol/request-ids.md) phase 2. Supersedes the issues
 "Raise the default receive timeout" and "Per-client receive patience", both from
 [recv-timeout-cliff.md](recv-timeout-cliff.md).

@@ -1,10 +1,9 @@
 # MechJeb2 service
 
-**Status:** in progress. Phase 1, the port, done in PR #1326. Its 0.8.0 changelog, the removal
-of `Operation.MakeNode` and phase 2 are on branch `mechjeb-improvements`, for PR #1359, and land
-before 0.8.0 ships. Phase 4, the layout decision, is settled: the window layout, as a clean
-break in 0.8. Phases 3, 5, 6 and 7 are built on branch `mechjeb-features`, stacked on it, for
-PR #1360, also before 0.8.0 ships. Phase 8, the stage stats, is blocked. Issues [#288](https://github.com/krpc/krpc/issues/288)
+**Status:** done for 0.8. Phase 1, the port, in PR #1326. Its 0.8.0 changelog, the removal
+of `Operation.MakeNode`, and phases 2, 3, 5, 6 and 7 in PR #1382. Phase 4, the layout decision,
+is settled: the window layout, as a clean break in 0.8. Phase 8, the stage stats, is blocked.
+Phase 9 is undecided. Issues [#288](https://github.com/krpc/krpc/issues/288)
 (MechJeb2 and Kerbal Engineer Redux services; KER is in
 [kerbal-engineer-redux.md](kerbal-engineer-redux.md)) and
 [#311](https://github.com/krpc/krpc/issues/311) (stage stats), from the
@@ -47,7 +46,7 @@ The service treats 0.7.1 as its previous release.
   0.8 docs only, and is dropped in the release after 0.8.
 * **After 0.8.** A replaced member is deprecated for one release cycle, then removed, as in the
   other services.
-* Removed in #1359, before the layout change: the port's "Removed with MechJeb" members, whose
+* Removed in #1382, before the layout change: the port's "Removed with MechJeb" members, whose
   MechJeb feature is gone in 2.15; `MechJeb.APIReady`, which breaks without a deprecation as
   Infernal Robotics' `Ready` does (#1341); and `Operation.MakeNode`, deprecated in 0.7.1.
 
@@ -72,7 +71,7 @@ and updated for MechJeb 2.15.4.0 (#1326)". It treats the service as new. Against
   exception, as MechJeb 2.15 has no such mode (#1326)
 - **Breaking:** Remove `MechJeb.APIReady`, in place of `MechJeb.Available` and `MechJeb.Ready`
   (#1326)
-- **Breaking:** Remove `Operation.MakeNode`, deprecated in 0.7.1 (#1359)
+- **Breaking:** Remove `Operation.MakeNode`, deprecated in 0.7.1 (#1382)
 - `OperationLan.NewLAN` and `OperationLongitude.NewSurfaceLongitude` set the same longitude
   (#1326)
 - Disabling the ascent autopilot releases the autopilots of both ascent paths (#1326)
@@ -81,39 +80,37 @@ and updated for MechJeb 2.15.4.0 (#1326)". It treats the service as new. Against
 ```
 
 * **`MakeNode` needs code.** The port keeps `Operation.MakeNode`. The PR that writes these
-  entries removes it, and is #1359. No test or doc example uses it.
+  entries removes it, and is #1382. No test or doc example uses it.
 * **Timing.** The changelog and the `MakeNode` removal land before 0.8.0 ships, so the removal
   is in the release that ends its deprecation.
 * The changelog rules let only the PR that adds a component edit its `CHANGELOG.md`. The PR that
   writes these entries is an exception: it rewrites the #1326 entry in
   `service/MechJeb/CHANGELOG.md` directly.
-* Each later phase adds its entries in a fragment, relative to 0.7.1 in the same way. #1360's
+* Each later phase adds its entries in a fragment, relative to 0.7.1 in the same way. #1382's
   fragment lists the layout change as `**Breaking:**` entries, one per moved class, and points
   to the migration guide.
-* #1360 edits the entries above that the layout change makes false. It drops the
+* The layout phase edits the entries above that the layout makes false. It drops the
   `AscentPathIndex` entry, as `AscentType` replaces the member, and renames the members in
-  #1359's fragment to their window classes, such as `LandingGuidance.LandAtTarget`.
-* The `core` change of #1360, `MemberBinder.ReadOnlyField`, has its own entry under `core`.
+  the phase 2 fragment to their window classes, such as `LandingGuidance.LandAtTarget`.
+* The `core` change of #1382, `MemberBinder.ReadOnlyField`, has its own entry under `core`.
 
 ## Phases
 
-Two pull requests carry the work for 0.8, and both land before 0.8 ships:
-
-* #1359, branch `mechjeb-improvements`: the rest of phase 1 and phase 2, in the 0.7.1 layout.
-* #1360, branch `mechjeb-features`, stacked on it: phases 3, 5, 6 and 7.
+One pull request, #1382, carried the work for 0.8 after the port: the rest of phase 1, then
+phases 2, 3, 5, 6 and 7. It was planned as two, the second stacked on the first.
 
 Each phase adds in-game tests and changelog entries. The tests in `service/MechJeb/test/` have
 one file per MechJeb window, with the shared base classes in `mechjeb_test_case.py`.
 
 | Phase | Work | Changes the API | Depends on |
 | --- | --- | --- | --- |
-| 1. Port | [The port](#phase-1-the-port), done in #1326. The [0.8.0 changelog](#changelog-for-080) and the `MakeNode` removal are in #1359 | Ports 0.7.1 | — |
-| 2. Defect fixes | The fixes under [Inherited defects](#fixes), in #1359. It also splits the tests into a file per MechJeb module | Adds throws and remarks only | — |
-| 3. Planner and Smart A.S.S. members | Done in #1360. `OperationEccentricity`. From [#29](#members-from-29): `OperationTransfer.Capture`, `PlanCapture`, `Rendezvous`, `LagTime` and `Coplanar`, replacing `InterceptOnly` and `SimpleTransfer`, and `SmartASS.Roll` | Additive, and removes two members | — |
+| 1. Port | [The port](#phase-1-the-port), done in #1326. The [0.8.0 changelog](#changelog-for-080) and the `MakeNode` removal are in #1382 | Ports 0.7.1 | — |
+| 2. Defect fixes | The fixes under [Inherited defects](#fixes), in #1382. It also splits the tests into a file per MechJeb module | Adds throws and remarks only | — |
+| 3. Planner and Smart A.S.S. members | Done in #1382. `OperationEccentricity`. From [#29](#members-from-29): `OperationTransfer.Capture`, `PlanCapture`, `Rendezvous`, `LagTime` and `Coplanar`, replacing `InterceptOnly` and `SimpleTransfer`, and `SmartASS.Roll` | Additive, and removes two members | — |
 | 4. Layout decision | Done: [Phase 4: rulings](#phase-4-rulings). No code | — | — |
-| 6. Window layout | Built in #1360. Move to the [window layout](#api-layout) as a clean break, and add the migration guide. Lands before phase 5 | Breaking | 4 |
-| 5. Ascent members | Built in #1360. The ascent members [#29](#members-from-29) adds, in the window layout: the LAN launches and their `AscentLaunchMode` values, `OverrideWarpToPlane`, `RollAltitude`, the Qα limit and readouts, and the PVG settings | Additive | 2, 6 |
-| 7. To-do list modules | Built in #1360. Advanced transfer, attitude adjustment, rover autopilot, spaceplane autoland, each a window class | Additive | 6 |
+| 6. Window layout | Built in #1382. Move to the [window layout](#api-layout) as a clean break, and add the migration guide. Lands before phase 5 | Breaking | 4 |
+| 5. Ascent members | Built in #1382. The ascent members [#29](#members-from-29) adds, in the window layout: the LAN launches and their `AscentLaunchMode` values, `OverrideWarpToPlane`, `RollAltitude`, the Qα limit and readouts, and the PVG settings | Additive | 2, 6 |
+| 7. To-do list modules | Built in #1382. Advanced transfer, attitude adjustment, rover autopilot, spaceplane autoland, each a window class | Additive | 6 |
 | 8. Stage stats | The [stage stats](#stage-stats) | Additive | MechJeb sharing the simulation |
 | 9. Window visibility | Not decided whether it is needed. Show and hide each MechJeb window from a script, as a `Visible` property of each window class. Noted 2026-11-15 | Additive | 6 |
 
@@ -224,7 +221,7 @@ MechJeb 2.15 reads these settings only under a condition the API cannot set. Wit
 * Apply the Smart A.S.S. axis settings after `Engage`, and add the missing "Requires" remarks.
 * Add a test case for each fix, in the test file of the module it changes.
 
-As implemented in #1359:
+As implemented in #1382:
 
 * `LandUntargeted` also throws on a landed vessel, as MechJeb's window disables both landing
   buttons on the ground.
@@ -323,7 +320,7 @@ ManeuverPlanner.OperationAdvancedTransfer   phase 7: the advanced transfer opera
 
 ### Implementation notes
 
-Built in #1360, 2026-11-15.
+Built in #1382, 2026-11-15.
 
 * **Inheritance.** `Enabled` is declared once, on the module base, and a subclass changes the
   internal `SetEnabled` instead. No window class overrides an exposed member.
@@ -356,7 +353,7 @@ Built in #1360, 2026-11-15.
 * **Tests.** One file per window. The last full in-game run, 2026-11-15, passed every test but
   two, which passed in a rerun of their files after their fixes. The review of 2026-11-15 ran
   the files of every window it changed, the rover waypoints and window settings among them.
-* **Review.** The review of #1359 and #1360 on 2026-11-15 found and fixed:
+* **Review.** The review of #1382 on 2026-11-15 found and fixed:
   * `Operation.MakeNodes` sets `ErrorMessage` to the error it throws, as MechJeb's does.
   * `Autostaging.AutostageOnce` is the window's "Autostage once" button, and `AutostagingOnce`
     is read-only, as the window shows it only as a status.
