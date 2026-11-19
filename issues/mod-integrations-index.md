@@ -40,7 +40,7 @@ Phases 1 to 3 are done, with in-game tests, in PR #1359. RP-1 stays after 0.8.
 | Real Solar System | 1.32M | Bodies, atmosphere, a vessel on the Cape Canaveral pad, low Earth orbit, escape, an orbit around Mars | `CelestialBody.SurfaceGravity` multiplied `GeeASL` by 9.81, and read about 0.03% off on stock and RSS bodies alike. Now the gravitational parameter over the radius squared. |
 | Realism Overhaul | 985k | A craft of RO parts: the AJ10-137's RealFuels config, nitrogen RCS, an auto-pilot hold in orbit, an ignition | No defect. RealFuels varies each engine's thrust by a few percent, so `Thrust` differs from `AvailableThrust` by that much. |
 | Procedural Parts | - | A service module tank's shape, contents and mass, and resizing it in the editor | No defect. |
-| RP-1 | 581k | - | Career flow: `LaunchVessel` and the KCT build queue, programs, funds. After 0.8. |
+| RP-1 | 581k | - | Career flow: `LaunchVessel` and the KCT build queue, programs, funds, crew retirement and training. After 0.8. See [rp1-integration.md](rp1-integration.md). |
 
 The test framework needed three changes:
 
