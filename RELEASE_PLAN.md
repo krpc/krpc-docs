@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
-| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 33 of 33 features done; the vcpkg ports wait on the release |
+| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 33 of 34 features done, the HTTP gateway in progress; the vcpkg ports wait on the release |
 | ⬜ | [1.0](#10-remaining-protocol-improvements-server-side-function-follow-ups) | Remaining protocol improvements (#906), server side function follow-ups | 0 of 9 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -98,7 +98,9 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 ### Features
 
-All done.
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| 🚧 | HTTP gateway: JSON calls on one permanent server-side session, with kebab case REST paths built from `GetServices`. Phases 1 to 3: the server, the docgen HTTP reference, an OpenAPI document, all built, not yet a PR. Phase 3b, allowed origins and CORS set in the server window, built | — | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 
 <details>
 <summary>Done (33)</summary>
@@ -298,7 +300,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
-| ⬜ | HTTP gateway: JSON calls on one permanent server-side session, built from `GetServices`; OpenAPI and Server-Sent Events later | — | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 | ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 | ⬜ | Call cancellation and deadlines, after request ids | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
