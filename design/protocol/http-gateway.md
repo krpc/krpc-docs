@@ -1,7 +1,7 @@
 # HTTP gateway
 
 **Status:** in progress, for 0.8. Phases 1 to 3 and 3b built (2026-11-20) and reviewed, not yet a
-PR. Phases 1 to 3b are the 0.8 scope. Phases 4 and 5 are not scheduled. KSA gets the server once
+PR. Benchmarked against TestServer and in game (2026-11-20), see [Performance](#performance). Phases 1 to 3b are the 0.8 scope. Phases 4 and 5 are not scheduled. KSA gets the server once
 it builds against the 0.8 core.
 
 Related: [grpc-support.md](grpc-support.md) and [grpc-in-process.md](grpc-in-process.md) (the
@@ -160,6 +160,41 @@ leave.
 | `KRPC.GetClientID`, `GetClientName` and `KRPC.Clients` show one client for every caller | Intended: the HTTP server is one client |
 | The connection prompt cannot approve each caller | The session is approved when the server starts. The server listens on `127.0.0.1` by default, as the other servers do |
 | The scheduler shares one client's time between every HTTP caller | Acceptable for the target users. Batching through the HTTP API is a later phase if it matters |
+| The call wait keeps one turnaround history for every HTTP caller | Acceptable for one caller, the common case. See [Performance](#performance) |
+
+## Performance
+
+`//tools/benchmarks:http` times the client suites' round trips over the HTTP server, with
+Python's `http.client`, plus a call on a new connection each time, as curl makes. `:clients` shows
+it as a column of the TCP/IP table. `tools/benchmarks/server/test_http.py` times the same calls in
+game, on the Benchmark service, against the Python client from the same process.
+
+Per call, in ms (2026-11-20, after the fixes below):
+
+| Case | TestServer, Python client | TestServer, HTTP | In game, Python client | In game, HTTP |
+| --- | --- | --- | --- | --- |
+| Round trip | 0.019 | 0.045 | 0.051 | 0.128 |
+| 3 arguments | 0.021 | 0.047 | 0.050 | 0.147 |
+| List of 100 values | 0.067 | 0.142 | 0.21 | 1.04 |
+| A game property (`active-vessel`) | | | 0.043 | 0.085 |
+| New connection per call | | 0.21 | | 0.52 |
+
+TestServer runs unpaced; the game runs its own loop with the default settings. Part of the HTTP
+column is `http.client`, which is slow, so the server's share of the gap is smaller.
+
+**Fixed, found by the benchmarks.** In game, every HTTP call took a physics tick, 20 ms:
+
+| Problem | Fix |
+| --- | --- |
+| The servers added new connections only at the start of an update, so a request on a new connection waited out the call wait, or the rest of the tick in game. It also held a new protobuf client's handshake | The listener ends the call wait, and a wake that brings no request updates the servers before polling again. A core change, so every server gets it. Persistent clients' round trips are unchanged |
+| A request's arrival was stamped when it was parsed. A request parsed in a later update recorded the wait for that update as the session's turnaround, and the call wait then stopped waiting for any HTTP caller | Stamped with the connection's last arrival, as the protobuf servers do |
+
+**Deferred until after 0.8**, in [http-performance.md](../../issues/http-performance.md):
+
+* The JSON codec on KSP's Mono. A list of 100 values costs 1 ms in game, 7 times TestServer.
+* One turnaround history for every HTTP caller. A slow poller beside a fast loop could make the
+  server wait less often for the loop. Timing each connection on its own would fix it.
+* The server's share of a call. `--steps` does not cover HTTP parsing, decoding and encoding yet.
 
 ## Security
 
