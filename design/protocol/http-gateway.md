@@ -1,8 +1,8 @@
 # HTTP gateway
 
-**Status:** in progress, for 0.8. Phases 1 to 3 and 3b built (2026-11-20), not yet a PR.
-Phases 1 to 3 are the 0.8 scope. Phase 4 is not scheduled. KSA gets the server once it builds
-against the 0.8 core.
+**Status:** in progress, for 0.8. Phases 1 to 3 and 3b built (2026-11-20) and reviewed, not yet a
+PR. Phases 1 to 3b are the 0.8 scope. Phases 4 and 5 are not scheduled. KSA gets the server once
+it builds against the 0.8 core.
 
 Related: [grpc-support.md](grpc-support.md) and [grpc-in-process.md](grpc-in-process.md) (the
 typed interop layer KSP does not get), [request-ids.md](request-ids.md),
@@ -40,10 +40,10 @@ $ curl -s -X POST http://127.0.0.1:50003/space-center/control/15/activate-next-s
 
 ## Design
 
-**One permanent session.** When the HTTP server starts, it registers one core client named after
-the server. Every HTTP request is a call on that client. When the server stops, the client
-disconnects and its [disconnect cleanup](client-disconnect-cleanup.md) runs. HTTP requests carry no
-state; all state lives in the session on the server.
+**One permanent session.** When the HTTP server starts, it registers one core client, named `HTTP`.
+Two HTTP servers show as two clients of that name. Every HTTP request is a call on that client. When
+the server stops, the client disconnects and its [disconnect cleanup](client-disconnect-cleanup.md)
+runs. HTTP requests carry no state; all state lives in the session on the server.
 
 This works with the core as it is:
 
@@ -69,8 +69,9 @@ TCP/IP (50000), WebSockets (50001) and KSA's gRPC (50002). A new configuration h
 as the gateway is niche: the user adds one in the server window.
 
 **Paths.** Each procedure gets a REST-style path, built from the names in its definition by the
-[name case conversion](name-case-conversion.md) specification. Every segment is kebab case: snake case with `-` in place of `_`, so words are
-joined by `-` and parts by `--`. It has the same words as the Python client's names:
+[name case conversion](name-case-conversion.md) specification. Every segment is kebab case:
+snake case with `-` in place of `_`, so words are joined by `-`. Each part of a name, such as a
+class and its member, is a segment of its own. It has the same words as the Python client's names:
 
 | Procedure | Wire name | Request |
 | --- | --- | --- |
@@ -98,8 +99,8 @@ joined by `-` and parts by `--`. It has the same words as the Python client's na
 * **No path** for an internal procedure, or one taking or returning a stream, event, procedure
   call or service definitions, as `AddStream` and `GetServices` do. Nor for one taking or
   returning a `KRPC.Expression` or `KRPC.Type`: running a function is internal (`RunFunction`),
-  so expressions built over HTTP could not run. This drops the 149 expression paths. The HTTP
-  expressions page says server side functions are not available.
+  so expressions built over HTTP could not run. The HTTP expressions page says server side
+  functions are not available.
 
 **Responses.**
 
@@ -114,6 +115,19 @@ joined by `-` and parts by `--`. It has the same words as the Python client's na
 | Wrong method | 405, with `Allow` | as above |
 | Body without `application/json` | 415 | as above |
 | Header over 16 KiB, body over 1 MiB, `Transfer-Encoding` | 431, 413, 501 | as above |
+| HTTP version other than 1.0 and 1.1 | 505 | as above |
+| Unexpected exception while handling the request | 500 | as above |
+| Preflight (`OPTIONS`) | 204 | none, see [Preflights](#origins-and-cors-phase-3b) |
+
+**Connections.** A request with `Expect: 100-continue` gets `100 Continue` once its headers
+arrive, if no earlier response is still owed. After a response that closes the connection, the
+server reads and discards what arrives, as a socket with unread bytes stays open. A connection
+may have 64 requests waiting for responses, and its later requests stay unread until those are
+sent. A CR or LF inside a header line is a 400, as a header such as `Origin` is echoed in the
+response.
+
+**Server window.** The HTTP session has no *Disconnect client* button, as only stopping the server
+ends it. A session from before a restart reports itself disconnected.
 
 **JSON types**, decoded and encoded from the type in the procedure's definition:
 
@@ -124,16 +138,17 @@ joined by `-` and parts by `--`. It has the same words as the Python client's na
 | `bool` | `true`/`false` |
 | `string` | string |
 | `bytes` | base64 string |
-| enumeration | the value's name in snake case, as a string |
-| flags enumeration | a list of value names |
-| class | the object id, as a number; `null` for no object |
+| enumeration | the value's name in snake case, as a string; a value with no name is its number |
+| flags enumeration | a list of value names, or a number for bits no name covers |
+| class | the object id, as a number |
 | tuple, list, set | array |
 | dictionary with string keys | object |
 | dictionary with other keys | array of `[key, value]` pairs |
 | structure | object of its fields, by snake case name |
-| nullable | `null` or the value |
+| nullable | `null` or the value, for any of the types above |
 
 A number is checked against the parameter's range, and an integer parameter refuses a fraction.
+A string with an unpaired surrogate escape is refused, as it has no UTF-8 encoding.
 A flags value is written as its single-bit values, then any value of several bits for bits they
 leave.
 
@@ -170,7 +185,7 @@ edited in the server window, and a new HTTP server starts with it empty.
 | Setting | Allows |
 | --- | --- |
 | empty (default) | Same-origin requests only: the `Origin` is `http://` and the `Host`. Tools with no `Origin`, such as curl and scripts, are unaffected |
-| a list, e.g. `http://localhost:8080, https://editor.swagger.io` | Those origins as well. Each entry is a scheme, a host and an optional port, compared exactly |
+| a list, e.g. `http://localhost:8080, https://editor.swagger.io` | Those origins as well. Each entry is a scheme, a host and an optional port, compared as a browser writes an origin: lower case, with no default port |
 | `*` | Any origin |
 
 **Requests.** A request with an `Origin` that is neither same-origin nor allowed gets 403, with no
@@ -200,8 +215,8 @@ name with `.local`), so a LAN user can type `http://gaming-pc.local:50003`. A re
 the attacker's domain, so the machine's own names are as safe as an address.
 
 **OpenAPI `servers`.** The document's server URL becomes `http://` and the request's `Host`,
-filled in per request from the cached document. A relative `/` resolves against the page in a tool
-that is given the document as a file, such as editor.swagger.io, and sends its calls there.
+filled in per request from the cached document. The URL is absolute, as a tool given the document
+as a file, such as editor.swagger.io, would resolve a relative `/` against its own page.
 
 **Browser rules outside the server.** `http://localhost` and `http://127.0.0.1` count as
 potentially trustworthy, so an `https://` page may call them without a mixed content block. Chrome
@@ -213,10 +228,10 @@ The guide says so: Swagger UI run locally, e.g. in Docker on `localhost:8080`, n
 `%2F%2F`, and reads `%2F` as `/`. Only `//` is encoded, so a serial port or socket path stays as
 written. An origin holds no `%`, and no other setting holds `%2F`, so the encoding is unambiguous.
 
-**Server window.** The HTTP server's edit form gets an *Allowed origins* text field, a
+**Server window.** The HTTP server's edit form gets an *Origins* text field, a
 comma-separated list or `*`, under the port. An entry that is not `*` or
 `scheme://host[:port]` marks the field invalid, as an invalid port does. The server's details show
-the setting as *Origins*, `same-origin` when empty.
+the setting as *Origins*, "Same origin only" when empty.
 
 **As built.** As planned, with these details:
 
@@ -249,21 +264,24 @@ from Swagger UI in Docker on `localhost:8080` (2026-11-20).
 5. In game: save, reload and edit the setting in the server window; Swagger UI in Docker calling
    the game.
 
-**WebSockets** has the same setting, `ws_allowed_origins`, built 2026-11-20 on a branch stacked on
-the HTTP gateway's. Browsers apply no CORS to WebSockets, so the server checks `Origin` on the
-upgrade request and refuses with 403. A client with no `Origin`, such as Node.js, always
-connects. The default is `localhost`, a new entry meaning a page served from this machine on any
-port (`localhost`, `127.0.0.1` or `[::1]`), so a page served locally works with no setup. The
-entry works for HTTP too, whose default stays empty. A page opened as a local file has the origin
-`null`, which only `*` allows, as any site's sandboxed frame has it too. This breaks the control
-panel tutorial's opened file, which now serves the page with esbuild's `--servedir`. **Breaking**
-for a page from another site, which needs its origin added.
-
 ## Documentation
 
 HTTP sits under Clients, beside the client languages: a guide page `doc/src/http.rst` with the
-curl examples, then the service API reference. The page under Communication Protocols is two
-sentences and a link.
+curl examples, then the service API reference. The page under Communication Protocols links to the
+guide, and holds the reasons for the design: the one session, the methods and paths, calls only,
+and the security checks.
+
+Other pages that name HTTP:
+
+* The home page: an HTTP tab on the launch example (Python with `urllib`), and HTTP in the opening
+  paragraph.
+* The Clients page's card, and the README's table of clients.
+* Getting Started: the default port, the *Origins* setting and *Going Further*.
+* The TestServer page (`--type=http`, `--http-port`, `--http-allowed-origins`), the docgen page,
+  and the developer pages: code structure and testing (`//client/http:test`).
+
+`client-design.rst` and the spec's requirements leave HTTP out, as it has no client library and
+no conformance tests. The spec's TestServer page covers `--type=http`. CI runs `//client/http:test` as `test-client-http` on Linux and Windows.
 
 The reference is a docgen language, `http`, rendered with
 [sphinxcontrib-httpdomain](https://pypi.org/project/sphinxcontrib-httpdomain), the standard Sphinx
@@ -283,6 +301,18 @@ OpenAPI (phase 3) is a separate machine-readable output. Rendering it with sphin
 in place of docgen was rejected: it would bypass the shared templates, their prose and ordering,
 and the links to classes, enumerations and structures.
 
+## WebSockets origins
+
+The WebSockets server has the same setting, `ws_allowed_origins`, built 2026-11-20 on the branch
+`websockets-origins`, stacked on the HTTP gateway's. Browsers apply no CORS to WebSockets, so the
+server checks `Origin` on the upgrade request and refuses with 403. A client with no `Origin`, such
+as Node.js, always connects. The default is `localhost`, a new entry meaning a page served from this
+machine on any port (`localhost`, `127.0.0.1` or `[::1]`), so a page served locally works with no
+setup. On that branch the entry works for HTTP too, whose default stays empty. A page opened as a local file has
+the origin `null`, which only `*` allows, as any site's sandboxed frame has it too. This breaks the
+control panel tutorial's opened file, which now serves the page with esbuild's `--servedir`.
+**Breaking** for a page from another site, which needs its origin added.
+
 ## OpenAPI
 
 | Choice | Ruling |
@@ -291,7 +321,7 @@ and the links to classes, enumerations and structures.
 | Operations | `operationId` is the service and wire name, e.g. `SpaceCenter_Vessel_get_Name`, unique and stable. Tagged by service. Summary, description, parameter and result text come from the XML documentation, with its markup reduced to text |
 | Types | A schema per class (an integer id), enumeration (a string of the value names, or an array of them for flags) and structure, in `components/schemas` as `Service.Name`. A nullable reference is `allOf` plus `nullable`, as 3.0 ignores keywords beside `$ref` |
 | Tuples | One `items` schema, a `oneOf` of the item types, with `minItems` and `maxItems`. 3.0 has no `prefixItems` |
-| Not modeled | A double's `"NaN"` and infinity strings, and an integer passed as a string |
+| Not modeled | A double's `"NaN"` and infinity strings, an integer passed as a string, and an enumeration value passed or returned as a number |
 | Cost | Built with the routes and the codec as the first HTTP server starts, which with auto-start is during the load of a save, then cached for the life of the game. The services are fixed once the game has loaded, so a restarted server reuses them |
 | Testing | `client/http` validates the document with openapi-spec-validator, and checks its paths equal `GET /`'s |
 
@@ -305,7 +335,7 @@ allowed ([phase 3b](#origins-and-cors-phase-3b)).
 | 1 | Built. HTTP server type in the server window and settings, the permanent session, the paths, the JSON codec and `GET /`. Tested by `//client/http:client`, a standard-library Python client against the TestServer (`--type=http`). The protocol page |
 | 2 | Built. The docgen HTTP reference, and HTTP under Clients |
 | 3 | Built. `GET /openapi.json`, an OpenAPI 3.0.3 document built from `GetServices` and the routes as the first HTTP server starts. See [OpenAPI](#openapi) |
-| 3b | Planned. Allowed origins and CORS, configurable per server in the server window. See [Origins and CORS](#origins-and-cors-phase-3b) |
+| 3b | Built. Allowed origins and CORS, configurable per server in the server window. See [Origins and CORS](#origins-and-cors-phase-3b) |
 | 4 | Streams and events over Server-Sent Events: `GET /stream?...` holds the response open and sends each update |
 | 5 | Server side functions: a JSON `POST /krpc/run-function`, taking an expression's id and its arguments, and returning its value. The server knows the function's parameter and return types, so it decodes and encodes them as it does any call's. The `Expression` and `Type` paths come back with it. Reads several values in one physics tick, as a dashboard wants |
 
