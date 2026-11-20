@@ -1,7 +1,9 @@
 # HTTP gateway
 
-**Status:** in progress, for 0.8. Phases 1 to 3 and 3b built (2026-11-20) and reviewed, not yet a
-PR. Benchmarked against TestServer and in game (2026-11-20), see [Performance](#performance). Phases 1 to 3b are the 0.8 scope. Phases 4 and 5 are not scheduled. KSA gets the server once
+**Status:** in progress, for 0.8. Phases 1 to 3 and 3b built (2026-11-20), reviewed and complete,
+awaiting a final review before the PR. The docs were revised and the history arranged into
+reviewable commits on 2026-11-20. Benchmarked against TestServer and in game, see
+[Performance](#performance). Phases 1 to 3b are the 0.8 scope. Phases 4 and 5 are not scheduled. KSA gets the server once
 it builds against the 0.8 core.
 
 Related: [grpc-support.md](grpc-support.md) and [grpc-in-process.md](grpc-in-process.md) (the
@@ -94,8 +96,8 @@ class and its member, is a segment of its own. It has the same words as the Pyth
 * **Bodies.** A setter's body is `{"value": ...}`. A procedure's is a JSON object of its
   parameters by snake case name, omitted when it has none. A parameter with a default value can be
   left out.
-* `GET /` returns the services as JSON: each procedure's name, method, path, parameters (snake
-  case name, type, whether optional) and return type, and each enumeration's value names.
+* `GET /` returns 200 with an empty body, as a health check. `GET /openapi.json` lists the paths
+  ([OpenAPI](#openapi)), so the server has no index of its own.
 * **No path** for an internal procedure, or one taking or returning a stream, event, procedure
   call or service definitions, as `AddStream` and `GetServices` do. Nor for one taking or
   returning a `KRPC.Expression` or `KRPC.Type`: running a function is internal (`RunFunction`),
@@ -114,7 +116,7 @@ class and its member, is a segment of its own. It has the same words as the Pyth
 | `Host` or `Origin` refused | 403 | as above |
 | Wrong method | 405, with `Allow` | as above |
 | Body without `application/json` | 415 | as above |
-| Header over 16 KiB, body over 1 MiB, `Transfer-Encoding` | 431, 413, 501 | as above |
+| Header over 16 KiB, body over 16 MiB, `Transfer-Encoding` | 431, 413, 501 | as above |
 | HTTP version other than 1.0 and 1.1 | 505 | as above |
 | Unexpected exception while handling the request | 500 | as above |
 | Preflight (`OPTIONS`) | 204 | none, see [Preflights](#origins-and-cors-phase-3b) |
@@ -133,13 +135,13 @@ ends it. A session from before a restart reports itself disconnected.
 
 | kRPC type | JSON |
 | --- | --- |
-| integers | number, or a string holding one |
+| integers | number, 64-bit ones included. The server reads and writes every digit |
 | `float`, `double` | number, or `"NaN"`, `"Infinity"`, `"-Infinity"` |
 | `bool` | `true`/`false` |
 | `string` | string |
 | `bytes` | base64 string |
-| enumeration | the value's name in snake case, as a string; a value with no name is its number |
-| flags enumeration | a list of value names, or a number for bits no name covers |
+| enumeration | the value's name in snake case, as a string. Every value has a name, so numbers are refused |
+| flags enumeration | a list of value names |
 | class | the object id, as a number |
 | tuple, list, set | array |
 | dictionary with string keys | object |
@@ -169,29 +171,31 @@ Python's `http.client`, plus a call on a new connection each time, as curl makes
 it as a column of the TCP/IP table. `tools/benchmarks/server/test_http.py` times the same calls in
 game, on the Benchmark service, against the Python client from the same process.
 
-Per call, in ms (2026-11-20, after the fixes below):
+Per call, in ms (2026-11-20, after the fixes below). The TestServer HTTP column is from after the
+codec fix. The in-game columns are from before it, and were not measured again:
 
 | Case | TestServer, Python client | TestServer, HTTP | In game, Python client | In game, HTTP |
 | --- | --- | --- | --- | --- |
-| Round trip | 0.019 | 0.045 | 0.051 | 0.128 |
+| Round trip | 0.019 | 0.046 | 0.051 | 0.128 |
 | 3 arguments | 0.021 | 0.047 | 0.050 | 0.147 |
-| List of 100 values | 0.067 | 0.142 | 0.21 | 1.04 |
+| List of 100 values | 0.067 | 0.091 (0.142 before the codec fix) | 0.21 | 1.04 before the codec fix |
 | A game property (`active-vessel`) | | | 0.043 | 0.085 |
 | New connection per call | | 0.21 | | 0.52 |
 
 TestServer runs unpaced; the game runs its own loop with the default settings. Part of the HTTP
 column is `http.client`, which is slow, so the server's share of the gap is smaller.
 
-**Fixed, found by the benchmarks.** In game, every HTTP call took a physics tick, 20 ms:
+**Fixed, found by the benchmarks.** In game, every HTTP call took a physics tick, 20 ms, and a
+list of 100 values cost 7 times TestServer's time:
 
 | Problem | Fix |
 | --- | --- |
 | The servers added new connections only at the start of an update, so a request on a new connection waited out the call wait, or the rest of the tick in game. It also held a new protobuf client's handshake | The listener ends the call wait, and a wake that brings no request updates the servers before polling again. A core change, so every server gets it. Persistent clients' round trips are unchanged |
+| The codec gave each list item its own `CodedOutputStream`, which allocates a 4 KiB buffer. Converting a list of 100 values from JSON took 62 µs and allocated 529 KB on .NET 10 | One buffer per nesting depth, reused, as the protobuf `Encoder` does. A nullable item writes its presence flag into the same buffer. A plain integer skips the pattern match. Now 13 µs and 9 KB. Parsing (10 µs), decoding (8 µs) and writing (3 µs) were already small |
 | A request's arrival was stamped when it was parsed. A request parsed in a later update recorded the wait for that update as the session's turnaround, and the call wait then stopped waiting for any HTTP caller | Stamped with the connection's last arrival, as the protobuf servers do |
 
 **Deferred until after 0.8**, in [http-performance.md](../../issues/http-performance.md):
 
-* The JSON codec on KSP's Mono. A list of 100 values costs 1 ms in game, 7 times TestServer.
 * One turnaround history for every HTTP caller. A slow poller beside a fast loop could make the
   server wait less often for the loop. Timing each connection on its own would fix it.
 * The server's share of a call. `--steps` does not cover HTTP parsing, decoding and encoding yet.
@@ -328,7 +332,7 @@ domain for HTTP APIs:
 * httpdomain documents endpoints only. A class, enumeration, structure or exception is a label and
   text: an enumeration lists its value names, a structure its fields.
 * Paths, type names and default values follow the server: kebab case paths, the type names of
-  `GET /`, defaults as the JSON the server takes. A procedure with no path renders nothing.
+  OpenAPI document, defaults as the JSON the server takes. A procedure with no path renders nothing.
 * The shared templates' code examples are wrapped in `{% if domain.codeext %}`, empty for `http`,
   so the HTTP pages have none.
 
@@ -356,9 +360,9 @@ control panel tutorial's opened file, which now serves the page with esbuild's `
 | Operations | `operationId` is the service and wire name, e.g. `SpaceCenter_Vessel_get_Name`, unique and stable. Tagged by service. Summary, description, parameter and result text come from the XML documentation, with its markup reduced to text |
 | Types | A schema per class (an integer id), enumeration (a string of the value names, or an array of them for flags) and structure, in `components/schemas` as `Service.Name`. A nullable reference is `allOf` plus `nullable`, as 3.0 ignores keywords beside `$ref` |
 | Tuples | One `items` schema, a `oneOf` of the item types, with `minItems` and `maxItems`. 3.0 has no `prefixItems` |
-| Not modeled | A double's `"NaN"` and infinity strings, an integer passed as a string, and an enumeration value passed or returned as a number |
+| Not modeled | A double's `"NaN"` and infinity strings |
 | Cost | Built with the routes and the codec as the first HTTP server starts, which with auto-start is during the load of a save, then cached for the life of the game. The services are fixed once the game has loaded, so a restarted server reuses them |
-| Testing | `client/http` validates the document with openapi-spec-validator, and checks its paths equal `GET /`'s |
+| Testing | `client/http` validates the document with openapi-spec-validator, and checks that streams and expressions have no paths |
 
 A browser tool such as Swagger UI fetches the document and sends requests once its origin is
 allowed ([phase 3b](#origins-and-cors-phase-3b)).
@@ -367,7 +371,7 @@ allowed ([phase 3b](#origins-and-cors-phase-3b)).
 
 | Phase | Content |
 | --- | --- |
-| 1 | Built. HTTP server type in the server window and settings, the permanent session, the paths, the JSON codec and `GET /`. Tested by `//client/http:client`, a standard-library Python client against the TestServer (`--type=http`). The protocol page |
+| 1 | Built. HTTP server type in the server window and settings, the permanent session, the paths, the JSON codec and the `GET /` health check. Tested by `//client/http:client`, a standard-library Python client against the TestServer (`--type=http`). The protocol page |
 | 2 | Built. The docgen HTTP reference, and HTTP under Clients |
 | 3 | Built. `GET /openapi.json`, an OpenAPI 3.0.3 document built from `GetServices` and the routes as the first HTTP server starts. See [OpenAPI](#openapi) |
 | 3b | Built. Allowed origins and CORS, configurable per server in the server window. See [Origins and CORS](#origins-and-cors-phase-3b) |
@@ -384,3 +388,5 @@ Out of scope: batching, until a user needs it through HTTP. Phases 4 and 5 are n
 | Port | Its own default port, 50003. No HTTP server in a new configuration |
 | Paths | REST-style, kebab case: the name case conversion specification's snake case with `-` for `_`, in place of wire names |
 | JSON names | Snake case. A kebab case key cannot be written as `obj.key` in JavaScript or `.key` in jq |
+| JSON library | A reader and writer of our own, about 350 lines. net472 has no JSON in its framework. System.Text.Json and Newtonsoft.Json would add DLLs to GameData, where another mod's copy of the same assembly can clash. The `google.protobuf.Value` parser in the shipped Google.Protobuf keeps numbers as doubles, losing 64-bit integers above 2^53 |
+| HTTP library | HTTP/1.1 parsing of our own over the shared `TCPServer`, about 260 lines. `HttpListener` runs its own listener threads, while calls run on the main thread in the server update. It also needs an admin URL reservation for a non-localhost address on Windows .NET (KSA). Sharing the parser with the WebSockets server is [shared-http-parsing.md](../../issues/shared-http-parsing.md), after 0.8 |

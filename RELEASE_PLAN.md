@@ -100,7 +100,7 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | HTTP gateway: JSON calls on one permanent server-side session, with kebab case REST paths built from `GetServices`. Phases 1 to 3: the server, the docgen HTTP reference, an OpenAPI document, all built, not yet a PR. Phase 3b, allowed origins and CORS set in the server window, built. Benchmarked, with two server fixes | — | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
+| 🚧 | HTTP gateway: JSON calls on one permanent server-side session, with kebab case REST paths built from `GetServices`. Phases 1 to 3: the server, the docgen HTTP reference, an OpenAPI document, all built, not yet a PR. Phase 3b, allowed origins and CORS set in the server window, built. Benchmarked, with two server fixes and a codec fix. Complete, awaiting a final review | — | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 
 <details>
 <summary>Done (33)</summary>
@@ -340,7 +340,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Share the HTTP request parsing and response writing of the WebSockets and HTTP servers | [shared-http-parsing.md](issues/shared-http-parsing.md) | — |
-| ⬜ | HTTP gateway performance: the JSON codec on KSP's Mono, `--steps` for HTTP, a turnaround history per caller | [http-performance.md](issues/http-performance.md) | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
+| ⬜ | HTTP gateway performance: `--steps` for HTTP, a turnaround history per caller | [http-performance.md](issues/http-performance.md) | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 | ⬜ | Reject a string argument holding invalid UTF-8 in the KSP mod; measure the cost first | [invalid-utf8-arguments.md](issues/invalid-utf8-arguments.md) | — |
 | ⬜ | Find out what users see with a mismatched client, server or service, per client; document the symptoms in the docs | [client-server-mismatch.md](issues/client-server-mismatch.md) | [protocol-compatibility.md](design/protocol-compatibility.md) |
 | ⬜ | Release what a yielded call holds when its client disconnects; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
