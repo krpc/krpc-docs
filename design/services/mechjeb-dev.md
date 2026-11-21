@@ -1,6 +1,6 @@
 # MechJeb dev service
 
-**Status:** proposal (2026-11-21).
+**Status:** in progress. Phases 1 and 2 done locally on 2026-11-21, with no remote yet.
 
 A drop-in replacement for kRPC's MechJeb service that tracks MechJeb's dev builds. It is
 released from its own repository, `krpc/krpc-mechjeb-dev`, with its own version numbers, as a
@@ -69,7 +69,8 @@ while 2.16 is unreleased.
 * no MechJeb assembly. Members bind by name at run time, as in `krpc`.
 
 kRPC's `ksp_service` rule generates `ServiceInfo` (the id) and the assembly attributes. The
-repository writes them by hand. The `csproj` sets `GenerateDocumentationFile`, which
+repository writes `ServiceInfo.cs` by hand, and sets the attributes as `csproj` properties and
+`AssemblyAttribute` items. The `csproj` sets `GenerateDocumentationFile`, which
 `krpc-servicedefs` and `krpc-docgen` need.
 
 CI on the repository builds the DLL, runs `krpc-servicedefs`, generates the stubs and builds the
@@ -85,8 +86,10 @@ The tests use `krpctools.game` from the `krpctools` release matching the kRPC pi
 * **The service DLL** goes in through `KSP(krpc=...)`: the pinned kRPC archive with
   MechJeb files swapped for the built ones. A user's install is the same: kRPC unzipped, then
   this DLL over it.
-* **The binding check.** A test class fails when the MechJeb integration is missing members of
-  the installed version. One run then lists every binding the dev build broke.
+* **The binding check.** `krpctools.game` fails every test class whose mod binds a stub. The
+  conftest overrides `KSP.mod_problems` to leave MechJeb out, so the tests of the members that
+  bind still run. `test_bindings.py` fails with the list of missing members, from
+  `TestingTools.ModProblems`.
 * The test files move from `service.MechJeb.test.*` imports to the repository's own modules. The
   `Basic` craft, now taken from `service/SpaceCenter/test/craft`, is copied into `test/craft`.
 
@@ -131,10 +134,12 @@ Expected from reading the tooling. Each phase confirms or drops these entries, a
 
 | Gap | Today | Likely fix in `krpc` |
 | --- | --- | --- |
-| Compiling a service | The docs say "compile the code and place the DLL in the mod directory". They list no assemblies to reference and no source for them | A *Building a Service* page: the references from the release archive and `krpc/ksp-lib`, a `csproj` template. Maybe reference assemblies on NuGet |
-| Generated build files | `ServiceInfo` and the assembly attributes come from `ksp_service` | Document the attributes an external service sets |
-| Culture analyzers | In `tools/build/dotnet`, not released | Release them as a NuGet analyzer package, or document the rules |
-| Installing a service DLL in tests | A `Mod` installs whole GameData folders and replaces them, so it cannot add a DLL to `GameData/kRPC` | A `krpc-game` option or `Mod` field for extra kRPC-folder files, in place of a repacked archive |
+| Compiling a service | Confirmed. The docs say "compile the code and place the DLL in the mod directory". They list no assemblies to reference and no source for them. A plain `net472` `csproj` works, with `Microsoft.NETFramework.ReferenceAssemblies` and references into the release archive and `krpc/ksp-lib` | A *Building a Service* page: the references from the release archive and `krpc/ksp-lib`, a `csproj` template. Maybe reference assemblies on NuGet |
+| Generated build files | Confirmed. `ServiceInfo` and the assembly attributes come from `ksp_service` | Document the attributes an external service sets |
+| Culture analyzers | Confirmed. In `tools/build/dotnet`, not released, so the repository builds without them | Release them as a NuGet analyzer package, or document the rules |
+| `krpc-servicedefs` inputs | The services a service depends on go in as assemblies, and the kRPC and KSP folders as `--reference-dir`. Without `KRPC.SpaceCenter.dll` the error is "Enumeration SpaceCenter.GameMode is unavailable, as its service does not exist" | Name the missing assembly in the error, and document the inputs |
+| Installing a service DLL in tests | Confirmed. A `Mod` installs whole GameData folders and replaces them, so it cannot add a DLL to `GameData/kRPC`. The repacked archive works | A `krpc-game` option or `Mod` field for extra kRPC-folder files, in place of a repacked archive |
+| Tests with missing bindings | `ensure` fails every test class whose mod binds a stub, with no opt-out. The conftest overrides `KSP.mod_problems` | An option to run with a partial integration, which reports the stubs once |
 | Replacing a shipped service's stubs | Undefined in the compiled clients | Per [Client Stubs](#client-stubs) |
 | Cross-references to kRPC's pages | `krpc-docgen` writes references to SpaceCenter members, which need intersphinx. Support in the C#, Java and Lua domains is unknown | Publish the inventories, or document what works |
 | Pinning a pruned mod build | The registry assumes archives stay up | Nothing in `krpc`. The repository mirrors its pin |
@@ -143,9 +148,9 @@ Expected from reading the tooling. Each phase confirms or drops these entries, a
 
 | Phase | Work | Depends on |
 | --- | --- | --- |
-| 1. Skeleton | Create the repository. Copy the service at kRPC 0.8.0. Build it with `dotnet` against the release archive and `krpc/ksp-lib`. Run `krpc-servicedefs` | — |
-| 2. Tests | `conftest.py`, the repacked kRPC archive, the dev build as a mod. The 2.15 service runs against 2.15.4.0 as the baseline, then against the dev build to list the failures | 1 |
-| 3. Port | Bind the current dev build: PSG ascent, the aircraft autopilot removed, the renames. Changelog relative to kRPC's service | 2 |
+| 1. Skeleton ✅ | Create the repository. Copy the service at kRPC 0.8.0. Build it with `dotnet` against the release archive and `krpc/ksp-lib`. Run `krpc-servicedefs` | — |
+| 2. Tests ✅ | `conftest.py`, the repacked kRPC archive, the dev build as a mod. The 2.15 service runs against 2.15.4.0 as the baseline, then against the dev build to list the failures | 1 |
+| 3. Port ✅ | Bind the current dev build: PSG ascent ([mechjeb-dev-ascent.md](mechjeb-dev-ascent.md)), the aircraft autopilot removed, the renames. Changelog relative to kRPC's service. Done, with the 2.16 features added | 2 |
 | 4. Stubs and docs | Generate the stubs, settle the per-client replacement, build the docs site | 3 |
 | 5. First release | `v0.1.0`, published by the user. The `krpc` docs PR with the links. The tooling gap fixes go to `krpc` as their own PRs | 4 |
 | Later | A release per dev build that breaks bindings, and per kRPC release that changes the service API. Merge back at MechJeb 2.16 | 5 |
@@ -158,9 +163,14 @@ Expected from reading the tooling. Each phase confirms or drops these entries, a
 * Fixes to kRPC's service on `main`, such as #1390, are ported into the repository by hand.
 * A user reinstalls the DLL after each kRPC update, as kRPC's archive brings back its own copy.
 
+## Results
+
+| Phase | Result |
+| --- | --- |
+| 1 | `krpctools` 0.8.0 from PyPI runs `krpc-servicedefs` on the `dotnet` build with no extra setup. Its `KRPC.MechJeb.json` matches the one in kRPC's archive byte for byte |
+| 2 | Against 2.15.4.0: 78 of 79 tests pass, and every member binds. `test_advanced_transfer` failed once on a NaN dV from MechJeb, and passed on its own. Against dev-2.16.0.0-2120: 70 members fail to bind, as against 2116. 14 other tests and 85 subtests fail, all but three on a missing member. The three are two changed setting defaults and solar panels that do not report retracted |
+
 ## Open Questions
 
-* Whether `krpctools` from PyPI runs `krpc-servicedefs` on a DLL built outside the repository with
-  no extra setup. Phase 1 answers it.
 * Whether the repository's CI builds the docs against the kRPC release's `doc/` sources or only its
   own templates.
