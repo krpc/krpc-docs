@@ -126,7 +126,8 @@ one file per MechJeb window, with the shared base classes in `mechjeb_test_case.
 
 KRPC.MechJeb 0.7.1 does not load on MechJeb 2.15: most members were renamed to PascalCase, and
 ascent guidance was rebuilt. The port targets MechJeb 2.15.4.0, the latest release. The dev
-release stream is out of scope.
+release stream is out of scope, and is proposed as a separate project in
+[mechjeb-dev.md](mechjeb-dev.md).
 
 | Decision | Detail |
 | --- | --- |
@@ -258,7 +259,7 @@ Settled on 2026-11-15.
   make an override of an exposed member a scanner error.
 * **MechJeb versions.** The latest MechJeb release only, now 2.15.4.0. The pin moves with each
   release. The dev stream is best effort: members bind by name, so a change fails only the RPCs
-  that use it.
+  that use it. Dev builds get a separate replacement service, [mechjeb-dev.md](mechjeb-dev.md).
 * **Genhis.** Genhis agreed to the move into kRPC. The GPLv3 credit stays in `LICENSE`, the
   assembly copyright and the docs page.
 
