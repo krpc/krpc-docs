@@ -1,6 +1,6 @@
 # Problem reporting
 
-**Status:** implemented with [partial loading](partial-loading.md), for 0.8, not yet submitted.
+**Status:** done with [partial loading](partial-loading.md), merged as [PR #1345](https://github.com/krpc/krpc/pull/1345) for 0.8.0.
 Issue: [#1227](https://github.com/krpc/krpc/issues/1227). The KSA popup is deferred.
 
 | Part | State |

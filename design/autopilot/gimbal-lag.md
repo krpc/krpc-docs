@@ -1,6 +1,7 @@
 # Engine gimbal response lag in the auto-tuner
 
-**Status:** in progress. Fixes [#1347](https://github.com/krpc/krpc/issues/1347).
+**Status:** done for 0.8.0: the tuning in [PR #1348](https://github.com/krpc/krpc/pull/1348), and `Engine.GimbalResponseSpeed` with the
+axis toggles in [PR #1367](https://github.com/krpc/krpc/pull/1367). Fixes [#1347](https://github.com/krpc/krpc/issues/1347).
 **Scope:** `service/SpaceCenter/src/AutoPilot/AttitudeController.cs`, the auto-pilot user guide.
 **Related:** [aero-extension.md](aero-extension.md) (the control surface actuator model this sits
 beside), [inner-loop.md](inner-loop.md), [oscillation.md](oscillation.md) (the control oscillation

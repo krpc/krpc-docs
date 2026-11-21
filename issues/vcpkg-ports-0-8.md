@@ -15,5 +15,5 @@ The ports in the repo already have these changes: the transport change from #127
 
 To do at the 0.8.0 release:
 
-- [ ] Run both release steps after the GitHub release, and check each pull request's diff against the table.
+- [x] Run both release steps after the GitHub release: `krpc` merged as [microsoft/vcpkg#55210](https://github.com/microsoft/vcpkg/pull/55210), `krpc-cnano` in review as [microsoft/vcpkg#55211](https://github.com/microsoft/vcpkg/pull/55211).
 - [ ] Add the license and transport changes to each pull request's description. The release step writes only the version and a link to the release.

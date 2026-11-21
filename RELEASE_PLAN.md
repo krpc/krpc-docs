@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
-| 🚧 | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | 33 of 34 features done, the HTTP gateway in progress; the vcpkg ports wait on the release |
+| ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; the `krpc-cnano` vcpkg port is in review |
 | ⬜ | [1.0](#10-remaining-protocol-improvements-server-side-function-follow-ups) | Remaining protocol improvements (#906), server side function follow-ups | 0 of 9 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -96,14 +96,12 @@ One connection per client in place of separate RPC and stream connections, on pr
 with client behavior set by a runtime specification and checked by a conformance suite across every
 client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
+Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
+
 ### Features
 
-| | Feature | Issue | Design doc |
-| --- | --- | --- | --- |
-| 🚧 | HTTP gateway: JSON calls on one permanent server-side session, with kebab case REST paths built from `GetServices`. Phases 1 to 3: the server, the docgen HTTP reference, an OpenAPI document, all built, not yet a PR. Phase 3b, allowed origins and CORS set in the server window, built. Benchmarked, with two server fixes and a codec fix. Complete, awaiting a final review | — | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
-
 <details>
-<summary>Done (33)</summary>
+<summary>Done (34)</summary>
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -140,13 +138,14 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Name case conversion: one specified algorithm per case style, followed and tested by every client, so `UInt64` is `uint64` and Java enumeration constants match the docs. Breaking renames. Phases 1 to 3 in #1339, phase 4 dropped, phase 5 in #1346 | PRs #1339, #1346 | [protocol/name-case-conversion.md](design/protocol/name-case-conversion.md) |
 | ✅ | Server update loop: transport threads, a wait policy from measured turnarounds in place of the receive timeout, a per-frame budget, presets for the rate settings, read-ahead for pipelining on the server; supersedes raising the default receive timeout and per-client receive patience. Settings renamed, breaking. The KSA server follows with a 0.8 core | PR #1376 | [synchronization/update-loop.md](design/synchronization/update-loop.md) |
 | ✅ | MechJeb2 service overhaul, after the minimal port in #1326: the window layout as a clean break with a migration guide, the 0.8.0 changelog against KRPC.MechJeb 0.7.1, the inherited defect fixes, members from KRPC.MechJeb #29, the MechJeb 2.15 windows and a tutorial. What it left out is listed in the design doc; phase 9 is undecided | PR #1382 | [services/mechjeb.md](design/services/mechjeb.md#phases) |
+| ✅ | HTTP gateway: JSON calls on one permanent server-side session, with kebab case REST paths built from `GetServices`, the docgen HTTP reference, an OpenAPI document, allowed origins and CORS set in the server window (phases 1 to 3b); WebSockets connections checked against the allowed origins too, `localhost` by default. Phases 4 and 5 are not scheduled | PRs #1391, #1392 | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 
 </details>
 
 ### Merged
 
 <details>
-<summary>Done (53)</summary>
+<summary>Done (59)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
@@ -203,6 +202,12 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | Release: publish the KSP mod on SpaceDock from a release script | #1368 | — |
 | ✅ | In-game tests: wait on game time, read compared values in one held tick, forces through `Debug.AddForce` | #1381 | — |
 | ✅ | Build and CI: a moderate timeout for the Python lock file check, an older ccache restored on a key miss, the pipelining drop test waits for the disconnect | #1357, #1379, #1380 | — |
+| ✅ | SpaceCenter: the crew roster, inactive kerbals and when they return, a kerbal's experience level, and the SAS modes a vessel allows; `OnMission` no longer inverted, `GetKerbal` searches the whole roster. The follow-ups are not scheduled | #1384 | — |
+| ✅ | Server window: added servers named "Server", "Server 2" and so on, expanded servers remembered, a server's client count in its header | #1385, #1388 | — |
+| ✅ | MechJeb2: setting `OperationAdvancedTransfer.PeriapsisHeight` keeps the departure search running | #1390 | [services/mechjeb.md](design/services/mechjeb.md) |
+| ✅ | In-game tests: the Munsplorer's ascent hold limit restored to 1, after #1373 | #1389 | — |
+| ✅ | Build and CI: the doc test jobs sped up, clang-tidy over the doc examples in a job of its own | #1393 | — |
+| ✅ | Release: Arduino library includes rewritten, npm staged publishing with 2FA, the release guide, the v0.8.0 release, and the script fixes found making it | #1387, #1394, #1395 | — |
 
 </details>
 
@@ -210,11 +215,10 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281; publishing waits on the release) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
-| ⬜ | SpaceCenter: crew roster follow-ups to #1384: check the level-up event in game, no-game errors for the roster RPCs, a set `Experience` that lasts | [crew-roster-follow-ups.md](issues/crew-roster-follow-ups.md) | — |
+| 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281). `krpc` merged as [microsoft/vcpkg#55210](https://github.com/microsoft/vcpkg/pull/55210), `krpc-cnano` in review as [microsoft/vcpkg#55211](https://github.com/microsoft/vcpkg/pull/55211) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
 
 <details>
-<summary>Done (42)</summary>
+<summary>Done (43)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -260,6 +264,7 @@ client. A hard break: clients older than 0.8 cannot connect to a 0.8 server.
 | ✅ | `Part`: break force, break torque and stiffness of the joint to its parent | [#1362](https://github.com/krpc/krpc/issues/1362), fixed by #1369 | — |
 | ✅ | `Vessel.LaunchSite`, and a launch site's latitude, longitude and altitude | [#1363](https://github.com/krpc/krpc/issues/1363), fixed by #1366 | — |
 | ✅ | C#: keep the `.csproj` package versions in step with the Bazel lock files, through the dependency manifest | [csproj-package-versions.md](issues/csproj-package-versions.md), done by PR #1378 | — |
+| ✅ | Serial IO: RTS/CTS flow control, and Mono's serial port classes built into the net472 `KRPC.Core` in place of the prebuilt `KRPC.IO.Ports.dll`, fixing RTS/CTS on Windows | [core-serial-ports.md](issues/core-serial-ports.md), done by PR #1386 | — |
 
 </details>
 
@@ -276,6 +281,17 @@ addition on protocol version 2, so 0.8 clients keep working: see
 | 🚧 | Non-blocking calls and batching, fire-and-forget, client to server streams | [#903](https://github.com/krpc/krpc/issues/903), **add milestone** | [synchronization/non-blocking-calls.md](design/synchronization/non-blocking-calls.md), [synchronization/fire-and-forget.md](design/synchronization/fire-and-forget.md), [synchronization/reverse-streams.md](design/synchronization/reverse-streams.md); `KRPC.RunFunction` (#1124) already runs a batch in one tick |
 | 🚧 | Tick control: which tick calls run in, where in it, and one call or batch per tick, replacing the tick hold stopgap | [#251](https://github.com/krpc/krpc/issues/251), **add milestone** | [synchronization/tick-control.md](design/synchronization/tick-control.md), design open, including where in a tick calls run; [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap |
 | 🚧 | Inheritance for remote objects; additive, flattened copies kept, UI and Drawing first, then robotics and #900 modules. Phases 1 and 2 built on branch `inheritance`, in-game tests not yet run, not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
+
+### Merged
+
+<details>
+<summary>Done (1)</summary>
+
+| | Item | PRs | Design doc |
+| --- | --- | --- | --- |
+| ✅ | C++: the CMake fetch build works without protobuf installed, and the CI fetch scenarios no longer see vcpkg's packages | #1396 | — |
+
+</details>
 
 ### Server side function follow-ups
 
@@ -382,6 +398,12 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | Clients: calls that cannot go in a server side function | [calls-a-function-cannot-make.md](issues/calls-a-function-cannot-make.md) | — |
 | 🚧 | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member names kept clear of the names in generated code built on branch `generated-object-name`, not yet submitted; service and type escapes open | [client-name-escapes.md](issues/client-name-escapes.md) | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 
+#### Services
+
+| | Item | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | SpaceCenter: crew roster follow-ups to #1384: check the level-up event in game, no-game errors for the roster RPCs, a set `Experience` that lasts | [crew-roster-follow-ups.md](issues/crew-roster-follow-ups.md) | — |
+
 #### Tests, build and CI
 
 | | Item | Issue | Design doc |
@@ -389,7 +411,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | 🚧 | Autopilot test-plan gaps | [autopilot-test-gaps.md](issues/autopilot-test-gaps.md) | [autopilot/test-plan.md](design/autopilot/test-plan.md) |
 | ⬜ | NUnit 5 | [nunit-5-migration.md](issues/nunit-5-migration.md) | [build-tools/nunit-5-migration.md](design/build-tools/nunit-5-migration.md) |
 | ⬜ | Windows CI: C-nano serial transport tests, over a named pipe | [#1200](https://github.com/krpc/krpc/issues/1200) | — |
-| ⬜ | Build `KRPC.IO.Ports` from source in the net472 `KRPC.Core`, in place of the prebuilt DLL | [core-serial-ports.md](issues/core-serial-ports.md) | — |
 | ⬜ | In-game tests for local sockets and server restarts, for what `TestServer` and the unit tests do not reach | [ingame-protocol-tests.md](issues/ingame-protocol-tests.md) | — |
 | ⬜ | In-game tests: keep each game's log in a folder per run, in place of the one `KSP.log` each launch overwrites | [ingame-test-saved-logs.md](issues/ingame-test-saved-logs.md) | — |
 | ⬜ | In-game tests: fewer scene loads per test class, as most classes reload the save and then launch, about 10 s each | [ingame-test-scene-loads.md](issues/ingame-test-scene-loads.md) | — |

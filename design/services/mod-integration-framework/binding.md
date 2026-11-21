@@ -1,8 +1,8 @@
 # Mod binding
 
-**Status:** implemented (2026-11-12), not yet merged, on branch `mod-api`. Phase 3 of the
-[mod integration framework](README.md), for 0.8. Issue:
-[mod-integration-framework.md](../../../issues/mod-integration-framework.md). The branch starts
+**Status:** done, merged as [PR #1341](https://github.com/krpc/krpc/pull/1341) for 0.8.0. Phase 3 of the
+[mod integration framework](README.md). Issue:
+[mod-integration-framework.md](../../../issues/mod-integration-framework.md). It starts
 with the three `MemberBinder` commits for KAC, IR, FAR and RealFuels from 2026-11-03, and extends
 them to every integration.
 

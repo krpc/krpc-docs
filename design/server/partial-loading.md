@@ -1,6 +1,6 @@
 # Partial loading
 
-**Status:** implemented, for 0.8, not yet submitted. Issue: [#1227](https://github.com/krpc/krpc/issues/1227).
+**Status:** done, merged as [PR #1345](https://github.com/krpc/krpc/pull/1345) for 0.8.0. Issue: [#1227](https://github.com/krpc/krpc/issues/1227).
 Follows the [mod integration framework](../services/mod-integration-framework/README.md). Where the
 implementation departs from this design is under [Implementation notes](#implementation-notes).
 

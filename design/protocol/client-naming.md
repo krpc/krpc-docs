@@ -1,8 +1,9 @@
 # Client naming
 
-**Status:** the mappings ship in every client. Naming another service's type in full in every client,
-and the leading `_` on the C# and Python helpers, are implemented with no PR yet. The contract is a
-proposal with the member key rule, [#1237](https://github.com/krpc/krpc/issues/1237).
+**Status:** the mappings ship in every client. The contract and the member key rule are done for
+0.8.0, for [#1237](https://github.com/krpc/krpc/issues/1237), in #1261, #1273 and #1338. Naming another
+service's type in full in every client, and the leading `_` on the C# helpers, are implemented with
+no PR yet.
 
 How each client turns the names in a service definition into its own, and why two names the
 [service definition rules](service-definition-rules.md) allow never become one. Clashes with a

@@ -1,6 +1,7 @@
 # Mod integration framework
 
-**Status:** implemented, for 0.8. All seven phases are built and checked in game, not yet merged.
+**Status:** done for 0.8.0. Phases 1 and 2 merged in [PR #1340](https://github.com/krpc/krpc/pull/1340), 3 and 4 in
+[PR #1341](https://github.com/krpc/krpc/pull/1341), 5 to 7 in [PR #1342](https://github.com/krpc/krpc/pull/1342).
 The design dates from 2026-11-12, and each phase records where it diverged.
 
 The phases go in as three pull requests, one branch each in a stack: `service-registry` (phases 1

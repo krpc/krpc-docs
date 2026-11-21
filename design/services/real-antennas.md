@@ -1,6 +1,6 @@
 # RealAntennas support
 
-**Status:** implemented, PR not yet opened (2026-11-10). All four phases, verified in game. Issue: [issues/real-antennas.md](../../issues/real-antennas.md).
+**Status:** done, all four phases merged as [PR #1320](https://github.com/krpc/krpc/pull/1320) for 0.8.0. Issue: [issues/real-antennas.md](../../issues/real-antennas.md).
 
 ## Context
 

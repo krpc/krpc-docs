@@ -1,7 +1,7 @@
 # `RequiresMod`: the server checks a service's mod
 
-**Status:** implemented (2026-11-13), not yet merged, on branch `requires-mod`. Checked in
-game. Phase 5 of the [mod integration framework](README.md), for 0.8.
+**Status:** done, merged as [PR #1342](https://github.com/krpc/krpc/pull/1342) for 0.8.0. Checked in
+game. Phase 5 of the [mod integration framework](README.md).
 Issue: [mod-integration-framework.md](../../../issues/mod-integration-framework.md). Builds on
 [`ModAPI`](mod-api.md).
 

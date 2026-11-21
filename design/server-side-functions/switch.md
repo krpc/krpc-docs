@@ -1,13 +1,13 @@
 # Match and switch statements in server side functions
 
-**Status:** in progress. `Match` and `Switch` are implemented as designed, merged in PR #1334, and the
+**Status:** done for 0.8.0. `Match` and `Switch` are implemented as designed, merged in [PR #1334](https://github.com/krpc/krpc/pull/1334), and the
 JavaScript compiler compiles `switch` to `Switch`. They were first named `Switch` and
 `SwitchWithFallThrough`, renamed before release as [Naming](#naming) explains. The Python
-compiler compiles `match` on branch `python-match`, with the simple patterns only: literal, value,
+compiler compiles `match`, merged in [PR #1337](https://github.com/krpc/krpc/pull/1337), with the simple patterns only: literal, value,
 `None`, `True`, `False`, or, wildcard, capture, `as` and guards. Sequence, mapping and class
-patterns are a compile error, and wait for a later PR. A follow-up to server side functions, which merged in #1124 to #1130. Issue:
+patterns are a compile error, and are not scheduled. A follow-up to server side functions, which merged in #1124 to #1130. Issue:
 [switch-statements.md](../../issues/switch-statements.md). Needed by phase 6 of the
-[JavaScript client](../javascript-client.md#phase-6-function-compiler), and lands before it.
+[JavaScript client](../javascript-client.md#phase-6-function-compiler), and landed before it.
 
 The expression API has `IfThen`, `IfThenElse`, loops, `Break`, `Continue` and `Return`, and no
 switch. A compiler can lower a switch to an `if` chain, but not every switch:

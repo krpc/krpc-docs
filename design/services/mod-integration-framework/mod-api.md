@@ -1,7 +1,7 @@
 # `ModAPI`: one class per integration, loaded at startup
 
-**Status:** implemented (2026-11-12), not yet merged, on branch `mod-api`. Checked in game.
-Phase 4 of the [mod integration framework](README.md), for 0.8.
+**Status:** done, merged as [PR #1341](https://github.com/krpc/krpc/pull/1341) for 0.8.0. Checked in game.
+Phase 4 of the [mod integration framework](README.md).
 Issue: [mod-integration-framework.md](../../../issues/mod-integration-framework.md). Builds on
 [mod binding](binding.md).
 

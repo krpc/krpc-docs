@@ -1,10 +1,8 @@
 # JavaScript client for the browser
 
-**Status:** in progress. Phases 1 to 6 are complete and implemented locally, with flags
-enumerations, deprecation signals and a web browser control panel tutorial. Phase 7, the rest of
-the 0.8 work, is in progress: links in the server forms and npm publishing are done, also local.
-A first Windows CI run and the submission remain. The later phases are not scheduled. The
-client's current design is on the docs site, in `doc/src/client-design/js.rst`, and the "as
+**Status:** done for 0.8.0. Phases 1 to 7 merged as [PR #1346](https://github.com/krpc/krpc/pull/1346), with flags enumerations,
+deprecation signals and a web browser control panel tutorial. The later phases are not scheduled.
+The client's current design is on the docs site, in `doc/src/client-design/js.rst`, and the "as
 built" sections below record how each phase landed.
 
 ## Goal

@@ -1,6 +1,6 @@
 # Deprecation signals for every member kind in every client
 
-**Status:** in progress. Implemented in two local commits with no PR yet. See [Implementation](#implementation).
+**Status:** done, merged as [PR #1322](https://github.com/krpc/krpc/pull/1322) for 0.8.0. See [Implementation](#implementation).
 
 `[Obsolete]` can mark a service, procedure, property, class, method, enum, enum value, struct, field or exception. The scanner reads each one, and the protocol carries `deprecated` and `deprecated_reason` for each kind. Docgen renders a notice for every kind. The clients signal only some of them:
 

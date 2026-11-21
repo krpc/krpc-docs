@@ -1,7 +1,7 @@
 # Mod-compatibility integration-test coverage
 
-**Status:** in progress (2026-11-10). Every integration in scope is covered except Procedural
-Fairings (section 3), which is the one open item in
+**Status:** done for 0.8.0. Every integration in scope is covered, the last of them Firespitter,
+KerbalActuators and Procedural Fairings (sections 3, 5 and 6) in [PR #1319](https://github.com/krpc/krpc/pull/1319), for
 [issues/mod-compat-tests.md](../../issues/mod-compat-tests.md). Done:
 
 | Mod | Section | PR |
@@ -9,7 +9,7 @@ Fairings (section 3), which is the one open item in
 | FAR | 1 | [#1032](https://github.com/krpc/krpc/pull/1032) |
 | Action Groups Extended | 2 | [#968](https://github.com/krpc/krpc/pull/968) |
 | kOS name tag | 4 | [#1155](https://github.com/krpc/krpc/pull/1155) |
-| Firespitter, KerbalActuators | 5, 6 | implemented, PR not yet opened |
+| Procedural Fairings, Firespitter, KerbalActuators | 3, 5, 6 | [#1319](https://github.com/krpc/krpc/pull/1319) |
 | RealFuels | added after the audit | [#1039](https://github.com/krpc/krpc/pull/1039) |
 | B9PartSwitch, Near Future Solar, TweakScale Rescaled | added after the audit | [#1314](https://github.com/krpc/krpc/pull/1314) |
 

@@ -1,6 +1,6 @@
 # C-nano: pluggable transports, chosen at run time
 
-**Status:** in review as [PR #1275](https://github.com/krpc/krpc/pull/1275). Issue [#1176](https://github.com/krpc/krpc/issues/1176). Folds in phase 1
+**Status:** done, merged as [PR #1275](https://github.com/krpc/krpc/pull/1275) for 0.8.0. Issue [#1176](https://github.com/krpc/krpc/issues/1176). Folds in phase 1
 of [cnano-arduino.md](cnano-arduino.md).
 
 ## Problem

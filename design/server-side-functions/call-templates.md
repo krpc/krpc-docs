@@ -1,7 +1,7 @@
 # Call templates
 
-**Status:** in progress. All five phases are implemented, one commit each, plus a sixth that
-requires a template in `CallWithArguments`. They wait for review before a PR. [As Built](#as-built) lists where the implementation departs from the proposal below.
+**Status:** done, merged as [PR #1352](https://github.com/krpc/krpc/pull/1352) for 0.8.0: all five phases, plus a sixth that requires a
+template in `CallWithArguments`. [As Built](#as-built) lists where the implementation departs from the proposal below.
 Issue: [call-with-arguments-template.md](../../issues/call-with-arguments-template.md). A follow-up
 to [server side functions](server-side-functions.md#calls).
 

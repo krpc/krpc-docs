@@ -1,9 +1,8 @@
 # HTTP gateway
 
-**Status:** in progress, for 0.8. Phases 1 to 3 and 3b built (2026-11-20), reviewed and complete,
-awaiting a final review before the PR. The docs were revised and the history arranged into
-reviewable commits on 2026-11-20. Benchmarked against TestServer and in game, see
-[Performance](#performance). Phases 1 to 3b are the 0.8 scope. Phases 4 and 5 are not scheduled. KSA gets the server once
+**Status:** done for 0.8.0. Phases 1 to 3b merged as [PR #1391](https://github.com/krpc/krpc/pull/1391), and the matching origin check
+for WebSockets as [PR #1392](https://github.com/krpc/krpc/pull/1392). Benchmarked against TestServer and in game, see
+[Performance](#performance). Phases 4 and 5 are not scheduled. KSA gets the server once
 it builds against the 0.8 core.
 
 Related: [grpc-support.md](grpc-support.md) and [grpc-in-process.md](grpc-in-process.md) (the

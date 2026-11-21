@@ -1,6 +1,6 @@
 # C# client: target .NET Standard 2.0
 
-**Status:** in review: PR [#1274](https://github.com/krpc/krpc/pull/1274), both phases. Issue [#1230](https://github.com/krpc/krpc/issues/1230).
+**Status:** done, both phases merged as [PR #1274](https://github.com/krpc/krpc/pull/1274) for 0.8.0. Issue [#1230](https://github.com/krpc/krpc/issues/1230).
 
 ## Problem
 
