@@ -17,13 +17,14 @@ The **Issue** column says what tracks the item:
 * —: no issue, the design doc in the last column tracks the work.
 
 The milestone goes on the PRs, and on a GitHub issue: 0.8 is `ksp-v0.8.0`, 1.0 is `ksp-v1.0.0`.
+Until the release trains split, client PRs take the KSP milestone too.
 Finished items are collapsed under **Done** in each section.
 
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; the `krpc-cnano` vcpkg port is in review |
-| ⬜ | [1.0](#10-remaining-protocol-improvements-server-side-function-follow-ups) | Remaining protocol improvements (#906), server side function follow-ups | 0 of 9 done; tick control has a 0.7 stopgap |
+| ⬜ | [1.0](#10-release-trains-clients-inheritance-and-synchronization) | Release trains, the Go and Rust clients, custom transports, C-nano on more microcontrollers, inheritance and synchronization, server side function follow-ups | 1 of 20 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
 
@@ -128,7 +129,7 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 | ✅ | MechJeb2 service, ported from Genhis' KRPC.MechJeb 0.7.1 to MechJeb 2.15; service id 14 by #1329. The follow-ups are not scheduled | [#288](https://github.com/krpc/krpc/issues/288), fixed by #1326 | [services/mechjeb.md](design/services/mechjeb.md) |
 | ✅ | Kerbal Engineer Redux service: impact, suicide burn, staged simulation in flight and the editor, burn times, rendezvous angles; service id 15 by #1329 | [#288](https://github.com/krpc/krpc/issues/288), fixed by #1327 | [services/kerbal-engineer-redux.md](design/services/kerbal-engineer-redux.md) |
 | ✅ | SCANsat service: coverage, readouts, anomalies, scanners, maps; service id 16 by #1329. Phase 2 is not scheduled | [mod-integrations-index.md](issues/mod-integrations-index.md), done by PR #1328 | [services/scansat.md](design/services/scansat.md) |
-| ✅ | Raster Prop Monitor service: persistent variables, variable reads, monitor pages, buttons, text and images, script-drawn displays, camera views | [#424](https://github.com/krpc/krpc/issues/424), fixed by #1335; [#375](https://github.com/krpc/krpc/issues/375), **close** | [services/raster-prop-monitor.md](design/services/raster-prop-monitor.md) |
+| ✅ | Raster Prop Monitor service: persistent variables, variable reads, monitor pages, buttons, text and images, script-drawn displays, camera views | [#424](https://github.com/krpc/krpc/issues/424), fixed by #1335; [#375](https://github.com/krpc/krpc/issues/375) | [services/raster-prop-monitor.md](design/services/raster-prop-monitor.md) |
 | ✅ | Client name collisions: the clashing `ConfigNode` methods removed, a contract for client naming, and the scanner rule for member keys, compared case-insensitively | [#1237](https://github.com/krpc/krpc/issues/1237), **set milestone 0.8 and close**; done by #1261, #1273, #1338 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md), [protocol/client-naming.md](design/protocol/client-naming.md) |
 | ✅ | Python: build every service from the server's definitions, with generated declarations for type checking; removes `use_pregenerated_stubs` and replaces the Python part of #1195. Phases 1 to 2b, and three phase 3 follow-ups: typed function compiler, `definitions` and `declarations` conformance profiles, pyright on the generated modules. The other follow-ups are not scheduled | [python-declarations.md](issues/python-declarations.md), done by PRs #1298, #1302, #1303, #1304, #1305, #1306, #1307 | [python-declarations.md](design/python-declarations.md) |
 | ✅ | Server side functions: `Match` and `Switch` statements, before the JavaScript compiler's statements; then Python `match` | [switch-statements.md](issues/switch-statements.md), done by PRs #1334, #1337 | [server-side-functions/switch.md](design/server-side-functions/switch.md) |
@@ -268,7 +269,19 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 
 </details>
 
-## 1.0: remaining protocol improvements, server side function follow-ups
+## 1.0: release trains, clients, inheritance and synchronization
+
+Separate release trains for the games, the clients and the tools. The Go and Rust clients, custom
+transports in every client, and C-nano on more microcontrollers. The rest of meta-issue #906, and
+the server side function follow-ups.
+
+### Release trains
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | Release trains: one for each game mod, one per client and one for the tools, each with its own versions, tags, changelogs and docs site | — | [releases.md](design/releases.md) |
+
+### Inheritance and synchronization
 
 The rest of meta-issue #906 ([protocol/improvements.md](design/protocol/improvements.md)), built on
 the 0.8 single connection and covered by the conformance suite as it lands. Each item is an
@@ -280,7 +293,24 @@ addition on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | Protocol improvements (meta issue) | [#906](https://github.com/krpc/krpc/issues/906) | [protocol/improvements.md](design/protocol/improvements.md) |
 | 🚧 | Non-blocking calls and batching, fire-and-forget, client to server streams | [#903](https://github.com/krpc/krpc/issues/903), **add milestone** | [synchronization/non-blocking-calls.md](design/synchronization/non-blocking-calls.md), [synchronization/fire-and-forget.md](design/synchronization/fire-and-forget.md), [synchronization/reverse-streams.md](design/synchronization/reverse-streams.md); `KRPC.RunFunction` (#1124) already runs a batch in one tick |
 | 🚧 | Tick control: which tick calls run in, where in it, and one call or batch per tick, replacing the tick hold stopgap | [#251](https://github.com/krpc/krpc/issues/251), **add milestone** | [synchronization/tick-control.md](design/synchronization/tick-control.md), design open, including where in a tick calls run; [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap |
-| 🚧 | Inheritance for remote objects; additive, flattened copies kept, UI and Drawing first, then robotics and #900 modules. Phases 1 and 2 built on branch `inheritance`, in-game tests not yet run, not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
+| 🚧 | Inheritance for remote objects; additive, flattened copies kept, UI and Drawing first, then robotics and #900 modules. Phases 1 and 2 built, in-game tests not yet run, not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
+
+### Clients
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
+| ⬜ | Rust client; kladd, the author of the third-party `krpc-client` crate, is looking into it | — | — |
+| ⬜ | Custom transports in every client, as C-nano has: the program supplies the functions that send and receive | [client-custom-transports.md](issues/client-custom-transports.md) | — |
+
+### C-nano on microcontrollers
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | CI: compile the Arduino library with arduino-cli for each board, as the library failed to compile from 0.5.4 to 0.7.0 unnoticed (phase 2) | [cnano-arduino-ci.md](issues/cnano-arduino-ci.md) | [cnano-arduino.md](design/cnano-arduino.md) |
+| ⬜ | More Arduino boards: the unchecked official boards, then the ESP32, RP2040, Teensy and STM32 cores | [cnano-arduino-boards.md](issues/cnano-arduino-boards.md) | [cnano-arduino.md](design/cnano-arduino.md) |
+| ⬜ | An ESP-IDF component with UART and TCP/IP transports, published to the ESP Component Registry | [cnano-esp-idf.md](issues/cnano-esp-idf.md) | — |
+| ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
 
 ### Merged
 
@@ -324,13 +354,11 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Custom transports in every client, as C-nano has | [client-custom-transports.md](issues/client-custom-transports.md) | — |
 | ⬜ | Python: asyncio conveniences over `submit`, after the single connection | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
 | ⬜ | Lua: documentation for the dynamically built services | [#1182](https://github.com/krpc/krpc/issues/1182) | — |
 | ⬜ | Lua: pre-generated type hints, LuaCATS annotations first, as the Python declarations | [lua-type-hints.md](issues/lua-type-hints.md) | [python-declarations.md](design/python-declarations.md) |
 | ⬜ | MicroPython client, for boards such as the Raspberry Pi Pico; first check that generated stubs fit | [micropython-client.md](issues/micropython-client.md) | — |
 | ⬜ | JavaScript client after 0.8: browser test runs, pages served by the mod with an origin check, TLS (`wss://`), Node.js transports after checking the local socket on Windows | — | [javascript-client.md](design/javascript-client.md) |
-| 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
 | ⬜ | Python declarations follow-ups: escape a class named `<Service>Client`, `krpc-clientgen python --bundle`, a connect per game before the KSA client types | [python-declarations.md](issues/python-declarations.md) | [python-declarations.md](design/python-declarations.md) |
 
 #### Services and mod integrations
@@ -418,7 +446,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | ⬜ | In-game tests: fewer scene loads per test class, as most classes reload the save and then launch, about 10 s each | [ingame-test-scene-loads.md](issues/ingame-test-scene-loads.md) | — |
 | ⬜ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md) | — |
 | ⬜ | CI: install each client's release package and make one call, as only C++ and C-nano are installed today | [client-package-smoke-tests.md](issues/client-package-smoke-tests.md) | — |
-| ⬜ | CI: compile the Arduino library with arduino-cli for each board, as the library failed to compile from 0.5.4 to 0.7.0 unnoticed (phase 2) | [cnano-arduino-ci.md](issues/cnano-arduino-ci.md) | [cnano-arduino.md](design/cnano-arduino.md) |
 | ⬜ | Flaky tests: SCANsat `test_state_out_of_range`, the FAR wrench reference frames test and C++ conformance `test_wait_on_condition_object` each failed once and passed on rerun | [flaky-tests.md](issues/flaky-tests.md) | — |
 | ⬜ | Formatters for the C#, Java and Arduino doc examples, at the 76 columns of a rendered code block | [doc-example-formatters.md](issues/doc-example-formatters.md) | — |
 | ⬜ | Run the `extending/` client examples in game, with the example service as a test add-on (phase 7) | — | [build-tools/doc-examples-in-game.md](design/build-tools/doc-examples-in-game.md) |
