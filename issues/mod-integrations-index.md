@@ -29,6 +29,7 @@ The [mod integration framework](mod-integration-framework.md) (#1340, #1341, #13
 | Infernal Robotics | - | [infernal-robotics-input-linking](infernal-robotics-input-linking.md) | Input linking and sun tracking. |
 | Principia | not on CKAN | #767 | Phase 1 shipped as a docs page. Phases 2 and 3 wait on upstream. |
 | [Kerbalism](https://github.com/Kerbalism/Kerbalism) | 684k | - | A service for radiation, crew health and background resource state, through its `API` class. Also a compatibility fix, below. |
+| Astrogator | - | - | Transfer windows to other bodies from the current orbit, their burns, and creating a transfer's maneuver node. Its model is internal, so the binding reads private members. |
 
 ## Real Scale and Realism Overhaul
 
@@ -72,4 +73,4 @@ Costs: each of the Kopernicus, RSS and RO mod sets restarts the game, and a run 
 2. Review IndividualRCS, PR #1245, as the code exists already. Later.
 3. The Kerbalism experiment compatibility fix. Later.
 
-After 0.8: RP-1, the Kerbalism service, Contract Configurator and SCANsat phase 2.
+After 0.8: RP-1, the Kerbalism service, Contract Configurator and SCANsat phase 2. Astrogator is not scheduled.
