@@ -82,7 +82,7 @@ message StreamCredit {
 | --- | --- | --- |
 | 1 | Layer 1 in the serial connection, with core tests for coalescing, endings and the bounded buffer | none |
 | 2 | `StreamCredit` in the server and the protocol docs, and a conformance requirement under the `serialio` profile | additive message |
-| 3 | A C-nano stream API sized for a microcontroller: decode updates in the read loop, grant credit, no thread. Replaces the protocol error on an update | none |
+| 3 | A C-nano stream API sized for a microcontroller: decode updates in the read loop, grant credit, no thread. Replaces the protocol error on an update. Tracked for every transport by [cnano-streams-and-events.md](../../issues/cnano-streams-and-events.md), TCP/IP first | none |
 | 4 | Docs: the serial IO protocol page, the C-nano guide and the client design pages | none |
 
 ## Open questions

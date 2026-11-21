@@ -24,7 +24,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; the `krpc-cnano` vcpkg port is in review |
-| ⬜ | [1.0](#10-release-trains-clients-inheritance-and-synchronization) | Release trains, the Go and Rust clients, custom transports, C-nano on more microcontrollers, inheritance and synchronization, server side function follow-ups | 1 of 20 done; tick control has a 0.7 stopgap |
+| ⬜ | [1.0](#10-release-trains-clients-inheritance-and-synchronization) | Release trains, the Go and Rust clients, custom transports, C-nano on more microcontrollers, inheritance and synchronization, server side function follow-ups | 1 of 23 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
 
@@ -302,6 +302,7 @@ addition on protocol version 2, so 0.8 clients keep working: see
 | 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
 | ⬜ | Rust client; kladd, the author of the third-party `krpc-client` crate, is looking into it | — | — |
 | ⬜ | Custom transports in every client, as C-nano has: the program supplies the functions that send and receive | [client-custom-transports.md](issues/client-custom-transports.md) | — |
+| ⬜ | Python: asyncio conveniences over `submit`, which comes with #903 | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
 
 ### C-nano on microcontrollers
 
@@ -311,6 +312,8 @@ addition on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | More Arduino boards: the unchecked official boards, then the ESP32, RP2040, Teensy and STM32 cores | [cnano-arduino-boards.md](issues/cnano-arduino-boards.md) | [cnano-arduino.md](design/cnano-arduino.md) |
 | ⬜ | An ESP-IDF component with UART and TCP/IP transports, published to the ESP Component Registry | [cnano-esp-idf.md](issues/cnano-esp-idf.md) | — |
 | ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
+| ⬜ | C-nano: streams and events on every transport, polled from the program's loop with no thread; TCP/IP first, serial IO once #1204 is in | [cnano-streams-and-events.md](issues/cnano-streams-and-events.md) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
+| ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit (phases 1 and 2; the C-nano client API is the row above) | [#1204](https://github.com/krpc/krpc/issues/1204), **add milestone** | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
 
 ### Merged
 
@@ -346,7 +349,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
-| ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 | ⬜ | Call cancellation and deadlines, after request ids | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 
@@ -354,7 +356,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Python: asyncio conveniences over `submit`, after the single connection | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
 | ⬜ | Lua: documentation for the dynamically built services | [#1182](https://github.com/krpc/krpc/issues/1182) | — |
 | ⬜ | Lua: pre-generated type hints, LuaCATS annotations first, as the Python declarations | [lua-type-hints.md](issues/lua-type-hints.md) | [python-declarations.md](design/python-declarations.md) |
 | ⬜ | MicroPython client, for boards such as the Raspberry Pi Pico; first check that generated stubs fit | [micropython-client.md](issues/micropython-client.md) | — |
