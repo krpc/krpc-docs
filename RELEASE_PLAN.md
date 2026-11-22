@@ -24,7 +24,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; the `krpc-cnano` vcpkg port is in review |
-| ⬜ | [1.0](#10-release-trains-clients-inheritance-and-synchronization) | Release trains, the Go and Rust clients, custom transports, C-nano on more microcontrollers, inheritance and synchronization, server side function follow-ups | 1 of 23 done; tick control has a 0.7 stopgap |
+| ⬜ | [1.0](#10-release-trains-clients-inheritance-and-synchronization) | Release trains, the Go and Rust clients, custom transports, C-nano on more microcontrollers, inheritance and synchronization, server side function follow-ups | 1 of 24 done; tick control has a 0.7 stopgap |
 
 ## 0.7: server-side functions, streams and events, service improvements
 
@@ -314,6 +314,12 @@ addition on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
 | ⬜ | C-nano: streams and events on every transport, polled from the program's loop with no thread; TCP/IP first, serial IO once #1204 is in | [cnano-streams-and-events.md](issues/cnano-streams-and-events.md) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
 | ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit (phases 1 and 2; the C-nano client API is the row above) | [#1204](https://github.com/krpc/krpc/issues/1204), **add milestone** | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
+
+### Server
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | Transports outside `core` on public API: registered protocols, procedure kinds, error categories, a shared call stream for one-shot transports; the KSA gRPC server drops `(Protocol)100` and its friend assembly | — | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 
 ### Merged
 
