@@ -43,9 +43,13 @@ One train per game mod, one per client, and one for the tools:
 * **A new client starts at its own version**, e.g. a Go client at `go-v0.1.0`.
 * **`krpctools` is one package.** The `TestServer` is already bundled in it, and `krpctest` moves
   into it. `clientgen` serves every client, so the tools cannot belong to one client's train.
-* **`core` is not a train, and has no version.** Each mod builds in `core` as it stands on `main`
+* **`core` is not a train, but has a version.** Each mod builds in `core` as it stands on `main`
   when that mod is released. `krpctools` ships `core` for third-party servers in the same way, as
-  it stands at the tools release.
+  it stands at the tools release. `core_version` in `config.bzl` is the assembly version of
+  `KRPC.Core.dll`, so the DLL shows which `core` it is. A release preparation that finds changes
+  to `core/src` since the last bump asks for a major, minor or patch bump, judged against the API
+  the server and service assemblies compile against. It has no tags or changelog of its own, and
+  started at 1.0.0 (PR #1408).
 * **A `core` change reaches a game in that game's next release.** It gets a KSP patch release only
   when KSP users would notice it.
 * **A breaking protocol change bumps every client's major version and both games**, since every
