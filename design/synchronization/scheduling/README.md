@@ -37,8 +37,8 @@ The server runs four kinds of work for a client. Each runs at a **point** in the
 | Kind | Runs | Point |
 | --- | --- | --- |
 | Request | Once, FIFO per client | `BeforeInput`, or the point a `WaitForPhase` at the head of its batch names |
-| Stream, event, function stream | At each of its points, every tick, or every frame at `BeforeRender`. A stream sends its value when it changes | Its own, one or several, from `SetStreamPhase`. Default `BeforeInput` |
-| Reverse stream | After a push, latest push wins: once at the start of the next of its points, and again when a hold on the point ends | Its own, one or several, from `SetStreamPhase`. Default `BeforeInput` |
+| Stream, event, function stream | At each of its points, every tick, or every frame at a frame point. A stream sends its value when it changes | Its own, one or several, from its `StreamSettings`. Default `BeforeInput` |
+| Reverse stream | After a push, latest push wins: once at the start of the next of its points, and again when a hold on the point ends | Its own, one or several, from its `StreamSettings`. Default `BeforeInput` |
 | Hold | The game waits at one point for one client | The point `WaitForPhase` took it at |
 
 A **tick** is one game step: a KSP fixed update, or a KSA vehicle solver step. Each tick has a
@@ -53,27 +53,43 @@ while the game is paused.
 | `AfterInput` | `FlightInputHandler.OnRawAxisInput`: the pilot's input is read, and no vessel has taken its controls yet | The same hook, after `BeforeInput` |
 | `BeforePhysics` | A second kRPC addon at a positive order, after the game's scripts | The same hook, after `AfterInput`, before the solver step is queued |
 | `AfterPhysics` | Unity's `WaitForFixedUpdate`, after the physics step | The same hook, first: the last step's results are applied there |
-| `BeforeRender` | `Addon.Update`: once a frame, after the frame's ticks | The same hook, last. While paused, the after-frame hook |
+| `BeforeRender` | `LateUpdate` at a late order: after the camera moves, just before rendering | A prefix on `Program.OnPreRender`, which the drawing service already patches |
+| `AfterRender` | A coroutine yielding `WaitForEndOfFrame`: the frame is rendered, not yet shown | The `[StarMapAfterOnFrame]` hook, if it comes after rendering (to check) |
+| `Paused` | `Addon.Update` while paused, where the paused server runs today | The `Program.OnPreRender` prefix while paused, before `BeforeRender` |
 
 The tick points run once in every tick, in the order `BeforeInput`, `AfterInput`, `BeforePhysics`,
-`AfterPhysics`. `BeforeRender` runs once in every frame, paused or not, after the frame's ticks.
+`AfterPhysics`. The frame points, `BeforeRender` then `AfterRender`, run once in every frame, paused
+or not, after the frame's ticks. While paused, `Paused` runs once a frame before them. With `PauseServerWithGame` on, no point runs while paused.
 Each game maps each point to a place with the same meaning, so a program sees the same order in
 both. In KSA the one hook runs `AfterPhysics` of the last tick, then the first three points of the
 next. [tick-points.md](tick-points.md) has the detail.
 
 ### Order Within a Point
 
-1. Reverse streams of the point that received a push since their last run.
-2. Continuations parked for the point: yielded calls, and `WaitForPhase` returns.
-3. Requests. At `BeforeInput`, under the wait policy and the frame budget, as today. At any point,
-   the requests of a client holding it.
+1. **Inputs.** Reverse streams of the point that received a push since their last run.
+2. **Outputs.** Streams and events of the point, in the order each client added them, clients in
+   the order they connected. Their updates are sent before step 3 runs.
+3. **Actions.** Continuations parked for the point, yielded calls and `WaitForPhase` returns
+   included, then requests. At `BeforeInput`, under the wait policy and the frame budget, as today.
+   At any point, the requests of a client holding it.
 4. When a hold on the point ends, the reverse streams pushed since step 1, again.
 5. Auto-pilots whose `Phase` is the point compute their output.
-6. Streams of the point, in the order each client added them, clients in the order they connected.
 
-So a point reads its inputs, acts, then reports: streams show the point's writes, and a function
-stream controlling the vessel sees the targets calls set at the point. A program that wants the
-state before a point's calls streams at the point before it, such as `AfterPhysics`.
+So a stream reports the game's state at its point, before kRPC's calls there. Its update reaches
+the client before a `WaitForPhase` at that point returns, so a lockstep loop reads fresh streams.
+A fast client can react to the update while the point's calls still run, and the wait policy can
+wait for it, so a reactive loop completes within the point without a hold.
+
+The costs, each with a way round:
+
+| Cost | Way round |
+| --- | --- |
+| A stream does not show a call's write at the same point | A stream at a later point, or a read with a call |
+| A function stream runs before the point's calls, so targets set by calls reach it a tick late | Set its targets with a reverse stream, which runs first, or place it at a later point |
+| An event triggered by a call's effect fires at its next evaluation | An event at a later point |
+
+The wait policy measures a client's turnaround from the last response sent. It also counts a
+stream update sent at the point, so it expects the client's reply.
 
 **Why the order is fixed.** A program that needs an exact order of reads and writes writes it as a
 server side function: its body runs in the order written, and a function stream runs it at chosen
@@ -89,27 +105,30 @@ Proposed, for review, unless marked settled. Ids are for reference while iterati
 
 | Id | Decision | Why |
 | --- | --- | --- |
-| D1 | Settled 2026-11-23. Five points: `BeforeInput`, `AfterInput`, `BeforePhysics` and `AfterPhysics` in each tick, and `BeforeRender` each frame (D17) | Each has a use and a cheap hook in KSP, and a place with the same meaning in KSA. Points are cheap to add, and adding them in 1.0 saves a later client release. A value can never be removed, so each needs a defined meaning in both games and a test |
-| D2 | Settled 2026-11-23. Each game maps each point to a place with the same meaning. KSA's one hook runs `AfterPhysics` of the last tick, then the next tick's first three points, then `BeforeRender` | Programs keep one order across games. A rule of "straight after the point before" would run `AfterPhysics` in KSA before the physics it reports |
-| D3 | Settled 2026-11-23. A call means "run it now": with no context, at `BeforeInput`. Only a context changes where it runs. In a hold, the holder's calls run at the held point. A batch can name a point, which the client sends as a `WaitForPhase` at the head of the request. A batch that names none takes its context's point, as in a hold | No per-call phase parameter, which would be a hidden parameter on every call. The API has none so far, and stays clean. A held client's calls must not wait for the next `BeforeInput`, which would freeze the client. No request field, so no negotiation |
+| D1 | Settled 2026-11-23. Six points, and `Paused` (D23): `BeforeInput`, `AfterInput`, `BeforePhysics` and `AfterPhysics` in each tick, and `BeforeRender` and `AfterRender` each frame (D17) | Each has a use and a cheap hook in KSP, and a place with the same meaning in KSA. Points are cheap to add, and adding them in 1.0 saves a later client release. A value can never be removed, so each needs a defined meaning in both games and a test |
+| D2 | Settled 2026-11-23. Each game maps each point to a place with the same meaning. KSA's solver hook runs `AfterPhysics` of the last tick, then the next tick's first three points. Its frame points have hooks of their own | Programs keep one order across games. A rule of "straight after the point before" would run `AfterPhysics` in KSA before the physics it reports |
+| D3 | Settled 2026-11-23. A call means "run it now": with no context, at `BeforeInput`, or at `Paused` while the game is paused. Only a context changes where it runs. In a hold, the holder's calls run at the held point. A batch can name a point, which the client sends as a `WaitForPhase` at the head of the request. A batch that names none takes its context's point, as in a hold | No per-call phase parameter, which would be a hidden parameter on every call. The API has none so far, and stays clean. A held client's calls must not wait for the next `BeforeInput`, which would freeze the client. No request field, so no negotiation |
 | D4 | Settled 2026-11-23. One procedure, `WaitForPhase(phase, hold)`, for which tick and where in it | Covers the hold, consecutive ticks, #251's one batch per tick and moving within a tick |
 | D5 | Settled 2026-11-23. `HoldTick` and `NextTick` are removed in 1.0. `ReleaseTick` stays | `WaitForPhase` covers both. A loop still needs to end its hold. See D19 |
-| D6 | Settled 2026-11-23. A hold sends no stream snapshot. Streams keep the fixed order: they run at the end of the point, after the holder's calls, so inside a hold a stream holds the value from its last evaluation | A programmer reading the documented order expects that value. A lockstep loop that needs this tick's inputs reads them with one `RunFunction` call returning them all, one round trip per tick, as D21 has functions give any finer order |
+| D6 | Settled 2026-11-23, revised the same day. A hold needs no stream rule of its own. Streams run before the calls of their point (D22), so a `WaitForPhase` that takes a hold returns after the holder's streams at that point have been sent | A lockstep loop reads its inputs from streams, with no round trips |
 | D7 | Settled 2026-11-23. Streams and reverse streams take a point through `SetStreamPhase`. One id space | A function stream at `AfterInput` is a server side fly-by-wire loop. One procedure serves both kinds |
 | D8 | Settled 2026-11-23. Reverse stream pushes travel as a new `Message` case, outside the request queue | A push is not a request. It needs no id, no response and no FIFO slot |
 | D9 | Settled 2026-11-23. Tick numbers: `KRPC.CurrentTick`, the result of `WaitForPhase`, and `StreamUpdate.tick`. No `Response.tick` | A program can tell which tick a value is from, which #249 asked for. A call that needs its tick asks for it with `CurrentTick` in its batch. A response stamp would say when a request finished, and a yielding request spans ticks |
-| D10 | `ConnectionRequest` and `ConnectionResponse` gain `features` with reverse streams | The first feature that needs negotiation, as [protocol-version.md](../../protocol/protocol-version.md) planned |
+| D10 | Settled 2026-11-23. No handshake features list in 1.0 | Every 1.0 addition is gated by a procedure the client calls first. A client pushes only to an id a reverse stream procedure returned, and on an older server that procedure is not found. New stream update fields read as 0, defined as unknown. The list lands with the first change no procedure can gate, as [protocol-version.md](../../protocol/protocol-version.md) planned |
 | D11 | Settled 2026-11-23. The auto-pilot computes at a point the program sets, `AutoPilot.Phase`, after the calls there. `UpdateMode`, its enum and `AutoPilot.Update` are removed | The auto-pilot is placed as any other work is. A target written at a point is flown in that tick when the auto-pilot runs there. A program reads the auto-pilot's output for a tick at any later point, which `BeforeCalls` gave. A target written in a hold is flown as the hold ends, which `Manual` gave |
 | D12 | Settled 2026-11-23. Names: the enum `TickPhase`, the procedure `WaitForPhase`, the points `BeforeInput` and `AfterInput` | "Stage" is vessel staging in kRPC, and "step" reads as the physics step. `WaitForPhase` reads as a verb, as `AutoPilot.Wait` does. The point names state the one thing that differs between them, and leave room for later points such as `AfterPhysics`. `Control` would collide with the `Control` class |
 | D13 | Settled 2026-11-23. Only game ticks count. A server update while the game is paused is not a tick: `WaitForPhase` waits for the game to unpause, and the tick number does not change | A tick number then means the game state advanced. A lockstep loop stops with the game, and a hold at a tick point can no longer block the pause menu. A client waiting in `WaitForPhase` cannot unpause the game from the same connection, which the docs state |
 | D14 | Settled 2026-11-23. Each point of a tick is held at most once, each hold with its own `TickHoldTimeout` | A program can hold `BeforeInput` and then `AfterInput` in one tick, and two clients can hold different points of one tick. A tick freezes for at most two timeouts. Holding a point once per tick keeps the reason for today's rule: no client defers a point by releasing and holding again |
 | D15 | Settled 2026-11-23. A reverse stream pushed during a hold on its point applies again when the hold ends, after the holder's calls and before the point's streams | A lockstep loop that writes through reverse streams lands its writes in the tick, as setter calls do. A reverse stream applies at most twice in a tick, so latest wins still bounds its cost |
 | D16 | Settled 2026-11-23, revised the same day. A reverse stream of a server side function has a procedure of its own, `AddReverseFunctionStream`, in 1.0 | A client loop pushes its inputs as fast as it runs, and the server runs the function once per tick with the latest ones: the main control loop case of reverse streams. A call to `RunFunction` through `AddReverseStream` would resend the function in every push, and is not the documented form |
-| D17 | Settled 2026-11-23 that 1.0 has a frame point, and that it can be held. Proposed: it is `BeforeRender`, once a frame after the frame's ticks, run while paused. `WaitForPhase (BeforeRender, _)` returns every frame, with the tick number unchanged while paused. A hold there follows the tick point rules: once a frame, its own `TickHoldTimeout` | #251 asks for drawing once a frame, and a reverse stream at `BeforeRender` gives it. Frames run while paused, so a drawing, camera or UI program keeps working. A hold lets a program read, compute and update the UI within one frame, so no frame shows a partial update. While paused it is the only point a program can hold, and it blocks the pause menu for the hold's length, which the docs state |
+| D17 | Settled 2026-11-23, revised the same day. Two frame points, `BeforeRender` and `AfterRender`, once a frame after the frame's ticks, run while paused, holdable. `BeforeRender` runs in late `LateUpdate`, after the camera moves. `AfterRender` runs at the end of the frame, after rendering. `WaitForPhase` at a frame point returns every frame, with the tick number unchanged while paused. A hold follows the tick point rules: once a frame, its own `TickHoldTimeout` | #251 asks for drawing once a frame. Before rendering and after the camera moves, drawing and UI use the frame's final positions, and the camera can be read or set. After rendering, a program can capture the frame or time it. A point before the game's `Update` scripts has no use the others lack. Frames run while paused, so drawing, camera and UI programs keep working. A hold lets a program update the UI within one frame |
 | D18 | Settled 2026-11-23. Reverse streams and fire-and-forget both stay, as designed | A reverse stream is a stream: the client throws data at the server, and the server acts on the latest, once per tick, with errors reported. A client loop runs faster than the game with no synchronization calls. Fire-and-forget is the plain write, and a client wanting once per tick coalesces itself and paces with `WaitForPhase` |
 | D19 | Settled 2026-11-23. 1.0 may break 0.8 programs at the service level. The tick hold and the auto-pilot's `UpdateMode` are removed, with no deprecation | 1.0 is a clean release. The wire changes stay additive on protocol version 2 |
 | D20 | Settled 2026-11-23. `TickPhase` is a flags enumeration, and a stream can run at several points. `StreamUpdate.phase` names the point of each update. `KRPC.CurrentPhase` gives the point a call or function runs at. `WaitForPhase` and `AutoPilot.Phase` take exactly one point | A value before and after a physics step, an event checked at several points, and one function acting at several points, branching on `CurrentPhase`. `GameScene` and `MapFilterType` are flags already, and server side functions combine and compare flags. One stream per point would need a stream each, and a function could not keep state across its runs |
-| D21 | Settled 2026-11-23. A fixed order within a point: reverse streams, continuations and calls, the auto-pilot, then streams in the order added. Server side functions give any finer order. No per-point schedule API | See [Why the order is fixed](#order-within-a-point). A schedule API would be additive later, if a program needs one |
+| D21 | Settled 2026-11-23. A fixed order within a point, as in [Order Within a Point](#order-within-a-point). Server side functions give any finer order. No per-point schedule API | See [Why the order is fixed](#order-within-a-point). A schedule API would be additive later, if a program needs one |
+| D22 | Settled 2026-11-23. Within a point: reverse streams, then streams and events, then continuations and calls, then the auto-pilot. Streams run before calls, where today they run after | Reading data is the main use of a stream, and a stream at a point then reports the game's state there. A lockstep loop gets fresh streams, and a fast client can react within the point. The costs have ways round, listed under [Order Within a Point](#order-within-a-point). 1.0 may break 0.8 (D19) |
+| D23 | Settled 2026-11-23. A seventh point, `Paused`: once a frame while the game is paused, before the frame points, when the server runs while paused. A call with no context runs there while paused. With `PauseServerWithGame` on, no point runs while paused | Calls keep working in a paused game, so a program can unpause it, plan or read. `CurrentPhase` says honestly where such a call ran. A stream can run only while the game runs, only while paused, or both. `WaitForPhase (Paused)` waits for a pause, as a tick point waits for the game to run |
+| D24 | Settled 2026-11-23. A stream starts with its settings: every add procedure takes an optional `StreamSettings` (points, rate). A client that takes the stream as one value, a lambda or a call, takes the settings as a second parameter. A client that takes a function and its arguments takes them in an options object | A stream never sends a value from the wrong point first. A default keeps 0.8 clients working. Settings beside a function's arguments could collide with the procedure's own parameters, which the options object avoids. `SetStreamPhase` and `SetStreamRate` change a running stream |
 
 ## Open Questions
 
@@ -123,14 +142,13 @@ removed procedure gets "procedure not found" (D19).
 
 | Addition | Kind | Negotiated | 0.8 client |
 | --- | --- | --- | --- |
-| `features` on the handshake | Fields | Absent is none | Unaffected |
 | `TickPhase`, `WaitForPhase`, `CurrentTick`, `CurrentPhase`, `SetStreamPhase` | `KRPC` procedures | No, `GetServices` lists them | Unaffected |
 | `HoldTick`, `NextTick` removed | `KRPC` procedures | No | A program that uses them gets "procedure not found" |
 | `AutoPilot.UpdateMode`, `AutoPilotUpdateMode`, `AutoPilot.Update` removed | SpaceCenter members | No | A program that uses them gets "procedure not found" |
 | `StreamUpdate.tick`, `StreamUpdate.phase` | Fields | No, a client ignores them | Unaffected |
-| `AddReverseStream`, `AddReverseFunctionStream` | `KRPC` procedures | `reverse_streams` | Unaffected, never calls them |
-| `Message.reverse_stream_update` | Client to server message | `reverse_streams` | Unaffected, never sends it |
-| `Request.no_response`, after the split | Field | `no_response` | Unaffected, never sets it |
+| `AddReverseStream`, `AddReverseFunctionStream` | `KRPC` procedures | No, `GetServices` lists them | Unaffected, never calls them |
+| `Message.reverse_stream_update` | Client to server message | No, sent only to an id a reverse stream procedure returned | Unaffected, never sends it |
+| `Request.no_response`, after the split | Field | Decided with fire-and-forget | Unaffected, never sets it |
 
 No item needs protocol version 3.
 
@@ -139,9 +157,9 @@ No item needs protocol version 3.
 | Step | Release | Work |
 | --- | --- | --- |
 | 1 | 1.0 | Tick numbers: the counter, `CurrentTick`, `StreamUpdate.tick` |
-| 2 | 1.0 | Points: the KSP hooks for `AfterInput`, `BeforePhysics`, `AfterPhysics` and `BeforeRender`, the KSA mapping, the scheduler run per point, `SetStreamPhase`, `AutoPilot.Phase` in place of `UpdateMode` |
+| 2 | 1.0 | Points: the KSP hooks for `AfterInput`, `BeforePhysics`, `AfterPhysics`, `BeforeRender` and `AfterRender`, the KSA mapping, the scheduler run per point, `SetStreamPhase`, `AutoPilot.Phase` in place of `UpdateMode` |
 | 3 | 1.0 | `WaitForPhase` and holds at a point. `HoldTick` and `NextTick` removed, their docs and tests moved to `WaitForPhase` |
-| 4 | 1.0 | Reverse streams on the server: the handshake features, the message, `AddReverseStream`, `AddReverseFunctionStream` |
+| 4 | 1.0 | Reverse streams on the server: the message, `AddReverseStream`, `AddReverseFunctionStream` |
 | 5 | Each train | Client wrappers: reverse streams, a tick loop helper, stream points |
 | 6 | After the split | `submit` and batches, a batch at a point, fire-and-forget, asyncio |
 

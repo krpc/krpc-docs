@@ -31,9 +31,11 @@ set, the game then stays at that point until the client's next `WaitForPhase` or
   as FIFO order already requires.
 * **Called while holding, it moves the hold.** The current hold ends, and the hold at the next
   point is taken by the same yield. `WaitForPhase (BeforeInput, true)` in a loop is today's `NextTick`.
-* **`BeforeRender` is the frame point.** It comes once a frame, after the frame's ticks, and also
-  while paused, when the tick number it returns stays the same. It is held as a tick point is, at
-  most once a frame. While paused it is the one point that can be held.
+* **`BeforeRender` and `AfterRender` are the frame points.** Each comes once a frame, after the
+  frame's ticks, and also while paused, when the tick number it returns stays the same. Each is held
+  as a tick point is, at most once a frame.
+* **`Paused` comes once a frame while the game is paused**, before the frame points. Calls with no
+  context run there. With `PauseServerWithGame` on, no point comes while paused.
 * **Each point of a tick is held at most once.** A tick can therefore be held twice, once at each
   point, each hold with its own `TickHoldTimeout`. A hold taken at a point that has already been
   held and released in this tick waits for the next tick, as `HoldTick` does today.
@@ -48,21 +50,19 @@ set, the game then stays at that point until the client's next `WaitForPhase` or
 ### A Lockstep Loop
 
 ```python
-def read_inputs():
-    return (flight.pitch, flight.heading)
-
+pitch = conn.add_stream(getattr, flight, "pitch")
+pitch.phase = TickPhase.after_input
 try:
     while True:
         conn.krpc.wait_for_phase(TickPhase.after_input, hold=True)
-        pitch, heading = conn.run(read_inputs)   # one call, run on the server
-        vessel.control.pitch = control_law(pitch, heading)
+        vessel.control.pitch = control_law(pitch())
 finally:
     conn.krpc.release_tick()
 ```
 
-Each iteration takes the next tick, at `AfterInput`, and reads every input in one call. A stream
-read inside the hold holds the value from its last evaluation, as streams run after the calls of
-their point (D6). Clients can wrap the loop, as in `for tick in conn.ticks(...)`.
+Each iteration takes the next tick, at `AfterInput`. Streams run before the calls of their point
+(D22), so the stream holds that tick's value when `wait_for_phase` returns. Clients can wrap the
+loop, as in `for tick in conn.ticks(...)`.
 
 ### One Batch per Tick
 
@@ -82,10 +82,10 @@ client can send the batch as a raw multi-call request.
 
 ## Streams in a Held Tick
 
-A hold changes no stream. Streams run at the end of their point, after the calls, the holder's
-included. Inside a hold a stream holds the value from its last evaluation, and the update after the
-hold shows the holder's writes. A loop that needs this tick's inputs reads them with calls, best as
-one server side function (D6 and D21 in the [scheduling index](README.md#decisions)).
+A hold needs no stream rule of its own. Streams run before the calls of their point, and their
+update is sent before a `WaitForPhase` there returns. Inside the hold a stream holds the value from
+the start of the point. The holder's writes show at the stream's next evaluation (D6 and D22 in
+the [scheduling index](README.md#decisions)).
 
 ## Tick Numbers
 

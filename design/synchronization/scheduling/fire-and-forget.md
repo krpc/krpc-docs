@@ -35,6 +35,11 @@ use if it was not granted. The rule is in
 [protocol-version.md](../../protocol/protocol-version.md) under "Additive changes". Old client + new
 server is trivially fine.
 
+**Open, 2026-11-23:** 1.0 adds no features list (D10 in the [scheduling index](README.md#decisions)).
+The alternative to a `no_response` feature is a tolerant client: it keeps the request's slot and
+discards a response if an older server sends one. That costs only the response bytes on an older
+server, and needs no handshake change.
+
 **Client APIs**: an option on a batch send (`batch.send(no_response=True)`,
 `b.Send(noResponse: true)`), which also covers the single-call case.
 

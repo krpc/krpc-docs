@@ -7,8 +7,8 @@ the tick and `RemoveStream`.
 
 Register a call once, then push latest-wins argument updates that the server applies **once per
 tick**, or twice when its point is held. Errors invalidate the reverse stream and arrive as a `StreamUpdate` using the
-#877 error convention. Use is gated on a feature granted in the handshake, as for
-[fire-and-forget](fire-and-forget.md). Schema additions are plain proto3 fields and messages
+#877 error convention. Use is gated by `AddReverseStream` itself: on an older server it is not
+found, so no push is sent (D10 in the [scheduling index](README.md#decisions)). Schema additions are plain proto3 fields and messages
 (Unity protobuf 3.10.1, protobuf-lua).
 
 ## Context
@@ -57,8 +57,9 @@ message ReverseStreamPush {
 
 A push is not a request. It has no request id and no response, and takes no place in the
 client's request queue. On `Request` it would share a message with calls and need
-`no_response`. A 0.8 server skips a `Message` case it does not know, so a push to it is lost
-without an error, and the feature has to be granted first.
+`no_response`. A 0.8 server skips a `Message` case it does not know, so a push to it would be lost
+without an error. A client pushes only to an id `AddReverseStream` returned, which a 0.8 server
+never does.
 
 **New KRPC-service RPCs** (`core/src/Service/KRPC/KRPC.cs`):
 
@@ -70,7 +71,8 @@ without an error, and the feature has to be granted first.
   avoided by construction).
 - No remove procedure of its own. `RemoveStream (id)` removes either kind, as the id space is
   shared, and is idempotent.
-- `SetStreamPhase (id, phases)` sets the [points](tick-points.md) it applies at, one or several,
+- Its [points](tick-points.md) come from the optional `StreamSettings` it is added with, and
+  `SetStreamPhase (id, phases)` changes them, one or several,
   as for a forward stream. A push applies at the next of them. Default `BeforeInput`.
 
 **Server registry + executor** (`core/src/Core.cs`):
@@ -122,7 +124,7 @@ wrapper semantics.
 
 `doc/src/communication-protocols/messages.rst`: `ReverseStreamUpdate` and the new RPCs,
 latest-wins and once-per-tick execution, the error and invalidation convention (cross-referencing
-the #877 section), and the handshake feature. Client docs: the reverse-stream API, added to the
+the #877 section). Client docs: the reverse-stream API, added to the
 "fast control loops" section.
 
 ## Tests

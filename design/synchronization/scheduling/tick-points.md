@@ -74,19 +74,33 @@ update ones. So the stages cannot place kRPC relative to `FlightInputHandler` or
 * **`AfterPhysics` differs from the next `BeforeInput`** when a frame ends between them. `Update`,
   `LateUpdate`, input sampling and rendering run there. Its tick number is the tick just simulated.
 
-### The Frame Point
+### The Frame Points
 
-`BeforeRender` runs once a frame, from `Addon.Update`, after the frame's fixed steps and before
-rendering. It answers #251's drawing once a frame.
+| Point | KSP hook | Use |
+| --- | --- | --- |
+| `BeforeRender` | A kRPC `LateUpdate` at a late order, after `FlightCamera.LateUpdate` | Drawing and UI from the frame's final positions, and the camera read or set after the game moves it. #251's drawing once a frame |
+| `AfterRender` | A coroutine yielding `WaitForEndOfFrame` | Capturing the rendered frame, such as a screenshot or a camera image, and timing the frame |
 
-* **It runs while paused.** `Addon.Update` already runs the server while paused with
-  `PauseServerWithGame` off. A frame with no fixed step still runs it.
-* **A hold** keeps the frame from rendering until it ends, so a program can make dependent UI
-  calls with no frame showing a partial update. It is taken once a frame, bounded by
-  `TickHoldTimeout`. While paused it blocks the pause menu for its length.
-* **Order in the frame.** At order -100 it comes before the game's `Update` scripts, so before
-  `ModuleRCS` latches its input and before the camera's `LateUpdate`. A write to an input that
-  `ModuleRCS` latches therefore fires in the next fixed step.
+* **They run while paused**, unless `PauseServerWithGame` is on. Unity runs `LateUpdate` and the
+  end of frame whether or not the game is paused. A frame with no fixed step still runs them.
+* **A hold** at `BeforeRender` keeps the frame from rendering until it ends, so a program can make
+  dependent UI calls with no frame showing a partial update. A hold at `AfterRender` delays the
+  frame being shown. Each is taken once a frame, bounded by `TickHoldTimeout`. While paused a hold
+  blocks the pause menu for its length.
+* **No point before the game's `Update` scripts.** Its only distinct effect is on input that
+  `ModuleRCS` latches in `Update`, which a write at `BeforeInput` reaches too.
+
+### The Paused Point
+
+`Paused` runs once a frame while the game is paused, from `Addon.Update`, where the server runs
+while paused today. It comes before the frame points. It runs only with `PauseServerWithGame` off,
+the default. With the setting on, no point runs while paused, as today.
+
+* **Calls with no context run there**, as no tick point comes while paused. A program can unpause
+  the game, plan a maneuver or read the state.
+* **Streams opt in.** A stream at `BeforeInput | Paused` updates whether or not the game runs, and
+  one at `Paused` only while it is paused.
+* **A hold** there blocks the pause menu for its length.
 
 ### Not proposed
 
@@ -105,10 +119,12 @@ order:
 
 1. `AfterPhysics` of the last tick, as the last step's results have just been applied.
 2. `BeforeInput`, `AfterInput` and `BeforePhysics` of the next tick, before its step is queued.
-3. `BeforeRender`.
 
-While paused no solver step runs, and `BeforeRender` runs from the `[StarMapAfterOnFrame]` hook the
-server already uses then.
+The frame points have hooks of their own. `BeforeRender` is a prefix on `Program.OnPreRender`,
+which the drawing service already patches. `AfterRender` is the `[StarMapAfterOnFrame]` hook the
+server uses while paused, if it comes after rendering. Both run while paused. `Paused` runs in
+the `Program.OnPreRender` prefix while paused, before `BeforeRender`, so a paused frame has the
+same order as in KSP.
 
 Where KSA reads the pilot's input relative to that hook is not yet known. If the game reads it
 after the hook, `AfterInput` needs a second hook to mean the same as in KSP.
@@ -118,5 +134,5 @@ after the hook, `AfterInput` needs a second hook to mean the same as in KSP.
 1. In game, stamp `Time.fixedTime` in `Addon.FixedUpdate`, `OnRawAxisInput`, the first
    `FeedInputFeed`, a part module, the `BeforePhysics` addon and the `WaitForFixedUpdate`
    coroutine, to confirm once per fixed step and the order above. Repeat on EVA and while paused.
-2. In KSA, find where the pilot's input is read in the frame, and where rendering falls relative
-   to the server's hooks.
+2. In KSA, find where the pilot's input is read in the frame, and whether `[StarMapAfterOnFrame]`
+   comes after rendering.
