@@ -70,8 +70,8 @@ without an error, and the feature has to be granted first.
   avoided by construction).
 - No remove procedure of its own. `RemoveStream (id)` removes either kind, as the id space is
   shared, and is idempotent.
-- `SetStreamPhase (id, phase)` sets the [point](tick-points.md) it applies at, as for a forward
-  stream. Default `BeforeInput`.
+- `SetStreamPhase (id, phases)` sets the [points](tick-points.md) it applies at, one or several,
+  as for a forward stream. A push applies at the next of them. Default `BeforeInput`.
 
 **Server registry + executor** (`core/src/Core.cs`):
 

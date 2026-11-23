@@ -94,7 +94,9 @@ with conn.batch() as batch:                       # sends on exit
   latency-sensitive batches.
 * **A batch at a point.** `conn.batch(phase=TickPhase.after_input)` puts a
   `KRPC.WaitForPhase (phase, false)` call at the head of the request, so the batch runs at the next
-  occurrence of that point. See [tick-control.md](tick-control.md#one-batch-per-tick).
+  occurrence of that point. See [tick-control.md](tick-control.md#one-batch-per-tick). A batch
+  that names no point runs where its context does: at the held point inside a hold, otherwise at
+  `BeforeInput` (D3 in the [scheduling index](README.md#decisions)).
 
 ## asyncio
 

@@ -13,7 +13,6 @@
 | One call or batch per tick? | No. #251 asks for it, so that each read of a loop comes from a new tick ([#249](https://github.com/krpc/krpc/issues/249#issuecomment-209547453)) |
 | Which tick is a value from? | Not reported |
 
-The stopgap also leaves streams a tick stale inside a hold, as streams update after the calls.
 
 ## `WaitForPhase`
 
@@ -24,6 +23,7 @@ ulong KRPC.WaitForPhase (TickPhase phase, bool hold)
 Waits for the next time the game reaches `phase`, and returns the number of that tick. With `hold`
 set, the game then stays at that point until the client's next `WaitForPhase` or `ReleaseTick`.
 
+* **One point.** `phase` names exactly one point, though `TickPhase` is a flags enumeration.
 * **Next means after the caller's place.** From `BeforeInput`, `WaitForPhase (AfterInput)` returns in the same
   tick, and `WaitForPhase (BeforeInput)` in the next one.
 * **It yields.** The request's continuation parks for the point, as a yielding call does today. The
@@ -48,17 +48,21 @@ set, the game then stays at that point until the client's next `WaitForPhase` or
 ### A Lockstep Loop
 
 ```python
-pitch = conn.add_stream(getattr, vessel.flight(), "pitch")
+def read_inputs():
+    return (flight.pitch, flight.heading)
+
 try:
     while True:
         conn.krpc.wait_for_phase(TickPhase.after_input, hold=True)
-        vessel.control.pitch = control_law(pitch())
+        pitch, heading = conn.run(read_inputs)   # one call, run on the server
+        vessel.control.pitch = control_law(pitch, heading)
 finally:
     conn.krpc.release_tick()
 ```
 
-Each iteration takes the next tick, at `AfterInput`. The stream already holds that tick's value when
-`wait_for_phase` returns. Clients can wrap the loop, as in `for tick in conn.ticks(...)`.
+Each iteration takes the next tick, at `AfterInput`, and reads every input in one call. A stream
+read inside the hold holds the value from its last evaluation, as streams run after the calls of
+their point (D6). Clients can wrap the loop, as in `for tick in conn.ticks(...)`.
 
 ### One Batch per Tick
 
@@ -78,11 +82,10 @@ client can send the batch as a raw multi-call request.
 
 ## Streams in a Held Tick
 
-A `WaitForPhase` that takes a hold sends the holder's streams of that point before its response. On
-return, every one of the holder's streams at that point holds the tick's value.
-
-The streams of the point still update at its end, after the calls. A value can therefore change
-twice in one tick, before and after the program's writes.
+A hold changes no stream. Streams run at the end of their point, after the calls, the holder's
+included. Inside a hold a stream holds the value from its last evaluation, and the update after the
+hold shows the holder's writes. A loop that needs this tick's inputs reads them with calls, best as
+one server side function (D6 and D21 in the [scheduling index](README.md#decisions)).
 
 ## Tick Numbers
 
@@ -96,7 +99,10 @@ twice in one tick, before and after the program's writes.
 * `StreamUpdate.tick` carries the tick the update's values are from. A client keeps it beside each
   stream's value.
 
-## Deprecations
+## Removals
+
+1.0 may break 0.8 programs at the service level (D19 in the [scheduling index](README.md#decisions)),
+so the stopgap goes with no deprecation:
 
 | Procedure | Replacement | Difference |
 | --- | --- | --- |
@@ -104,8 +110,7 @@ twice in one tick, before and after the program's writes.
 | `NextTick` | `WaitForPhase (BeforeInput, true)` | None |
 | `ReleaseTick` | Stays | Ends a hold from any point |
 
-Both stay served, as [protocol-compatibility.md](../../protocol-compatibility.md) requires. Their
-docs and examples move to `WaitForPhase`.
+Their docs, examples and tests move to `WaitForPhase`.
 
 ## Alternatives
 
@@ -124,7 +129,7 @@ In [the scheduling index](README.md#open-questions).
 ## Tests
 
 * **Core.** `core/test/TickHoldTest.cs` moves to `WaitForPhase`, with the scripted client. New: a hold
-  moved from `BeforeInput` to `AfterInput` in one tick, a batch headed by `WaitForPhase`, streams sent before
-  the response, tick numbers in order.
+  moved from `BeforeInput` to `AfterInput` in one tick, a batch headed by `WaitForPhase`, tick numbers
+  in order.
 * **In game.** `test_tick_hold.py` moves to `WaitForPhase`. New: a write at `AfterInput` acts in the tick
   it is made in, and a read at `AfterInput` sees the input of the same tick.

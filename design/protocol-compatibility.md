@@ -67,9 +67,10 @@ What an older server does with each request-level field it does not know:
 The protocol version does not cover services, which are not versioned. A 1.0 server can still break
 a 0.8 client by removing a procedure or changing what one means. Two items are at risk:
 
-* **Tick control.** It must be opted into, and must leave the default scheduling alone for a
-  client that does not ask. The proposal opts in per call, through `WaitPhase` and
-  `SetStreamPhase`. `HoldTick` and `NextTick` are deprecated in 1.0, not removed.
+* **Tick control.** It is opted into per call, through `WaitForPhase` and `SetStreamPhase`, and
+  leaves the default scheduling alone. Ruled 2026-11-23: 1.0 may break 0.8 programs at the service
+  level, so `HoldTick`, `NextTick` and the auto-pilot's `UpdateMode` are removed, with no
+  deprecation (D19 in [scheduling/](synchronization/scheduling/README.md#decisions)).
 * **Function release.** If a function stream or event owns its function and releases it on removal
   (its open question 1), a 0.8 client that removes a function stream and runs the same function
   again gets an invalid object. Removing a stream must leave its function alone. Phase 1 also

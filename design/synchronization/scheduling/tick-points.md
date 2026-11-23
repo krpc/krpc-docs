@@ -54,6 +54,8 @@ update ones. So the stages cannot place kRPC relative to `FlightInputHandler` or
 | --- | --- | --- | --- |
 | `BeforeInput` | `Addon.FixedUpdate`, order -100. Exists | In this tick | The pilot's input of the previous tick |
 | `AfterInput` | `OnRawAxisInput`. Without it, straight after `BeforeInput` | In this tick, with the pilot's input | The pilot's input of this tick, in `FlightInputHandler.state` |
+| `BeforePhysics` | A second kRPC addon, at a positive order | In this physics step, for state physics reads, such as forces. Overrides what part modules set this tick | Forces and thrust the part modules computed for this step |
+| `AfterPhysics` | A coroutine yielding `WaitForFixedUpdate` | In the next tick | The tick's result, before anything of the next frame |
 
 * **`OnRawAxisInput` is a stock callback**, raised once per fixed step, with no Harmony patch. It
   comes before the feed loop, so a call that adds or removes a vessel during a hold there changes
@@ -67,6 +69,10 @@ update ones. So the stages cannot place kRPC relative to `FlightInputHandler` or
 * **Part modules and `FlightInputHandler` share the default order.** Which of them takes
   `ctrlState` in the tick it is set is the game's property. A write at `AfterInput` lands with the
   pilot's input either way.
+* **`BeforePhysics` comes after the scripts at the default order.** A mod at a higher order, or in a
+  late `TimingManager` stage, can still run after it.
+* **`AfterPhysics` differs from the next `BeforeInput`** when a frame ends between them. `Update`,
+  `LateUpdate`, input sampling and rendering run there. Its tick number is the tick just simulated.
 
 ### The Frame Point
 
@@ -86,18 +92,23 @@ rendering. It answers #251's drawing once a frame.
 
 | Point | Why not |
 | --- | --- |
-| After the game's scripts, before physics | Reads see positions from before physics and forces from after the part modules. A second addon at a positive order would give it. Nothing asks for it |
-| After physics | Unity's `WaitForFixedUpdate`. A read there sees what the next `BeforeInput` sees. Only `Update` runs between them, at the end of a frame |
+| Before the pilot's input, apart from the start of the tick | `FlightInputHandler` and the part modules share the default order, so a hook just before it sits at an arbitrary place among the part modules. `BeforeInput` serves as both |
+| After each vessel's control state is assembled, after stock SAS and `OnFlyByWire` | Reads are well defined, but a write reaches only the part modules that have not run yet, which Unity does not fix |
 | A `TimingManager` stage | Places kRPC only among mods that use it |
 
 ## KSA
 
 The server runs from a prefix on `Universe.ExecuteNextVehicleSolvers`
 ([../../ksa/server.md](../../ksa/server.md)). Vehicle state is settled there, and writes feed the
-next solver step. There is one hook, so `AfterInput` runs straight after `BeforeInput` in it. KSA
-runs one solver step a frame, so `BeforeRender` runs straight after `AfterInput` too. While paused
-no solver step runs, and `BeforeRender` runs from the `[StarMapAfterOnFrame]` hook the server
-already uses then.
+next solver step. KSA runs one solver step a frame, so the one hook serves every point, in this
+order:
+
+1. `AfterPhysics` of the last tick, as the last step's results have just been applied.
+2. `BeforeInput`, `AfterInput` and `BeforePhysics` of the next tick, before its step is queued.
+3. `BeforeRender`.
+
+While paused no solver step runs, and `BeforeRender` runs from the `[StarMapAfterOnFrame]` hook the
+server already uses then.
 
 Where KSA reads the pilot's input relative to that hook is not yet known. If the game reads it
 after the hook, `AfterInput` needs a second hook to mean the same as in KSP.
@@ -105,7 +116,7 @@ after the hook, `AfterInput` needs a second hook to mean the same as in KSP.
 ## Next Steps
 
 1. In game, stamp `Time.fixedTime` in `Addon.FixedUpdate`, `OnRawAxisInput`, the first
-   `FeedInputFeed` and a part module, to confirm once per fixed step and the order above.
-   Repeat on EVA and while paused.
+   `FeedInputFeed`, a part module, the `BeforePhysics` addon and the `WaitForFixedUpdate`
+   coroutine, to confirm once per fixed step and the order above. Repeat on EVA and while paused.
 2. In KSA, find where the pilot's input is read in the frame, and where rendering falls relative
    to the server's hooks.
