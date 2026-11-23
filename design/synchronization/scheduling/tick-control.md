@@ -37,6 +37,8 @@ set, the game then stays at that point until the client's next `WaitForPhase` or
 * **Each point of a tick is held at most once.** A tick can therefore be held twice, once at each
   point, each hold with its own `TickHoldTimeout`. A hold taken at a point that has already been
   held and released in this tick waits for the next tick, as `HoldTick` does today.
+* **A point another client holds is not refused.** The call waits for the next occurrence nobody
+  holds, where `HoldTick` throws. A program that needs every tick checks the tick numbers.
 * **Every other rule of the tick hold carries over:** one holder at a time, the end of the hold on
   a call that needs another tick, the end on disconnect, and no hold from a stream or an event.
 * **A yield that returns a value** is new to the core. `NextTick` is void because
@@ -84,8 +86,9 @@ twice in one tick, before and after the program's writes.
 
 ## Tick Numbers
 
-* **The server counts ticks:** each KSP fixed step, each KSA solver step. The count starts at 0 when
-  the game starts, and never goes back.
+* **The server counts ticks:** each KSP fixed step, each KSA solver step, from the start of the
+  game, while the server is stopped too. The first tick is 1, and 0 means no tick is known. The
+  number never goes back.
 * **A paused game runs no ticks.** The server updates a paused game with `PauseServerWithGame`
   off, and those updates keep the tick number. `WaitForPhase` waits for the game to unpause, so a
   client waiting in it cannot unpause the game from the same connection.

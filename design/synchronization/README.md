@@ -53,8 +53,7 @@ hold, no tick number on anything, no write without a round trip, and no client b
 
 ## B. Mechanisms for Programs
 
-What a program gets, by mechanism. Python stands for every client. Each is built on the parts in
-C.
+What a program gets, by mechanism. Python stands for every client. Each is built on the API in C.
 
 | Mechanism | Sketch | Gives | Release |
 | --- | --- | --- | --- |
@@ -63,6 +62,7 @@ C.
 | asyncio | `await asyncio.wrap_future(conn.submit(...))` | `submit` in async code | After the split |
 | Fire-and-forget | `batch.send(no_response=True)` | Writes with no response bytes | After the split |
 | Reverse streams | `rs = conn.add_reverse_stream(control, "pitch"); rs.push(0.5)` | Writes with no round trip, once per tick, latest wins | 1.0 server, client wrappers per train |
+| Reverse streams of a function | `rs = conn.add_reverse_stream(steer); rs.push(target, gain)` | A server side function run once per tick with the latest pushed inputs, driving several writes | 1.0 server, client wrappers per train |
 | Lockstep loop | `conn.krpc.wait_for_phase(TickPhase.after_input, hold=True)` in a loop | Read, compute and write in one tick, every tick, the game waiting | 1.0 |
 | A batch at a point | `conn.batch(phase=TickPhase.after_input)` | One batch per tick, at a chosen point, the game not waiting. #251 | 1.0 procedure, client API after the split |
 | A stream at a point | `stream.phase = TickPhase.after_input` | A stream, event or reverse stream evaluated at a chosen point | 1.0 |
@@ -70,40 +70,302 @@ C.
 | Server side control loop | A function stream at `AfterInput` | Fly-by-wire on the server, every tick, the game not waiting | 1.0 |
 | Tick numbers | `conn.krpc.current_tick`, `stream.tick` | Which tick a value is from | 1.0 |
 
-## C. What 1.0 Fixes
+## C. Protocol and `KRPC` API
 
-The protocol and `KRPC` service parts behind B. Each is additive on protocol version 2. The 1.0
-work settles them, as the `KRPC` service is built into every client and cannot change per train.
-Detail and the open questions: [scheduling/README.md](scheduling/README.md).
+The protocol and `KRPC` service parts behind B. Each is additive on protocol version 2, so a 0.8
+client keeps working. 1.0 settles every item marked 1.0, as the `KRPC` service is built into every
+client and cannot change per train. Design detail is in [scheduling/](scheduling/README.md),
+[tick-points.md](scheduling/tick-points.md), [tick-control.md](scheduling/tick-control.md) and
+[reverse-streams.md](scheduling/reverse-streams.md).
 
-**Points in a tick** ([tick-points.md](scheduling/tick-points.md)):
+| Item | Kind | Release | Status |
+| --- | --- | --- | --- |
+| [`TickPhase`](#tickphase) | `KRPC` enum | 1.0 | New |
+| [`WaitForPhase`](#waitforphase) | `KRPC` procedure | 1.0 | New |
+| [`ReleaseTick`](#releasetick) | `KRPC` procedure | Existing | Kept, now ends a hold at any point |
+| [`HoldTick`, `NextTick`](#holdtick-and-nexttick) | `KRPC` procedures | Existing | Deprecated in 1.0 |
+| [`CurrentTick`](#currenttick) | `KRPC` property | 1.0 | New |
+| [`SetStreamPhase`](#setstreamphase) | `KRPC` procedure, internal | 1.0 | New |
+| [`AddReverseStream`](#addreversestream) | `KRPC` procedure, internal | 1.0 | New |
+| [`RemoveStream`](#removestream) | `KRPC` procedure, internal | Existing | Now also removes reverse streams |
+| [`ServerStatistics.ReverseStreams`](#serverstatisticsreversestreams) | `KRPC` structure field | 1.0 | New |
+| [`AddReverseFunctionStream`](#addreversefunctionstream) | `KRPC` procedure, internal | 1.0 | New |
+| [`features`](#handshake-features) | Handshake fields | 1.0 | New |
+| [`StreamUpdate.tick`](#streamupdatetick) | Message field | 1.0 | New |
+| [`Message.reverse_stream_update`](#messagereverse_stream_update) | Message case, client to server | 1.0 | New, feature `reverse_streams` |
+| [`Request.no_response`](#requestno_response) | Message field | After the split | Planned, feature `no_response` |
 
-* `KRPC.TickPhase`: `BeforeInput`, today's point, and `AfterInput`, after the game reads the pilot's input
-  and before any vessel takes it. In KSP that is the stock `FlightInputHandler.OnRawAxisInput`. A
-  game with no place for a point runs it straight after the point before it.
-* `BeforeRender`, the frame point: once a frame after the frame's ticks, paused or not. A hold
-  there lets a program update the UI within one frame.
+An internal procedure is one the client libraries call to build their own API, as for the stream
+procedures today. Programs use the library's wrapper.
 
-**Procedures** ([tick-control.md](scheduling/tick-control.md),
-[reverse-streams.md](scheduling/reverse-streams.md)):
+### `TickPhase`
 
-| Procedure | Does |
+A point in the game's tick or frame, at which the server runs work.
+
+| Value | Number | Runs | Can be held |
+| --- | --- | --- | --- |
+| `BeforeInput` | 0 | At the start of each tick, before the game reads the pilot's input. Today's only point, and the default for requests and streams | Yes |
+| `AfterInput` | 1 | In each tick, after the game reads the pilot's input and before any vessel takes it. A write there lands with the pilot's input | Yes |
+| `BeforeRender` | 2 | Once a frame, after the frame's ticks and before it renders. Also while the game is paused | Yes |
+
+* Within a tick, `BeforeInput` comes before `AfterInput`. `BeforeRender` comes after the last tick
+  of its frame.
+* A game with no separate place for a point runs it straight after the point before it. In KSA,
+  `AfterInput` and `BeforeRender` run in the same hook as `BeforeInput`.
+* New values are additive. Programs pass a value in, and no procedure returns one, so a new value
+  reaches no older client.
+
+### `WaitForPhase`
+
+```
+ulong KRPC.WaitForPhase (TickPhase phase, bool hold = false)
+```
+
+Waits until the game next reaches `phase`, and returns the number of the tick at that point.
+
+| Parameter | Meaning |
 | --- | --- |
-| `WaitForPhase (phase, hold) -> ulong` | Yields to the next occurrence of a point, optionally holding it, and returns the tick number. At the head of a batch it places the batch |
-| `ReleaseTick ()` | Kept. Ends a hold |
-| `HoldTick ()`, `NextTick ()` | Deprecated, replaced by `WaitForPhase` |
-| `CurrentTick -> ulong` | The tick number |
-| `SetStreamPhase (id, phase)` | The point a stream, event or reverse stream runs at |
-| `AddReverseStream (call) -> Stream` | Registers a reverse stream. `RemoveStream` removes it |
+| `phase` | The point to wait for |
+| `hold` | Whether the game then waits at that point for this client |
 
-**Wire** (`krpc.proto`):
+**Waiting.**
 
-| Change | Negotiated |
-| --- | --- |
-| `features` on `ConnectionRequest` and `ConnectionResponse` | Lands with the first feature |
-| `StreamUpdate.tick` | No, a client ignores it |
-| `Message.reverse_stream_update`, client to server | `reverse_streams` |
-| `Request.no_response`, after the split | `no_response` |
+* The next occurrence is the first one after the point the call runs at. From `BeforeInput`,
+  `AfterInput` is in the same tick, and `BeforeInput` in the next tick.
+* The call yields. The calls after it in the same request run at `phase`, so a request headed by
+  `WaitForPhase` runs at that point. The client's later requests wait behind it, in FIFO order.
+* While the game is paused, `BeforeInput` and `AfterInput` do not come, and the call waits for the
+  game to unpause. `BeforeRender` comes every frame, paused or not.
+
+**Holding**, with `hold` set:
+
+* The game waits at `phase` until the client calls `WaitForPhase` again or `ReleaseTick`. A
+  `WaitForPhase` during a hold ends it and waits for the next point, holding that one if asked.
+* Before the response, the server evaluates the client's streams of that point and sends them in a
+  `StreamUpdate`. On return they hold the values of that point.
+* While held, the client's requests run at the held point, with no time budget.
+* At most one client holds at a time. Each point of a tick, and `BeforeRender` in each frame, is
+  held at most once. A hold of a point already held, or held by another client, waits for the next
+  occurrence nobody holds. When several clients wait for one point, the first in round robin order
+  takes it.
+* A hold ends after `TickHoldTimeout`, on disconnect, and when the client calls a procedure that
+  takes more than one tick, such as staging. A hold that ends early is not reported.
+* A program that needs every tick checks that each returned tick number is one more than the last.
+  This catches a tick lost to another client's hold, and a hold lost to the timeout.
+* Reverse streams of the point that received a push during the hold apply when it ends.
+
+Throws an exception if called from a stream or an event.
+
+### `ReleaseTick`
+
+```
+void KRPC.ReleaseTick ()
+```
+
+Ends the caller's hold, at any point. Does nothing if the caller holds nothing, which is the case
+once a hold has timed out. Safe to call from a `finally`.
+
+### `HoldTick` and `NextTick`
+
+```
+void KRPC.HoldTick ()   // deprecated
+void KRPC.NextTick ()   // deprecated
+```
+
+Still served, with their current behavior at `BeforeInput`. `NextTick` is
+`WaitForPhase (BeforeInput, true)`. `HoldTick` holds the tick in progress if it can, which
+`WaitForPhase` never does, as it waits for the next occurrence.
+
+### `CurrentTick`
+
+```
+ulong KRPC.CurrentTick { get; }
+```
+
+The number of the tick in progress, or of the last tick when called at `BeforeRender` or while the
+game is paused. The server counts each KSP fixed step and each KSA solver step from the start of
+the game, while the server is stopped too. The first tick is 1, and the number never goes back,
+through server restarts, save loads and scene changes. 0 means no tick is known.
+
+### `SetStreamPhase`
+
+```
+void KRPC.SetStreamPhase (ulong id, TickPhase phase)   // internal
+```
+
+Sets the point a stream, event, function stream or reverse stream of the caller runs at. A stream
+is evaluated once at that point each tick, or each frame for `BeforeRender`, and sends its value
+when it changes. Takes effect from the stream's next evaluation, so values already sent came from
+the old point. The default is `BeforeInput`.
+
+Throws an exception if the caller has no stream with this id.
+
+### `AddReverseStream`
+
+```
+Stream KRPC.AddReverseStream (ProcedureCall call)   // internal
+```
+
+Registers a reverse stream of a procedure call, and returns it. The client then sets the call's
+arguments with pushes, in [`Message.reverse_stream_update`](#messagereverse_stream_update).
+
+* The id comes from the same counter as stream ids, so one id names one stream of either kind.
+  Each call registers a new reverse stream, with no sharing.
+* Registering runs nothing. The call may leave arguments out, as a setter registered with only its
+  instance does. The arguments it gives are checked. Each push gives the full argument list, which
+  is checked as a call's arguments are.
+* After a push, the call runs once at the start of its point in the next tick, with the latest
+  arguments. A push that arrives during a hold of its point also runs when the hold ends.
+* An exception from the call ends the reverse stream. The server sends the error once, in a
+  `StreamResult` of a `StreamUpdate`, as it does for a stream. A call that yields ends it the same
+  way.
+* It is removed by `RemoveStream`, and when the client disconnects.
+
+Throws an exception if the connection was not granted `reverse_streams`, if the procedure does not
+exist, or if a given argument does not decode.
+
+### `RemoveStream`
+
+```
+void KRPC.RemoveStream (ulong id)   // internal, existing
+```
+
+Unchanged, and now also removes a reverse stream. Does nothing for an id the caller does not have.
+
+### `ServerStatistics.ReverseStreams`
+
+```
+uint ServerStatistics.ReverseStreams { get; }
+```
+
+The number of reverse streams registered, beside `Streams`, in `KRPC.GetStatus`.
+
+### `AddReverseFunctionStream`
+
+```
+Stream KRPC.AddReverseFunctionStream (Expression function)   // internal
+```
+
+Registers a reverse stream of a server side function, and returns it. Each push gives the
+function's arguments, and the server runs the function once per tick with the latest ones. A
+client loop can push its inputs as fast as it runs, and one push drives every write the function
+makes, computed on the server in one tick.
+
+* Each push gives every argument, as `ReverseStreamPush.arguments`. An argument's `position` is
+  the index of the function's parameter, and its value is encoded as that parameter's type, as for
+  `RunFunction`.
+* Registering checks and compiles the function, and runs nothing. The function runs only after a
+  push.
+* It runs as a reverse stream of a call does: once at the start of its point, again when a hold on
+  the point ends, latest push wins, and its point set by `SetStreamPhase`.
+* The function's value is discarded.
+* An exception from the function, a function that yields, or a push that does not decode ends the
+  reverse stream, with the error sent once.
+* It is removed by `RemoveStream`, and when the client disconnects. Removing it leaves the function
+  itself alone, as removing a function stream does.
+
+Throws an exception if the connection was not granted `reverse_streams`, or if the function fails
+its check.
+
+### Handshake Features
+
+```proto
+message ConnectionRequest {
+  ...
+  repeated string features = 5;    // the features the client asks for
+}
+
+message ConnectionResponse {
+  ...
+  repeated string features = 5;    // the features the server granted
+}
+```
+
+The client lists the features it wants, and the server lists the ones it grants. Absent means none,
+so an older server grants nothing. A client uses a feature only once it is granted, and raises a
+clear error otherwise.
+
+| Feature | Release | Grants |
+| --- | --- | --- |
+| `reverse_streams` | 1.0 | `AddReverseStream`, `AddReverseFunctionStream`, and `Message.reverse_stream_update` from the client |
+| `no_response` | After the split | `Request.no_response` |
+
+### `StreamUpdate.tick`
+
+```proto
+message StreamUpdate {
+  repeated StreamResult results = 1;
+  uint64 tick = 2;    // the tick the results were evaluated in
+}
+```
+
+The number of the tick the update's values come from, as `CurrentTick` gives it. A client keeps it
+beside each stream's value. An older client ignores it, so it needs no feature. An older server
+sends none, which reads as 0, the number for no known tick.
+
+### `Message.reverse_stream_update`
+
+```proto
+message Message {
+  oneof content {
+    ...                                              // 1 to 6 as today
+    ReverseStreamUpdate reverse_stream_update = 7;   // client to server
+  }
+}
+
+message ReverseStreamUpdate {
+  repeated ReverseStreamPush pushes = 1;
+}
+
+message ReverseStreamPush {
+  uint64 id = 1;                     // the reverse stream
+  repeated Argument arguments = 2;   // replaces every argument of the call
+}
+```
+
+Pushes from the client to the server, sent only once `reverse_streams` is granted. A push is not a
+request: it has no request id, no response and no place in the request queue. A push applies
+whatever requests the client has in flight.
+
+* A later push to the same id replaces an earlier one before it runs. Only the latest runs.
+* A push to an unknown id is ignored, as it races with removal.
+* A push whose arguments do not decode ends the reverse stream with the error, as an exception does.
+* One message may carry pushes to several reverse streams.
+
+A 0.8 server skips a `Message` case it does not know, without an error. This is why the feature has
+to be granted first.
+
+### `Request.no_response`
+
+```proto
+message Request {
+  ...
+  bool no_response = 3;    // after the split
+}
+```
+
+Planned. The server runs the request and sends no `Response`. Errors are logged and dropped. See
+[fire-and-forget.md](scheduling/fire-and-forget.md).
+
+### Settled in This Reference
+
+Choices this reference made that the design docs had left open, all settled 2026-11-23:
+
+* `hold` defaults to `false`. Without a hold, a request headed by `WaitForPhase` still runs at the
+  point, and the game does not wait. Forgetting the argument never stalls the game.
+* `WaitForPhase` with `hold` set waits for the next occurrence nobody holds, in place of throwing
+  as `HoldTick` does. Throwing is a tick number check on top of waiting, and a program that needs
+  every tick makes that check anyway, for the timeout. Waiting on top of throwing is a retry loop
+  that races the other client.
+* The first tick is 1, so 0 means no tick is known, the value proto3 gives for `StreamUpdate.tick`
+  from an older server. Ticks count from the start of the game, so a server restart never resets
+  the number, and the difference of two numbers is the ticks between them.
+* `AddReverseStream` runs nothing until the first push, and may leave arguments out. A setter
+  wrapper then registers with no value, so no invented value is written.
+* A push whose arguments do not decode ends the reverse stream, with the error sent once as for an
+  exception from the call. A push has no response, so a dropped push would go unseen.
+* `ServerStatistics.ReverseStreams` lands in 1.0 with reverse streams, so reading it needs no later
+  client release.
 
 ## Index
 

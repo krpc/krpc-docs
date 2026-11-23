@@ -22,8 +22,16 @@ tick**, or twice when its point is held. Errors invalidate the reverse stream an
   back on it as a `StreamUpdate`.
 * **Prior art.** Latest-wins-per-tick evaluation is the forward stream loop
   (`Core.UpdateStreams`). Server-side call storage is `Expression.Call`.
-* **Why not [fire-and-forget](fire-and-forget.md) alone.** A burst of writes each executes.
-  Latest-wins makes a high-rate control loop backpressure-proof.
+* **A stream in either direction means latest wins.** One side sends data as fast as it likes, and
+  the other acts on the latest value. A forward stream evaluates once per tick and sends when the
+  value changes. A reverse stream runs its call once per tick with the latest push. The semantics
+  differ, and both are streams.
+* **Why not [fire-and-forget](fire-and-forget.md) alone.** A burst of fire-and-forget writes each
+  executes, in the request queue. A reverse stream coalesces them, runs at a standing point in the
+  tick, skips the request queue, and reports an error. A client loop can then run faster than the
+  game and push, with no synchronization calls, and the server runs the call once per tick with the
+  latest values. Fire-and-forget gives the same effect when the client coalesces itself, with
+  `WaitForPhase` to send once per tick (D18 in the [scheduling index](README.md#decisions)).
 
 ## Design
 
@@ -54,8 +62,8 @@ without an error, and the feature has to be granted first.
 
 **New KRPC-service RPCs** (`core/src/Service/KRPC/KRPC.cs`):
 
-- `AddReverseStream(ProcedureCall call) → Stream` — validates the procedure and initial
-  arguments, registers, returns an id **allocated from the same `nextStreamId` counter
+- `AddReverseStream(ProcedureCall call) → Stream` — validates the procedure and the arguments
+  it gives, which may be partial, registers without running the call, returns an id **allocated from the same `nextStreamId` counter
   as forward streams** (shared id space, so the `StreamUpdate` error channel is
   unambiguous). No dedup or refcounting: each add is a fresh id (unlike forward
   streams there is no bandwidth reason to share, and #902-style sharing surprises are
@@ -126,6 +134,9 @@ the #877 section), and the handshake feature. Client docs: the reverse-stream AP
   removal idempotent; remove-then-push ignored; disconnect cleanup; per-tick
   application cadence (headless-KSP giant-timestep caveat: assert on counts, not
   wall-clock timing).
+- **Reverse streams of a function**: a function with two parameters, pushed faster than the
+  ticks, runs once per tick with the latest pair; its value is discarded; a throwing function ends
+  the reverse stream.
 - **Core unit tests** for the registry (apply/dirty/latest-wins) where testable
   without `Core.Instance`.
 
@@ -152,7 +163,8 @@ the #877 section), and the handshake feature. Client docs: the reverse-stream AP
    like forward-stream rates). Deferred: once per tick is the natural cap, and control
    loops want every tick.
 2. A function form, whose parameters the pushes set. Settled 2026-11-23 (D16 in the
-   [scheduling index](README.md#decisions)): a procedure of its own after the split.
+   [scheduling index](README.md#decisions)): `AddReverseFunctionStream`, in 1.0, defined in the
+   [API reference](../README.md#addreversefunctionstream).
 
 Settled 2026-11-23 by [scheduling](README.md): pushes travel as their own `Message` case, outside
 the request queue, and apply at the start of the point `SetStreamPhase` gives.
