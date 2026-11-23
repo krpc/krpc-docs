@@ -3,7 +3,7 @@
 **Status:** done, merged in [#1070](https://github.com/krpc/krpc/pull/1070), together with
 [the auto-pilot's update timing](update-timing.md). A stopgap for
 [#251](https://github.com/krpc/krpc/issues/251), to be deprecated once
-[tick control](tick-control.md) replaces it.
+[tick control](scheduling/tick-control.md) replaces it.
 
 ## Problem
 
@@ -21,7 +21,7 @@ old. Measured against a 60 Hz `TestServer`, five calls with 2 ms of work between
 
 Nothing already available fixes this:
 
- * **Batching** ([non-blocking-calls.md](non-blocking-calls.md), #903) puts several
+ * **Batching** ([non-blocking-calls.md](scheduling/non-blocking-calls.md), #903) puts several
    calls in one request so they run in one tick. It cannot help: the computing sits between the
    reads and the writes, so the writes are a separate request in a later tick.
  * **Raising `RecvTimeout`** moves the cliff and costs that much frame time on every idle update.
@@ -154,7 +154,7 @@ Also worth knowing:
 
 ## Relationship to the planned work
 
-See the [index](README.md). In short: [tick control](tick-control.md) is the planned
+See the [index](README.md). In short: [tick control](scheduling/tick-control.md) is the planned
 replacement, and `HoldTick`, `ReleaseTick` and `NextTick` are deprecated, not removed, when it
 lands. A hold composes with batching and with request ids: a batch inside a hold is fine, and
 pipelining does not need the tick held.

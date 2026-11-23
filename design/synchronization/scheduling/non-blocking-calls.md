@@ -3,7 +3,7 @@
 **Status:** proposal (2026-10-25), not started. Planned for after the 1.0 split. Client APIs only, with no
 protocol or server change. Builds on the request-ids reader that shipped in 0.8
 ([#1219](https://github.com/krpc/krpc/pull/1219)). The first of the three #903 designs, see the
-[index](README.md#how-calls-reach-a-tick).
+[index](README.md).
 It replaces an earlier `with conn.batch():` context manager.
 
 ## Context
@@ -11,7 +11,7 @@ It replaces an earlier `with conn.batch():` context manager.
 Control writes are blocking round trips. `control.pitch = x; control.yaw = y` measured about 40 ms.
 
 * **Why writes are slow.** Each blocking call is a round trip, and a client slower than the
-  receive timeout waits a tick per call. See [recv-timeout-cliff.md](recv-timeout-cliff.md).
+  receive timeout waits a tick per call. See [recv-timeout-cliff.md](../recv-timeout-cliff.md).
 * **Batching exists everywhere except the client APIs.** `Request` carries
   `repeated ProcedureCall calls`. `RequestContinuation` runs them in order in one tick, with
   per-call error isolation and ordered results. Every client hard-codes one call per request.
@@ -55,11 +55,11 @@ alt = f.result()
   never retrieved is logged when discarded, as asyncio does.
 * **Blocking calls wrap `submit`.** `_invoke` becomes a submit followed by `result()`. This is the
   "one core, the sync API wraps it" answer to the open question in
-  [request-ids.md](../protocol/request-ids.md).
+  [request-ids.md](../../protocol/request-ids.md).
 
 ## Reader rules
 
-These extend "Client reader" in [single-connection.md](../protocol/single-connection.md).
+These extend "Client reader" in [single-connection.md](../../protocol/single-connection.md).
 
 | Rule | Reason |
 | --- | --- |
@@ -70,7 +70,7 @@ These extend "Client reader" in [single-connection.md](../protocol/single-connec
 
 Requests already in the socket buffer should run back to back in one update, as
 `Core.UpdateRPCs` keeps polling until its time budget is spent. Measure this before relying on
-it. Overlapping execution with reading is phase 2 of [request-ids.md](../protocol/request-ids.md),
+it. Overlapping execution with reading is phase 2 of [request-ids.md](../../protocol/request-ids.md),
 and needs no client API change.
 
 ## Batches
@@ -92,6 +92,9 @@ with conn.batch() as batch:                       # sends on exit
 * Server semantics are unchanged: calls run in order, each call's error is isolated in its
   `ProcedureResult`, and a yielding call delays the whole request. Keep long-running calls out of
   latency-sensitive batches.
+* **A batch at a point.** `conn.batch(phase=TickPhase.after_input)` puts a
+  `KRPC.WaitForPhase (phase, false)` call at the head of the request, so the batch runs at the next
+  occurrence of that point. See [tick-control.md](tick-control.md#one-batch-per-tick).
 
 ## asyncio
 
@@ -103,7 +106,7 @@ alt = await asyncio.wrap_future(conn.submit(getattr, flight, "mean_altitude"))
 ```
 
 A thin `conn.submit_async` returning an `asyncio.Future` can follow. See
-[python-asyncio-client.md](../../issues/python-asyncio-client.md).
+[python-asyncio-client.md](../../../issues/python-asyncio-client.md).
 
 ## Other clients
 

@@ -2,7 +2,7 @@
 
 **Status:** proposal, design agreed (2026-07-03), not started. Planned for after the 1.0 split. Revised
 2026-10-21 for the 0.8 single connection and features negotiated in the handshake. The second of
-the three #903 designs, see the [index](README.md#how-calls-reach-a-tick).
+the three #903 designs, see the [index](README.md).
 
 ## Context
 
@@ -26,13 +26,13 @@ Execution is unchanged — same FIFO ordering, same tick budget, same per-client
 **The fence idiom** (document): because execution is FIFO per client, a subsequent
 *normal* RPC's response confirms that all prior fire-and-forget requests have executed —
 a free flush/barrier. A call marked for out-of-order completion
-([request-ids.md](../protocol/request-ids.md) phase 3) is not covered by the fence.
+([request-ids.md](../../protocol/request-ids.md) phase 3) is not covered by the fence.
 
 **Version skew — the one hazard**: an older server ignores the unknown field and writes a
 `Response` the client does not expect. Client libraries therefore ask for the
 `no_response` feature in the handshake, and raise a clear "server too old" error on first
 use if it was not granted. The rule is in
-[protocol-version.md](../protocol/protocol-version.md) under "Additive changes". Old client + new
+[protocol-version.md](../../protocol/protocol-version.md) under "Additive changes". Old client + new
 server is trivially fine.
 
 **Client APIs**: an option on a batch send (`batch.send(no_response=True)`,

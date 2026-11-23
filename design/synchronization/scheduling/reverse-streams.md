@@ -1,12 +1,12 @@
 # Reverse streams (issue #903)
 
 **Status:** proposal, design agreed (2026-07-03), not started. Planned for 1.0. Revised
-2026-10-21 for the 0.8 single connection, request ids and protocol version, and 2026-11-13 for the
-code as it now stands. The third of the three #903 designs, see the
-[index](README.md#how-calls-reach-a-tick).
+2026-10-21 for the 0.8 single connection, request ids and protocol version, 2026-11-13 for the
+code as it now stands, and 2026-11-23 for [scheduling](README.md): the push message, the point in
+the tick and `RemoveStream`.
 
-Register a call once, then push latest-wins argument updates that the server applies **at most
-once per tick**. Errors invalidate the reverse stream and arrive as a `StreamUpdate` using the
+Register a call once, then push latest-wins argument updates that the server applies **once per
+tick**, or twice when its point is held. Errors invalidate the reverse stream and arrive as a `StreamUpdate` using the
 #877 error convention. Use is gated on a feature granted in the handshake, as for
 [fire-and-forget](fire-and-forget.md). Schema additions are plain proto3 fields and messages
 (Unity protobuf 3.10.1, protobuf-lua).
@@ -14,10 +14,10 @@ once per tick**. Errors invalidate the reverse stream and arrive as a `StreamUpd
 ## Context
 
 * **Execution is FIFO per client**, round-robin across clients. Phase 2 of
-  [request ids](../protocol/request-ids.md) replaces the server's one-in-flight guard with a
+  [request ids](../../protocol/request-ids.md) replaces the server's one-in-flight guard with a
   per-client FIFO queue.
 * **One connection carries both directions.** From 0.8 each client has a single connection
-  ([single-connection.md](../protocol/single-connection.md)), framed as `Message` in both directions on every
+  ([single-connection.md](../../protocol/single-connection.md)), framed as `Message` in both directions on every
   transport, SerialIO included. Pushes travel client to server on it, and invalidation errors come
   back on it as a `StreamUpdate`.
 * **Prior art.** Latest-wins-per-tick evaluation is the forward stream loop
@@ -27,21 +27,30 @@ once per tick**. Errors invalidate the reverse stream and arrive as a `StreamUpd
 
 ## Design
 
-**Schema** (where the pushes go is open question 3):
+**Schema.** Pushes travel client to server as a `Message` case of their own:
 
 ```proto
-message Request {
-  repeated ProcedureCall calls = 1;
-  uint64 id = 2;
-  bool no_response = 3;                               // fire-and-forget
-  repeated ReverseStreamUpdate reverse_updates = 4;
+message Message {
+  oneof content {
+    ...                                              // 1 to 6 as today
+    ReverseStreamUpdate reverse_stream_update = 7;   // client to server
+  }
 }
 
 message ReverseStreamUpdate {
+  repeated ReverseStreamPush pushes = 1;
+}
+
+message ReverseStreamPush {
   uint64 id = 1;
   repeated Argument arguments = 2;   // full replacement argument list
 }
 ```
+
+A push is not a request. It has no request id and no response, and takes no place in the
+client's request queue. On `Request` it would share a message with calls and need
+`no_response`. A 0.8 server skips a `Message` case it does not know, so a push to it is lost
+without an error, and the feature has to be granted first.
 
 **New KRPC-service RPCs** (`core/src/Service/KRPC/KRPC.cs`):
 
@@ -51,34 +60,35 @@ message ReverseStreamUpdate {
   unambiguous). No dedup or refcounting: each add is a fresh id (unlike forward
   streams there is no bandwidth reason to share, and #902-style sharing surprises are
   avoided by construction).
-- `RemoveReverseStream(uint64 id)` — idempotent.
+- No remove procedure of its own. `RemoveStream (id)` removes either kind, as the id space is
+  shared, and is idempotent.
+- `SetStreamPhase (id, phase)` sets the [point](tick-points.md) it applies at, as for a forward
+  stream. Default `BeforeInput`.
 
 **Server registry + executor** (`core/src/Core.cs`):
 
 - Per RPC client: `Dictionary<ulong, ReverseStream>` where `ReverseStream` holds the
   procedure signature, the latest decoded argument list, and a dirty flag.
-- `PollRequests` applies `reverse_updates` immediately on read (argument decode +
-  latest-wins replacement + dirty mark; unknown id is silently ignored — it races with
-  removal, matching `RemoveStream` idempotence). A request with only pushes creates no
-  continuation; clients always send pushes with `no_response = true` (a push with
-  `no_response = false` gets an empty `Response` as a synchronous flush).
-- Once per update, in `UpdateRPCs` before regular continuations (where exactly is open
-  question 4):
-  execute every dirty reverse stream once with its latest arguments, clear dirty,
-  counted against the same time budget. **Latest-wins**: superseded pushes cost only
-  parsing, never execution — this is what makes high-rate control loops
+- The game thread applies a push when it drains the connection's inbox: argument decode,
+  latest-wins replacement, dirty mark. An unknown id is ignored, as it races with removal.
+- At the start of its point in each tick, before the point's continuations and requests
+  ([order](README.md#order-within-a-point)): execute every dirty reverse stream once with its
+  latest arguments, clear dirty, counted against the same time budget. **Latest-wins**:
+  superseded pushes cost only parsing, never execution. This makes a high-rate control loop
   backpressure-proof, the property fire-and-forget alone lacks.
+- When a hold on its point ends, a reverse stream pushed since the start of the point applies
+  again, after the holder's calls and before the point's streams (D15 in the
+  [scheduling index](README.md#decisions)). A lockstep loop's pushes therefore land in their tick.
 - **Errors invalidate**: an exception from the stored call (via
   `Services.HandleException`), or a `YieldException` (reverse-stream calls must not
   yield — control setters never do), removes the reverse stream and sends a
   `StreamResult { id, result.error }` in a **`StreamUpdate` exactly once** —
-  reusing the [#877 invalidation convention](../protocol/stream-invalidation.md) verbatim; client
+  reusing the [#877 invalidation convention](../../protocol/stream-invalidation.md) verbatim; client
   stream managers route errors for reverse ids to the reverse-stream wrapper. A client
   that never registers a reverse stream never receives one of these errors.
 - Client disconnect tears down its reverse streams, beside the forward-stream cleanup.
-- Whether a push behind an in-flight multi-tick RPC applies at once or waits for it is
-  open question 2. Until settled, document the recommendation to keep high-rate push
-  loops on their own connection (a second `Connection` is already supported).
+- A push applies whatever requests the client has in flight, a yielding one included. A
+  target written by both a call and a push has no defined order between the two.
 
 **Client APIs** (Python first, others mirror):
 
@@ -133,21 +143,16 @@ the #877 section), and the handshake feature. Client docs: the reverse-stream AP
   fresh id); the shared id counter is unaffected.
 - **#843 nullable**: pushes carry `Argument` messages and inherit `is_null` semantics
   for nullable parameters unchanged.
-- **Tick hold**: a held update runs its poll loop many times, so "once per update" has to be
-  enforced, not assumed. Pushes from the holding client apply in the held tick.
+- **Holds**: a held point runs its poll loop many times, so the two applications per tick have to
+  be enforced, not assumed. See [tick-control.md](tick-control.md).
 
 ## Open questions
 
 1. Whether `AddReverseStream` should accept an initial `rate` (Hz cap on application,
-   like forward-stream rates) — deferred; once-per-tick is the natural cap and control
+   like forward-stream rates). Deferred: once per tick is the natural cap, and control
    loops want every tick.
-2. Whether pushes bypass the per-client FIFO queue (out of order with in-flight RPCs,
-   but lower push latency when mixing workloads) — deferred with the
-   separate-connection workaround documented; revisit with real-usage data.
-3. Where pushes travel. On `Request`, as above, a push shares a message with calls and
-   with `no_response`. As a new `Message` case holding `ReverseStreamUpdate`s, a push
-   needs no `Request` and no response to suppress. `stream_update` is server to client
-   only, and cannot carry arguments. Either is additive on protocol version 2.
-4. Where in the update pushes apply: once at the start of the call phase, or at a phase the
-   client picks. This is the sub-tick question of [tick-control.md](tick-control.md), and a
-   reverse stream should take whatever placement a held tick takes.
+2. A function form, whose parameters the pushes set. Settled 2026-11-23 (D16 in the
+   [scheduling index](README.md#decisions)): a procedure of its own after the split.
+
+Settled 2026-11-23 by [scheduling](README.md): pushes travel as their own `Message` case, outside
+the request queue, and apply at the start of the point `SetStreamPhase` gives.

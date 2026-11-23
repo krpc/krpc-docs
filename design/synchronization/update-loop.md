@@ -9,7 +9,7 @@ stays with [request-ids.md](../protocol/request-ids.md) phase 2. Supersedes the 
 
 `Core.UpdateRPCs` was designed for synchronous, ordered call and response. Since then the server
 has gained streams, events, request ids, batches in one `Request`, the tick hold and yielding
-calls, and [tick-control.md](tick-control.md) plans more. The loop keeps four goals, and they
+calls, and [tick-control.md](scheduling/tick-control.md) plans more. The loop keeps four goals, and they
 still hold:
 
 | Goal | Today |
@@ -774,7 +774,7 @@ window still carry the 0.7 settings, including "One RPC per update".
 | Poll to the update budget | A negative result in [recv-timeout-cliff.md](recv-timeout-cliff.md): the whole frame, every frame, for no gain on a once-per-tick client |
 | Raise the default `RecvTimeout` | Moves the cliff and charges its width to every idle update. Superseded by the wait policy |
 | A per-client patience procedure | The client guesses what the server can now measure. Kept as a possible override |
-| Execute calls in `Update` or at the end of the frame as well | More turns a frame for a synchronous client, but a write there lands in the next tick, and `ModuleRCS` latches input in `Update`. A choice of phase in a tick, so it belongs to [tick-control.md](tick-control.md) |
+| Execute calls in `Update` or at the end of the frame as well | More turns a frame for a synchronous client, but a write there lands in the next tick, and `ModuleRCS` latches input in `Update`. A choice of phase in a tick, so it belongs to [tick-control.md](scheduling/tick-control.md) |
 | A share of the frame in place of a target frame rate | A slow game would hand kRPC more time, the opposite of what a player wants |
 
 ## Open Questions

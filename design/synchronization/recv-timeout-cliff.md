@@ -3,7 +3,7 @@
 **Status:** investigation, done. Two adaptive schemes were measured as negative results. Of the
 recommendations below, 1 is done (the `krpc` server performance page), 2 and 3 are superseded by
 [update-loop.md](update-loop.md), whose arrival stamps remove the cause of the negative results,
-and 4 is [non-blocking calls and batching](non-blocking-calls.md).
+and 4 is [non-blocking calls and batching](scheduling/non-blocking-calls.md).
 
 ## Summary
 
@@ -128,7 +128,7 @@ the server's treatment of a client that has not asked for a hold, in order of co
    nothing to a program that does not set it. A per-request hint expires on its own, so a
    client that stops calling costs one window, but it is a protocol change.
 4. **Batch.** Twenty reads in one request pay one round trip, with no frame time cost. See
-   [non-blocking-calls.md](non-blocking-calls.md), and
+   [non-blocking-calls.md](scheduling/non-blocking-calls.md), and
    [server-side functions](../server-side-functions/server-side-functions.md) for the same
    problem attacked from the server.
 

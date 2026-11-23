@@ -16,8 +16,8 @@ train, under the same rules. See "Before the split" in [releases.md](releases.md
 ## Verdict
 
 Every 1.0 item can land as an addition, given the rules below. Tick control
-([#251](https://github.com/krpc/krpc/issues/251)) is the exception that cannot be judged yet, since
-its protocol design is open.
+([#251](https://github.com/krpc/krpc/issues/251)) was the one open case. Its proposal in
+[scheduling/](synchronization/scheduling/README.md) is additive (2026-11-23).
 
 ## Rules 0.8 must fix
 
@@ -49,11 +49,11 @@ What an older server does with each request-level field it does not know:
 
 | Item | Design | Wire change | 0.8 clients |
 | --- | --- | --- | --- |
-| Non-blocking calls and batching | [non-blocking-calls.md](synchronization/non-blocking-calls.md) | None, multi-call `Request` exists | Unaffected |
-| Fire-and-forget | [fire-and-forget.md](synchronization/fire-and-forget.md) | `Request.no_response`, negotiated | Unaffected, never set it |
-| Reverse streams | [reverse-streams.md](synchronization/reverse-streams.md) | A push field and new `KRPC` RPCs, negotiated. Errors use the existing `StreamResult` | Unaffected, never register one |
+| Non-blocking calls and batching | [non-blocking-calls.md](synchronization/scheduling/non-blocking-calls.md) | None, multi-call `Request` exists | Unaffected |
+| Fire-and-forget | [fire-and-forget.md](synchronization/scheduling/fire-and-forget.md) | `Request.no_response`, negotiated | Unaffected, never set it |
+| Reverse streams | [reverse-streams.md](synchronization/scheduling/reverse-streams.md) | A client to server `Message` case and new `KRPC` RPCs, negotiated. Errors use the existing `StreamResult` | Unaffected, never register one |
 | Out-of-order completion | [request-ids.md](protocol/request-ids.md) phase 3 | A per-call flag, negotiated | Unaffected, never set it |
-| Tick control | [tick-control.md](synchronization/tick-control.md), design open | Unknown | See below |
+| Tick control | [tick-control.md](synchronization/scheduling/tick-control.md), design open | New `KRPC` procedures, and `StreamUpdate.tick`, which a client ignores | Unaffected, see below |
 | Function release | [function-release.md](server-side-functions/function-release.md) | `KRPC.RemoveFunction` | See below |
 | Shared nodes | [shared-nodes.md](server-side-functions/shared-nodes.md) | None, server internal. Removes `MaxNodes` | Unaffected, a bound is lifted |
 | Batched tree construction | [batched-tree-construction.md](server-side-functions/batched-tree-construction.md) | None, client side | Unaffected |
@@ -67,9 +67,9 @@ What an older server does with each request-level field it does not know:
 The protocol version does not cover services, which are not versioned. A 1.0 server can still break
 a 0.8 client by removing a procedure or changing what one means. Two items are at risk:
 
-* **Tick control.** It must be opted into per connection, and must leave the default scheduling
-  (polling, `OneRPCPerUpdate`) alone for a client that does not ask. `HoldTick`, `ReleaseTick` and
-  `NextTick` are deprecated in 1.0, not removed.
+* **Tick control.** It must be opted into, and must leave the default scheduling alone for a
+  client that does not ask. The proposal opts in per call, through `WaitPhase` and
+  `SetStreamPhase`. `HoldTick` and `NextTick` are deprecated in 1.0, not removed.
 * **Function release.** If a function stream or event owns its function and releases it on removal
   (its open question 1), a 0.8 client that removes a function stream and runs the same function
   again gets an invalid object. Removing a stream must leave its function alone. Phase 1 also
