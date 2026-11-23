@@ -7,19 +7,19 @@ latest value, with `rate`, `wait`, `condition`, `add_callback(value)` and `remov
 `conn.add_event(function)` returns an `Event`. `conn.compile` turns a Python function into a
 server side function, and `conn.run` runs one.
 
-## 1. Points and Tick Numbers
+## 1. Phases and Tick Numbers
 
 Generated from the `KRPC` service. `TickPhase` is a `[Flags]` enumeration, which clientgen already
-emits as a `RemoteFlags` subclass of `enum.Flag`, so `|` combines points:
+emits as a `RemoteFlags` subclass of `enum.Flag`, so `|` combines phases:
 
 ```python
 TickPhase = conn.krpc.TickPhase
-points = TickPhase.before_physics | TickPhase.after_physics
+phases = TickPhase.before_physics | TickPhase.after_physics
 
-tick = conn.krpc.current_tick        # int, 0 if no tick is known
+tick = conn.krpc.current_tick        # int, None before the first tick
 ```
 
-`conn.krpc.current_phase` is useful only inside a server side function, where it gives the point
+`conn.krpc.current_phase` is useful only inside a server side function, where it gives the phase
 the evaluation runs at:
 
 ```python
@@ -52,7 +52,7 @@ landed = conn.add_event(lambda: vessel.situation == Situation.landed,
   procedure. A procedure with a parameter of one of these names takes that argument positionally.
 * `add_reverse_stream` takes `phases` the same way (section 5).
 
-The points can change while the stream runs, like `rate`:
+The phases can change while the stream runs, like `rate`:
 
 ```python
 alt.phases = TickPhase.before_input | TickPhase.paused
@@ -62,10 +62,10 @@ print(alt.phases)
 The setter calls `SetStreamPhase`. `Event` gains the same property, as it has `rate` through its
 stream.
 
-## 3. The Tick and Point of a Value
+## 3. The Tick and Phase of a Value
 
 Calling a stream returns its value, as today. `stream.sample()` returns the value with the tick and
-point of its update, as one consistent record. By default that is where the value last changed.
+phase of its update, as one consistent record. By default that is where the value last changed.
 With `changes_only=False` it is where the stream last ran:
 
 ```python
@@ -74,13 +74,14 @@ print(s.value, s.tick, s.phase)
 ```
 
 * `Sample` is a named tuple `(value, tick, phase)`, so `value, tick, phase = alt.sample()` works.
-* `tick` is 0 and `phase` is `None` from an older server, which sends neither.
+* `tick` and `phase` are `None` when unknown: from an older server, which sends neither, and
+  before the game's first tick. The client maps the wire's 0 to `None`.
 * `sample()` blocks for the first value, as calling the stream does, and raises the stream's error.
-* There are no `stream.tick` or `stream.phase` properties, so a value's point is never a typo away
+* There are no `stream.tick` or `stream.phase` properties, so a value's phase is never a typo away
   from the `phases` setter.
 
-A stream at several points, with `changes_only=False`, reports each point's value in turn. To
-keep the value from one point, read it in a callback:
+A stream at several phases, with `changes_only=False`, reports each phase's value in turn. To
+keep the value from one phase, read it in a callback:
 
 ```python
 alt = conn.add_stream(getattr, flight, "mean_altitude", changes_only=False,
@@ -101,8 +102,9 @@ on the stream thread, for each update.
 later update than the one it was called for, or the error of a stream that ended since. A
 separate method, in place of a flag on `add_callback`, keeps each callback's type exact.
 
-**Event callbacks** take no arguments today. `event.stream.sample()` inside the callback gives the
-tick the condition became true in.
+**Event callbacks** take no arguments, and get no tick or phase. Calling `event.stream.sample()`
+inside one has the problems above. An `add_sample_callback` on `Event` can be added later if a
+program needs the tick an event fired in.
 
 ## 4. A Lockstep Loop
 
@@ -127,7 +129,7 @@ finally:
     conn.krpc.release_tick()
 ```
 
-Streams run before the calls of their point, so `pitch` holds this tick's value when
+Streams run before the calls of their phase, so `pitch` holds this tick's value when
 `wait_for_phase` returns. With `changes_only=False` the stream's tick confirms it, even when the
 pitch has not changed.
 
@@ -139,6 +141,15 @@ for tick in conn.ticks(TickPhase.after_input, hold=True):
 ```
 
 * `conn.ticks(phase, hold=False)` is a generator yielding each tick number from `wait_for_phase`.
+* Without a hold the game does not wait, and the body's calls run at `BeforeInput` of a later
+  tick. The loop still starts once per tick, with that tick's streams, which suits recording:
+
+  ```python
+  for tick in conn.ticks(TickPhase.after_physics):
+      log.append((tick, alt(), speed()))
+  ```
+
+* With a hold the body's calls run in the held phase, so its writes land in the tick it read.
 * With `hold`, leaving the loop, by `break`, an exception or closing the generator, calls
   `release_tick`.
 * A gap in the tick numbers logs a warning through `logging`, with the number of ticks missed.
@@ -169,8 +180,9 @@ group.update(True)
 * `update` merges its arguments with the fixed ones and sends the full list. It writes without
   waiting for a reply. It raises `TypeError` for an argument that does not encode, or for a
   parameter given twice or not at all.
-* There is no form taking the full list on every update. A repeated value goes in the fixed
-  arguments, and a more involved mapping in a server side function.
+* With no arguments fixed, each update gives them all:
+  `conn.add_reverse_stream(vessel.control.set_action_group)`, then `update(5, True)`. A bound
+  method's instance is always fixed.
 * The setter form needs `setattr` support in `get_call`, which `submit` adds too.
 
 **Of a function.** A compiled function, or a Python function `add_reverse_stream` compiles, with
@@ -194,12 +206,11 @@ rs.update(0.1, -0.2)
 | Member | Does |
 | --- | --- |
 | `update(*args)` | Sends the latest arguments. Raises the error that ended the stream |
-| `phases` | The points it applies at, settable, as on a stream |
-| `ended`, `error` | Whether it has ended, and the error that ended it |
-| `add_end_callback(cb)` | Called with the error once, on the stream thread |
+| `phases` | The phases it applies at, settable, as on a stream |
+| `add_end_callback(cb)` | Called with the error once, on the stream thread, as on a stream |
 | `remove()` | Calls `RemoveStream`. Also on leaving a `with` block |
 
-## 6. Calls While Paused, and the Auto-pilot at a Point
+## 6. Calls While Paused, and the Auto-pilot at a Phase
 
 All generated, set like any property:
 
@@ -209,6 +220,18 @@ vessel.auto_pilot.phase = TickPhase.after_input
 
 pilot = conn.space_center.pilot_input
 pilot.pitch = filter(pilot.pitch)       # inside a hold at AfterInput
+```
+
+A manual auto-pilot computes when the loop tells it to, so the loop reads its output in the same
+tick:
+
+```python
+ap = vessel.auto_pilot
+ap.phase = TickPhase.none
+for tick in conn.ticks(TickPhase.after_input, hold=True):
+    ap.target_pitch = law(pitch())
+    ap.update()
+    out = vessel.control.pitch
 ```
 
 ## 7. `submit` and Futures
@@ -236,9 +259,9 @@ print(alt.result())
 ```
 
 * `phase` puts `WaitForPhase(phase, False)` at the head of the request, so the batch runs at the
-  next occurrence of that point. Without it the batch runs where its context does: at the held
-  point inside a hold, otherwise at `BeforeInput`.
-* `phase` takes one point. `hold` is not offered: a batch that holds is the lockstep loop.
+  next occurrence of that phase. Without it the batch runs where its context does: at the held
+  phase inside a hold, otherwise at `BeforeInput`.
+* `phase` takes one phase. `hold` is not offered: a batch that holds is the lockstep loop.
 
 ## 9. Fire-and-forget
 
@@ -266,7 +289,7 @@ A thin `conn.submit_async` returning an `asyncio.Future` can follow
 ## Settled
 
 2026-11-23: `phases=` on the add methods and `stream.phases` to change them, `stream()`
-for the value, and `stream.sample()` for the value with its tick and point.
+for the value, and `stream.sample()` for the value with its tick and phase.
 `add_sample_callback` passes a callback each update's `Sample`. A reverse stream's arguments
 given when adding are fixed, by position or keyword, and each `update` gives the rest. A gap in
 `conn.ticks` logs a warning unless `on_missed` handles it.

@@ -92,10 +92,10 @@ with conn.batch() as batch:                       # sends on exit
 * Server semantics are unchanged: calls run in order, each call's error is isolated in its
   `ProcedureResult`, and a yielding call delays the whole request. Keep long-running calls out of
   latency-sensitive batches.
-* **A batch at a point.** `conn.batch(phase=TickPhase.after_input)` puts a
+* **A batch at a phase.** `conn.batch(phase=TickPhase.after_input)` puts a
   `KRPC.WaitForPhase (phase, false)` call at the head of the request, so the batch runs at the next
-  occurrence of that point. See [tick-control.md](tick-control.md#one-batch-per-tick). A batch
-  that names no point runs where its context does: at the held point inside a hold, otherwise at
+  occurrence of that phase. See [tick-control.md](tick-control.md#one-batch-per-tick). A batch
+  that names no phase runs where its context does: at the held phase inside a hold, otherwise at
   `BeforeInput` (D3 in the [scheduling index](README.md#decisions)).
 
 ## asyncio

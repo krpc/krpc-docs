@@ -2,11 +2,11 @@
 
 **Status:** design settled (2026-11-23), not started. First agreed 2026-07-03. Planned for 1.0. Revised
 2026-10-21 for the 0.8 single connection, request ids and protocol version, 2026-11-13 for the
-code as it now stands, and 2026-11-23 for [scheduling](README.md): the update message, the point in
+code as it now stands, and 2026-11-23 for [scheduling](README.md): the update message, the phase in
 the tick and `RemoveStream`.
 
 Register a call once, then send latest-wins argument updates that the server applies **once per
-tick**, or twice when its point is held. Errors invalidate the reverse stream and arrive as a `StreamUpdate` using the
+tick**, or twice when its phase is held. Errors invalidate the reverse stream and arrive as a `StreamUpdate` using the
 #877 error convention. Use is gated by `AddReverseStream` itself: on an older server it is not
 found, so no update is sent (D10 in the [scheduling index](README.md#decisions)). Schema additions are plain proto3 fields and messages
 (Unity protobuf 3.10.1, protobuf-lua).
@@ -27,7 +27,7 @@ found, so no update is sent (D10 in the [scheduling index](README.md#decisions))
   value changes. A reverse stream runs its call once per tick with the latest update. The semantics
   differ, and both are streams.
 * **Why not [fire-and-forget](fire-and-forget.md) alone.** A burst of fire-and-forget writes each
-  executes, in the request queue. A reverse stream coalesces them, runs at a standing point in the
+  executes, in the request queue. A reverse stream coalesces them, runs at a standing phase in the
   tick, skips the request queue, and reports an error. A client loop can then run faster than the
   game and update, with no synchronization calls, and the server runs the call once per tick with the
   latest values. Fire-and-forget gives the same effect when the client coalesces itself, with
@@ -71,7 +71,7 @@ never does.
   avoided by construction).
 - No remove procedure of its own. `RemoveStream (id)` removes either kind, as the id space is
   shared, and is idempotent.
-- Its [points](tick-points.md) come from the optional `phases` it is added with, and
+- Its [phases](tick-phases.md) come from the optional `phases` it is added with, and
   `SetStreamPhase (id, phases)` changes them, one or several,
   as for a forward stream. An update applies at the next of them. Default `BeforeInput`.
 
@@ -81,13 +81,13 @@ never does.
   procedure signature, the latest decoded argument list, and a dirty flag.
 - The game thread applies an update when it drains the connection's inbox: argument decode,
   latest-wins replacement, dirty mark. An unknown id is ignored, as it races with removal.
-- At the start of its point in each tick, before the point's continuations and requests
-  ([order](README.md#order-within-a-point)): execute every dirty reverse stream once with its
+- At the start of its phase in each tick, before the phase's continuations and requests
+  ([order](README.md#order-within-a-phase)): execute every dirty reverse stream once with its
   latest arguments, clear dirty, counted against the same time budget. **Latest-wins**:
   superseded updates cost only parsing, never execution. This makes a high-rate control loop
   backpressure-proof, the property fire-and-forget alone lacks.
-- When a hold on its point ends, a reverse stream updated since the start of the point applies
-  again, after the holder's calls and before the point's streams (D15 in the
+- When a hold on its phase ends, a reverse stream updated since the start of the phase applies
+  again, after the holder's calls and before the phase's streams (D15 in the
   [scheduling index](README.md#decisions)). A lockstep loop's updates therefore land in their tick.
 - **Errors invalidate**: an exception from the stored call (via
   `Services.HandleException`), or a `YieldException` (reverse-stream calls must not
@@ -155,7 +155,7 @@ the #877 section). Client docs: the reverse-stream API, added to the
   fresh id); the shared id counter is unaffected.
 - **#843 nullable**: updates carry `Argument` messages and inherit `is_null` semantics
   for nullable parameters unchanged.
-- **Holds**: a held point runs its poll loop many times, so the two applications per tick have to
+- **Holds**: a held phase runs its poll loop many times, so the two applications per tick have to
   be enforced, not assumed. See [tick-control.md](tick-control.md).
 
 ## Later

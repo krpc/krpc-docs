@@ -1,4 +1,4 @@
-# Points in a tick
+# Phases in a tick
 
 **Status:** design settled (2026-11-23), not started. Where in a tick the server runs work, part of
 [scheduling](README.md). The KSP facts below are read from the `Assembly-CSharp` IL of KSP 1.12.5,
@@ -6,8 +6,8 @@ and the hook order is confirmed in game, under [Measured](#measured).
 
 ## Problem
 
-The server runs at one point, ahead of the game's scripts. A fly-by-wire program reads the pilot's
-input, computes and writes. At that point it reads the previous tick's input, as the game reads the
+The server runs at one phase, ahead of the game's scripts. A fly-by-wire program reads the pilot's
+input, computes and writes. At that phase it reads the previous tick's input, as the game reads the
 pilot's axes after the server has run.
 
 This came up in [#1245](https://github.com/krpc/krpc/pull/1245), per thruster RCS control through
@@ -48,9 +48,9 @@ written to `FlightInputHandler.state`.
 order only the handlers added to it. Stock KSP adds no fixed update handler, and only two late
 update ones. So the stages cannot place kRPC relative to `FlightInputHandler` or the part modules.
 
-## Points
+## Phases
 
-| Point | KSP hook | A write lands | A read sees |
+| Phase | KSP hook | A write lands | A read sees |
 | --- | --- | --- | --- |
 | `BeforeInput` | `Addon.FixedUpdate`, order -100. Exists | In this tick | The pilot's input of the previous tick |
 | `AfterInput` | `OnRawAxisInput`. Without it, straight after `BeforeInput` | In this tick, with the pilot's input | The pilot's input of this tick, in `FlightInputHandler.state` |
@@ -78,9 +78,9 @@ update ones. So the stages cannot place kRPC relative to `FlightInputHandler` or
 * **`AfterPhysics` differs from the next `BeforeInput`** when a frame ends between them. `Update`,
   `LateUpdate`, input sampling and rendering run there. Its tick number is the tick just simulated.
 
-### The Frame Points
+### The Frame Phases
 
-| Point | KSP hook | Use |
+| Phase | KSP hook | Use |
 | --- | --- | --- |
 | `BeforeRender` | A kRPC `LateUpdate` at a late order, after `FlightCamera.LateUpdate` | Drawing and UI from the frame's final positions, and the camera read or set after the game moves it. #251's drawing once a frame |
 | `AfterRender` | A coroutine yielding `WaitForEndOfFrame` | Capturing the rendered frame, such as a screenshot or a camera image, and timing the frame |
@@ -91,13 +91,13 @@ update ones. So the stages cannot place kRPC relative to `FlightInputHandler` or
   dependent UI calls with no frame showing a partial update. A hold at `AfterRender` delays the
   frame being shown. Each is taken once a frame, bounded by `TickHoldTimeout`. While paused a hold
   blocks the pause menu for its length.
-* **No point before the game's `Update` scripts.** Its only distinct effect is on input that
+* **No phase before the game's `Update` scripts.** Its only distinct effect is on input that
   `ModuleRCS` latches in `Update`, which a write at `BeforeInput` reaches too.
 
-### The Paused Point
+### The Paused Phase
 
 `Paused` runs once a frame while a simulation scene is paused, from `Addon.Update`, where the
-server runs while paused today. It comes before the frame points.
+server runs while paused today. It comes before the frame phases.
 
 * **Calls with no context run there** for a connection that set `KRPC.CallsWhilePaused`, which
   replaces the server-wide `PauseServerWithGame`. Other connections' calls wait for the game to
@@ -108,17 +108,17 @@ server runs while paused today. It comes before the frame points.
 
 ### Not proposed
 
-| Point | Why not |
+| Phase | Why not |
 | --- | --- |
 | Before the pilot's input, apart from the start of the tick | `FlightInputHandler` and the part modules share the default order, so a hook just before it sits at an arbitrary place among the part modules. `BeforeInput` serves as both |
 | After each vessel's control state is assembled, after stock SAS and `OnFlyByWire` | Reads are well defined, but a write reaches only the part modules that have not run yet, which Unity does not fix |
 | A `TimingManager` stage | Places kRPC only among mods that use it |
 
-### The Update Point
+### The Update Phase
 
-`Update` runs once a frame in a scene with no simulation, before the frame points, and calls with
+`Update` runs once a frame in a scene with no simulation, before the frame phases, and calls with
 no context run there. A tick is a step that advances game time. KSP runs fixed steps in its editors,
-but no game time passes, so the tick points do not run there. The space center and tracking station
+but no game time passes, so the tick phases do not run there. The space center and tracking station
 advance game time, and run ticks. In KSP `Update` runs from `Addon.Update`, where the server runs in
 an editor today.
 
@@ -139,10 +139,10 @@ step. `Program.PrepareFrame` runs, in order:
 `PostRender`. StarMap's `[StarMapAfterOnFrame]` is a postfix on `Program.OnFrame`, so it comes
 after the frame is rendered.
 
-So kRPC's hook comes after the pilot's input, not before it. Each point gets a hook with the same
+So kRPC's hook comes after the pilot's input, not before it. Each phase gets a hook with the same
 meaning as in KSP:
 
-| Point | KSA hook |
+| Phase | KSA hook |
 | --- | --- |
 | `AfterPhysics` of the last tick | A postfix on `Universe.ApplyClothSolvers`, the last result applied. New |
 | `BeforeInput` | The same postfix, after `AfterPhysics`, before `Glfw.PollEvents` |
@@ -152,13 +152,13 @@ meaning as in KSP:
 | `AfterRender` | `[StarMapAfterOnFrame]`, which the server already uses |
 
 * **A pause is a simulation speed of 0**, `Universe.IsPaused`. The solver prefix still runs each
-  frame, with a step of no length. Those frames run no tick point, and `Paused` runs in the
+  frame, with a step of no length. Those frames run no tick phase, and `Paused` runs in the
   `Program.OnPreRender` prefix before `BeforeRender`.
 * **The editor sets the simulation speed to 0**, and has no simulation, so it runs `Update`, not
   `Paused`. The server tells it apart by `Program.Editor`, not by `Universe.IsPaused`.
 * **With no system loaded**, such as at the main menu, the frame runs no solver step, and
   `Program.OnFrame` returns before `OnPreRender`. `Update` runs from `[StarMapAfterOnFrame]`, where
-  the server runs then today, and the frame points do not run.
+  the server runs then today, and the frame phases do not run.
 * **A `PilotInput` equivalent** would read and replace the held keys and control inputs between
   `ApplyInputEvents` and `PrepareWorker`, at the existing prefix.
 
