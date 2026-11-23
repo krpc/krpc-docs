@@ -148,6 +148,13 @@ Each phase is mergeable on its own.
      `types.nullable(cls).cast` in JavaScript, `is` and `(Circle)shape` in C#. C# tests a captured
      object on the server too, as the client knows its class only as the class it was returned as.
      The other clients build the functions through the expression API.
+   * Narrowing (ruled 2026-11-23): Python and JavaScript type a name as the tested class where an
+     `isinstance` or `instanceof` test of it is true, as their type checkers do, by casting each
+     read. It covers `if`, `while`, conditional expressions, `and`/`&&`, and the false side of
+     `not`/`!` and `or`/`||`. A name the region assigns is not narrowed. C# has no narrowing to
+     follow, as an expression tree holds no pattern variables. A captured object is cast to the
+     class the client knows it as first, as the server types a constant by its own class, and a
+     captured object of an unrelated class tests false.
    * Conformance tests for inherited members, a derived object passed as its base, calling the
      declaring class's procedure, an unknown base, a base in another service, and equality with an
      object returned as its base. The third test needs the `inheritance` profile, which cnano does
@@ -198,11 +205,6 @@ Inheritance needs no constructor support. A C# constructor is not inherited.
   `interfaces` field, flattened copies for each implementing class, and a mapping in every client.
   cnano and Lua have no interfaces, and a class can implement several, so the client forms differ
   more than for a single base.
-* Narrowing in server side functions: a compiler could type a variable as the tested class inside
-  the branch of an `isinstance`, `instanceof` or `is` test, as the type checkers of Python and
-  TypeScript do. Without it, a function casts explicitly. JavaScript's cast form,
-  `types.nullable(cls).cast`, is awkward, as TypeScript's `as` is erased before the compiler sees
-  the source.
 * Extension members of a base class. A mod can add a member to another service's class, such
   as `SpaceCenter.Module`. The scanner adds the procedure to that class alone, and copies nothing
   onto its subclasses, as C# reflection does not see an extension method as a member of a
