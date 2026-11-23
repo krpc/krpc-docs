@@ -81,17 +81,14 @@ Some clients put services on an object of their own, beside its members:
 
 | Client | Service reached as | Clash |
 | --- | --- | --- |
-| Python | `conn.space_center`, an attribute of `Client` | A service named as a public `Client` member, e.g. `Stream` replaces `conn.stream` |
-| Lua | `conn.space_center`, a field of the client | `Close` replaces `conn:close` |
+| Python | `conn.space_center`, an attribute of `Connection` | A service named as a public `Connection` member, e.g. `Stream` replaces `conn.stream` |
+| Lua | `conn.space_center`, a field of the connection | `Close` replaces `conn:close` |
+| JavaScript | `conn.spaceCenter`, a property of `Connection` | `Close` replaces `conn.close` |
 | C# | `conn.SpaceCenter()`, an extension method of `IConnection` | `Dispose`: the instance method wins |
 | C++, C-nano, Java | A constructor, function prefix or `newInstance` | None |
 
 Each client escapes a service named as one of these members, see
-[client reserved names](client-reserved-names.md#service-and-type-escapes-proposal). No client does yet.
-
-The Python client does not check this today. `Client._load_services` sets each service with
-`setattr(self, snake_case(service.name), ...)`, so a server whose definitions break the rule, such
-as a service named `Close` or `Stream`, replaces the `Client` method of that name.
+[client reserved names](client-reserved-names.md#service-and-type-escapes).
 
 ## Tests
 

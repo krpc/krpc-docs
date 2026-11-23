@@ -447,7 +447,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | C-nano: follow-ups to server side functions: generated functions, heap use, header opt-out, examples, testee cleanups | [cnano-functions-follow-ups.md](issues/cnano-functions-follow-ups.md) | — |
 | ⬜ | Websockets testee: defects found writing the design doc | [client-websockets-defects.md](issues/client-websockets-defects.md) | — |
 | ⬜ | Clients: calls that cannot go in a server side function | [calls-a-function-cannot-make.md](issues/calls-a-function-cannot-make.md) | — |
-| 🚧 | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member names kept clear of the names in generated code built on branch `generated-object-name`, not yet submitted; service and type escapes open | [client-name-escapes.md](issues/client-name-escapes.md) | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
+| 🚧 | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes as a follow-up; both implemented, not yet submitted | [client-name-escapes.md](issues/client-name-escapes.md) | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 
 #### Services
 

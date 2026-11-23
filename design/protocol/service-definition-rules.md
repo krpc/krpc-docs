@@ -33,7 +33,7 @@ kind of clash, and leave the other to the clients:
 | Clash | Example | Kept apart by |
 | --- | --- | --- |
 | Two names of one definition merge under the [contract](client-naming.md#the-contract)'s conversions | `RCSEnabled` and `RcsEnabled`, `GetValues` and `Values` | These rules. The contract bounds what a generator may do, so the scanner can rule these out |
-| A name of a definition meets a client's own name | A type `SpaceCenterClient`, a service `Close`, a member `Bind` | The client, as [client reserved names](client-reserved-names.md) describes. The scanner keeps no list of client names |
+| A name of a definition meets a client's own name | A type `SpaceCenterConnection`, a service `Close`, a member `Bind` | The client, as [client reserved names](client-reserved-names.md) describes. The scanner keeps no list of client names |
 
 Client names use a form a definition can't produce, such as a leading `_`, or the client escapes the
 definition's name. An escape depends on the client release alone, never on another member, unlike
@@ -128,8 +128,8 @@ member can take, renames the public `_stream` and `_call` functions.
 
 Helper keys cover only the C++ helpers that ship. A later client name is kept apart by the client,
 see [what the rules guarantee](#what-the-rules-guarantee). For example,
-[static method binding](../static-method-binding.md) (#1195) plans a static method `Bind` and a nested
-class `Bound` in some clients, and those clients escape a member of either name.
+[static method binding](../static-method-binding.md) (#1195) adds a static method `Bind` and a nested
+class `Bound` in C++, C# and Java, and those clients escape a member of either name.
 
 ## Service and type names
 
