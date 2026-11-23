@@ -2,7 +2,8 @@
 
 **Status:** done — merged as [PR #1070](https://github.com/krpc/krpc/pull/1070), together with
 [holding a tick](tick-hold.md), which gives a program a whole tick but no say in
-where in it the auto-pilot runs.
+where in it the auto-pilot runs. `UpdateMode` is removed in 1.0 in favor of `AutoPilot.Phase`
+([scheduling](scheduling/README.md#decisions), D11).
 
 ## Problem
 

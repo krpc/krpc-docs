@@ -1,6 +1,6 @@
 # Reverse streams (issue #903)
 
-**Status:** proposal, design agreed (2026-07-03), not started. Planned for 1.0. Revised
+**Status:** design settled (2026-11-23), not started. First agreed 2026-07-03. Planned for 1.0. Revised
 2026-10-21 for the 0.8 single connection, request ids and protocol version, 2026-11-13 for the
 code as it now stands, and 2026-11-23 for [scheduling](README.md): the push message, the point in
 the tick and `RemoveStream`.
@@ -159,14 +159,7 @@ the #877 section). Client docs: the reverse-stream API, added to the
 - **Holds**: a held point runs its poll loop many times, so the two applications per tick have to
   be enforced, not assumed. See [tick-control.md](tick-control.md).
 
-## Open questions
+## Later
 
-1. Whether `AddReverseStream` should accept an initial `rate` (Hz cap on application,
-   like forward-stream rates). Deferred: once per tick is the natural cap, and control
-   loops want every tick.
-2. A function form, whose parameters the pushes set. Settled 2026-11-23 (D16 in the
-   [scheduling index](README.md#decisions)): `AddReverseFunctionStream`, in 1.0, defined in the
-   [API reference](../README.md#addreversefunctionstream).
-
-Settled 2026-11-23 by [scheduling](README.md): pushes travel as their own `Message` case, outside
-the request queue, and apply at the start of the point `SetStreamPhase` gives.
+* An optional `rate` on `AddReverseStream`, a cap in Hz on how often pushes apply, like the rate
+  of a stream. Once per tick is the natural cap, and control loops want every tick.

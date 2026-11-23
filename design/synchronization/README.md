@@ -71,6 +71,7 @@ What a program gets, by mechanism. Python stands for every client. Each is built
 | Server side control loop | A function stream at `AfterInput` | Fly-by-wire on the server, every tick, the game not waiting | 1.0 |
 | Tick numbers | `conn.krpc.current_tick`, `stream.tick` | Which tick a value is from | 1.0 |
 | Auto-pilot at a point | `vessel.auto_pilot.phase = TickPhase.after_input` | A target written at that point is flown in the tick | 1.0 |
+| Fly-by-wire | In a hold at `AfterInput`: `pilot.pitch = filter(pilot.pitch)` with `pilot = conn.space_center.pilot_input` | Read the pilot's input of this tick and replace it before the vessel takes it. #1245 | 1.0 |
 
 ## C. Protocol and `KRPC` API
 
@@ -89,6 +90,7 @@ is built into every client and cannot change per train. Design detail is in
 | [`HoldTick`, `NextTick`](#holdtick-and-nexttick) | `KRPC` procedures | Existing | Removed in 1.0 |
 | [`CurrentTick`](#currenttick) | `KRPC` property | 1.0 | New |
 | [`CurrentPhase`](#currentphase) | `KRPC` property | 1.0 | New |
+| [`CallsWhilePaused`](#callswhilepaused) | `KRPC` property, per connection | 1.0 | New, replaces the `PauseServerWithGame` setting |
 | [`StreamSettings`](#streamsettings) | `KRPC` structure | 1.0 | New |
 | [`AddStream`, `AddFunctionStream`, `AddEvent`](#addstream-addfunctionstream-and-addevent) | `KRPC` procedures, internal | Existing | Gain optional `settings` |
 | [`SetStreamPhase`](#setstreamphase) | `KRPC` procedure, internal | 1.0 | New |
@@ -96,6 +98,7 @@ is built into every client and cannot change per train. Design detail is in
 | [`RemoveStream`](#removestream) | `KRPC` procedure, internal | Existing | Now also removes reverse streams |
 | [`ServerStatistics.ReverseStreams`](#serverstatisticsreversestreams) | `KRPC` structure field | 1.0 | New |
 | [`AutoPilot.Phase`](#autopilotphase) | SpaceCenter property | 1.0 | New, replaces `UpdateMode` |
+| [`PilotInput`](#pilotinput) | SpaceCenter class | 1.0 | New |
 | [`AutoPilot.UpdateMode`, `AutoPilot.Update`](#autopilotupdatemode-and-autopilotupdate) | SpaceCenter members | Existing | Removed in 1.0 |
 | [`AddReverseFunctionStream`](#addreversefunctionstream) | `KRPC` procedure, internal | 1.0 | New |
 | [`StreamUpdate.tick`, `StreamUpdate.phase`](#streamupdatetick-and-streamupdatephase) | Message fields | 1.0 | New |
@@ -118,19 +121,21 @@ A flags enumeration of the points in the game's tick or frame at which the serve
 | `AfterPhysics` | 8 | In each tick, after the physics step. Reads see the tick's result |
 | `BeforeRender` | 16 | Once a frame, after the frame's ticks and after the camera moves, just before the frame renders. Also while the game is paused |
 | `AfterRender` | 32 | Once a frame, after the frame renders and before it is shown. Also while the game is paused |
-| `Paused` | 64 | Once a frame while the game is paused, before the frame points. Calls with no context run here while paused |
+| `Paused` | 64 | Once a frame while a simulation scene is paused, before the frame points. Calls with no context run here then |
+| `Update` | 128 | Once a frame in a scene with no simulation, such as an editor, before the frame points. Calls with no context run here then |
 
 * Every point can be held.
-* While paused, the tick points do not come, and `Paused`, `BeforeRender` and `AfterRender` come
-  each frame, in that order. With `PauseServerWithGame` on, no point runs while paused.
-* A call with no context runs at `BeforeInput`, or at `Paused` while the game is paused, so a
-  program can still unpause the game. A stream at `BeforeInput | Paused` updates whether or not the
-  game runs, and one at `Paused` only while it is paused.
+* A tick is a step that advances game time. Ticks run in the simulation scenes: KSP's flight,
+  space center and tracking station, and KSA's flight. A scene with no simulation, such as KSP's
+  editors or KSA's editor, runs no ticks, though KSP still runs fixed steps there.
+* In a frame with no tick, `Paused` or `Update` comes once, then `BeforeRender` and `AfterRender`.
+* A call with no context runs at `BeforeInput` in a running simulation, at `Paused` while it is
+  paused if its connection set `CallsWhilePaused`, and at `Update` in a scene with no simulation. A stream at `BeforeInput | Paused` updates
+  whether or not the simulation runs, and one at `Paused` only while it is paused.
 * Within a tick the points come in the order above. The frame points, `BeforeRender` then
   `AfterRender`, come after the last tick of their frame.
-* Each game maps each point to a place with the same meaning. KSA has one hook per frame, which runs
-  `AfterPhysics` of the last tick, then `BeforeInput`, `AfterInput` and `BeforePhysics` of the next.
-  Its frame points have hooks of their own.
+* Each game maps each point to a place with the same meaning. KSA runs one solver step a frame,
+  and `AfterPhysics` of one tick and `BeforeInput` of the next share a hook.
 * Streams take several points. `WaitForPhase`, `AutoPilot.Phase` and `CurrentPhase` take or give
   exactly one.
 * New values are additive.
@@ -156,7 +161,7 @@ Waits until the game next reaches `phase`, and returns the number of the tick at
   `WaitForPhase` runs at that point. The client's later requests wait behind it, in FIFO order.
 * While the game is paused, the tick points do not come, and the call waits for the game to
   unpause. `Paused` comes only while it is paused, so `WaitForPhase (Paused)` waits for a pause. The
-  frame points come every frame, paused or not, unless `PauseServerWithGame` is on.
+  frame points come every frame, paused or not.
 
 **Holding**, with `hold` set:
 
@@ -164,7 +169,8 @@ Waits until the game next reaches `phase`, and returns the number of the tick at
   `WaitForPhase` during a hold ends it and waits for the next point, holding that one if asked.
 * Streams run before the calls of their point, so the client's streams at `phase` have been sent
   when the call returns. Inside the hold they hold the values from the start of the point.
-* While held, the client's requests run at the held point, with no time budget.
+* While held, the client's requests run at the held point, with no time budget. Without a hold,
+  the calls after `WaitForPhase` in its request also run with no budget, as the program sized them.
 * At most one client holds at a time. Each point of a tick, and each frame point in each frame, is
   held at most once. A hold of a point already held, or held by another client, waits for the next
   occurrence nobody holds. When several clients wait for one point, the first in round robin order
@@ -212,6 +218,30 @@ TickPhase KRPC.CurrentPhase { get; }
 The point the call is running at, as one value. In a server side function, the point its
 evaluation runs at. A function stream at several points branches on it, for example to write at
 `AfterInput` and check at `BeforePhysics`.
+
+### `CallsWhilePaused`
+
+```
+bool KRPC.CallsWhilePaused { get; set; }   // per connection, default false
+```
+
+Whether the connection's calls with no context run while a simulation scene is paused. With it
+set, they run at `Paused`. Without it, they wait in the client's queue until the game unpauses,
+then run at `BeforeInput`. It replaces the server-wide `PauseServerWithGame` setting, which 1.0
+removes.
+
+* It governs only calls with no context. A stream, a hold or a batch at `Paused` or a frame point
+  runs as its points say.
+* **Procedures that do not touch the simulation always run**, so a client can connect to a paused
+  game, unpause it, and manage its streams: `GetClientID`, `GetClientName`, `GetStatus`,
+  `GetServices`, `Clients`, `Paused`, `CallsWhilePaused`, the `GameScene` getter, the stream
+  procedures (`AddStream`, `AddFunctionStream`, `AddEvent`, `AddReverseStream`,
+  `AddReverseFunctionStream`, `RemoveStream`, `SetStreamRate`, `SetStreamPhase`), `WaitForPhase`,
+  `ReleaseTick`, `CurrentTick` and `CurrentPhase`. A flag on the procedure marks them.
+* Calls keep their order. An exempt call behind a call that is waiting for the game to unpause
+  waits too. A program that does other work while paused sets `CallsWhilePaused`.
+* The server accepts connections while paused, approval dialog included, whatever any connection's
+  `CallsWhilePaused` says.
 
 ### `StreamSettings`
 
@@ -321,8 +351,30 @@ feeds the vessel its controls, after `AfterInput`.
 * A target written in a hold of the auto-pilot's point is flown as the hold ends.
 * Per vessel, as one loop serves the vessel for every client.
 
-Throws an exception if set to other than exactly one point, or to a frame point or `Paused`, as the loop runs
+Throws an exception if set to other than exactly one point, or to a frame point, `Paused` or `Update`, as the loop runs
 once per tick.
+
+### `PilotInput`
+
+```
+PilotInput SpaceCenter.PilotInput { get; }
+float PilotInput.Pitch { get; set; }    // and Yaw, Roll, Forward, Right, Up,
+                                        // WheelSteer, WheelThrottle
+```
+
+The pilot's own control input for the active vessel, from the keyboard and joystick, before SAS,
+kRPC's control inputs or the auto-pilot are added. Each value is between -1 and 1.
+
+* At `AfterInput`, a read gives this tick's input. At other points it gives the input of the last
+  tick that read one.
+* A write at `AfterInput` replaces the pilot's input for this tick, before the vessel takes it. A
+  program reads the input, filters it and writes it back, which is fly-by-wire (#1245). `Control`
+  adds to the pilot's input in place of replacing it.
+* On EVA and while paused the game reads no input, and the values are 0.
+
+Throws an exception if there is no active vessel, on a write at a point other than `AfterInput`,
+where the game rereads the input from the bindings later in the tick, and on a write while the
+active vessel is a kerbal on EVA, where the game zeroes the input.
 
 ### `AutoPilot.UpdateMode` and `AutoPilot.Update`
 
@@ -449,7 +501,7 @@ Choices this reference made that the design docs had left open, all settled 2026
 
 | Doc | Status | Covers |
 | --- | --- | --- |
-| [scheduling/](scheduling/README.md) | Proposal, design open | The 1.0 design: points, `WaitForPhase`, tick numbers, reverse streams, and the #903 client APIs |
+| [scheduling/](scheduling/README.md) | Design settled, not started | The 1.0 design: points, `WaitForPhase`, tick numbers, reverse streams, and the #903 client APIs |
 | [tick-hold.md](tick-hold.md) | Done, [#1070](https://github.com/krpc/krpc/pull/1070) | `HoldTick`, `ReleaseTick` and `NextTick`. A stopgap |
 | [update-timing.md](update-timing.md) | Done, [#1070](https://github.com/krpc/krpc/pull/1070) | `AutoPilot.UpdateMode`, and the server pinned ahead of the game's scripts |
 | [update-loop.md](update-loop.md) | Done, [#1376](https://github.com/krpc/krpc/pull/1376) | The 0.8 update loop: transport threads, the wait policy, the frame budget, read-ahead |

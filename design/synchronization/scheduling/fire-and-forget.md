@@ -1,7 +1,7 @@
 # Fire-and-forget requests (issue #903)
 
 **Status:** proposal, design agreed (2026-07-03), not started. Planned for after the 1.0 split. Revised
-2026-10-21 for the 0.8 single connection and features negotiated in the handshake. The second of
+2026-10-21 for the 0.8 single connection, and 2026-11-23 for a client that tolerates a response. The second of
 the three #903 designs, see the [index](README.md).
 
 ## Context
@@ -28,17 +28,10 @@ Execution is unchanged — same FIFO ordering, same tick budget, same per-client
 a free flush/barrier. A call marked for out-of-order completion
 ([request-ids.md](../../protocol/request-ids.md) phase 3) is not covered by the fence.
 
-**Version skew — the one hazard**: an older server ignores the unknown field and writes a
-`Response` the client does not expect. Client libraries therefore ask for the
-`no_response` feature in the handshake, and raise a clear "server too old" error on first
-use if it was not granted. The rule is in
-[protocol-version.md](../../protocol/protocol-version.md) under "Additive changes". Old client + new
-server is trivially fine.
-
-**Open, 2026-11-23:** 1.0 adds no features list (D10 in the [scheduling index](README.md#decisions)).
-The alternative to a `no_response` feature is a tolerant client: it keeps the request's slot and
-discards a response if an older server sends one. That costs only the response bytes on an older
-server, and needs no handshake change.
+**Version skew**: an older server ignores the unknown field and sends a response. The client
+keeps the request's slot and discards that response. This costs only the response bytes on an
+older server, and needs no handshake feature, as 1.0 has no features list (D10 in the
+[scheduling index](README.md#decisions)). Old client and new server works unchanged.
 
 **Client APIs**: an option on a batch send (`batch.send(no_response=True)`,
 `b.Send(noResponse: true)`), which also covers the single-call case.

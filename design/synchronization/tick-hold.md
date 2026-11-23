@@ -2,8 +2,8 @@
 
 **Status:** done, merged in [#1070](https://github.com/krpc/krpc/pull/1070), together with
 [the auto-pilot's update timing](update-timing.md). A stopgap for
-[#251](https://github.com/krpc/krpc/issues/251), to be deprecated once
-[tick control](scheduling/tick-control.md) replaces it.
+[#251](https://github.com/krpc/krpc/issues/251), removed in 1.0 in favor of
+`WaitForPhase` ([tick control](scheduling/tick-control.md)).
 
 ## Problem
 

@@ -1,6 +1,6 @@
 # Tick control
 
-**Status:** proposal (2026-11-23), design open. Which tick a program's work runs in, part of
+**Status:** design settled (2026-11-23), not started. Which tick a program's work runs in, part of
 [scheduling](README.md). Replaces [the tick hold](../tick-hold.md) under
 [#251](https://github.com/krpc/krpc/issues/251). Planned for 1.0.
 
@@ -34,8 +34,9 @@ set, the game then stays at that point until the client's next `WaitForPhase` or
 * **`BeforeRender` and `AfterRender` are the frame points.** Each comes once a frame, after the
   frame's ticks, and also while paused, when the tick number it returns stays the same. Each is held
   as a tick point is, at most once a frame.
-* **`Paused` comes once a frame while the game is paused**, before the frame points. Calls with no
-  context run there. With `PauseServerWithGame` on, no point comes while paused.
+* **`Paused` comes once a frame while a simulation scene is paused**, before the frame points, and
+  **`Update` once a frame in a scene with no simulation**. Calls with no context run at `Update`,
+  and at `Paused` for a connection that set `KRPC.CallsWhilePaused`.
 * **Each point of a tick is held at most once.** A tick can therefore be held twice, once at each
   point, each hold with its own `TickHoldTimeout`. A hold taken at a point that has already been
   held and released in this tick waits for the next tick, as `HoldTick` does today.
@@ -92,8 +93,7 @@ the [scheduling index](README.md#decisions)).
 * **The server counts ticks:** each KSP fixed step, each KSA solver step, from the start of the
   game, while the server is stopped too. The first tick is 1, and 0 means no tick is known. The
   number never goes back.
-* **A paused game runs no ticks.** The server updates a paused game with `PauseServerWithGame`
-  off, and those updates keep the tick number. `WaitForPhase` waits for the game to unpause, so a
+* **A paused game runs no ticks.** Its frames keep the tick number. `WaitForPhase` waits for the game to unpause, so a
   client waiting in it cannot unpause the game from the same connection.
 * `KRPC.CurrentTick` reads it. `WaitForPhase` returns it.
 * `StreamUpdate.tick` carries the tick the update's values are from. A client keeps it beside each
