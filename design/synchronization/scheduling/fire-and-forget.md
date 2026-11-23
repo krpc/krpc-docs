@@ -33,8 +33,8 @@ keeps the request's slot and discards that response. This costs only the respons
 older server, and needs no handshake feature, as 1.0 has no features list (D10 in the
 [scheduling index](README.md#decisions)). Old client and new server works unchanged.
 
-**Client APIs**: an option on a batch send (`batch.send(no_response=True)`,
-`b.Send(noResponse: true)`), which also covers the single-call case.
+**Client APIs**: an option on a batch (`batch.send(no_response=True)`, `b.Send(noResponse: true)`),
+and on a single `submit` ([Python](clients/python.md#9-fire-and-forget)).
 
 ## Documentation
 

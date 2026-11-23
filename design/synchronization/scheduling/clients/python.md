@@ -263,28 +263,93 @@ print(alt.result())
   phase inside a hold, otherwise at `BeforeInput`.
 * `phase` takes one phase. `hold` is not offered: a batch that holds is the lockstep loop.
 
-## 9. Fire-and-forget
-
-After the split:
+A loop of batches at a phase needs pacing. `send` returns at once, so the loop waits on a future
+before building the next batch, or batches queue faster than the server runs them:
 
 ```python
+while True:
+    with conn.batch(phase=TickPhase.after_input) as batch:
+        alt = batch.submit(getattr, flight, "mean_altitude")
+        batch.submit(setattr, vessel.control, "pitch", law(last_alt))
+    last_alt = alt.result()
+```
+
+The writes land at the phase, and the game does not wait. They are computed from the previous
+batch's reads, a tick old at best, as Python computes only between batches:
+
+| Loop | The body's calls run | Its writes use | The game waits |
+| --- | --- | --- | --- |
+| `ticks(p)` | At `BeforeInput` of a later tick | Streams from this tick | No |
+| A batch at `p` | At `p`, in the next occurrence | The previous batch's results | No |
+| `ticks(p, hold=True)` | At `p`, in this tick | Streams from this tick | Yes |
+
+To read, compute and write in one tick without stalling the game, use a server side function at
+the phase, or a reverse stream of one.
+
+## 9. Fire-and-forget
+
+After the split. A call sent with no response returns at once, and the server sends nothing back:
+
+```python
+conn.submit(setattr, vessel.control, "pitch", 0.1, no_response=True)
+```
+
+`submit` then returns `None`. `no_response` is keyword-only and taken out before the other
+keywords go to the procedure, as `phases` is on `add_stream`.
+
+Most programs need no option: a future that is never read has its response decoded and dropped.
+`no_response` saves the response bytes, which matters on a slow link such as a serial port.
+
+A batch takes it too:
+
+```python
+batch = conn.batch()
+batch.submit(setattr, vessel.control, "pitch", 0.1)
+batch.submit(setattr, vessel.control, "yaw", -0.2)
 batch.send(no_response=True)
 ```
 
-The batch's futures are then never completed. `submit` gets no such option: a single call with no
-response is a batch of one.
+The `with` form takes it when the batch is made, as the batch sends on leaving the block:
+
+```python
+with conn.batch(no_response=True) as batch:
+    batch.submit(setattr, vessel.control, "pitch", 0.1)
+```
+
+* The futures `batch.submit` returns are never completed, and an error is logged by the server
+  only.
+* It combines with `phase`: `conn.batch(phase=TickPhase.after_input, no_response=True)`.
+* The batch's own `submit` takes no `no_response`. The batch decides for all its calls.
 
 ## 10. asyncio
 
-After the split. No async service classes. A future wraps:
+After the split, in a design of its own
+([python-asyncio-client.md](../../../../issues/python-asyncio-client.md)). This section checks
+that the design above gives an asyncio client every piece it needs, so that work is client code
+only, with no protocol or server change.
+
+A call already bridges, as `submit` returns a `concurrent.futures.Future`:
 
 ```python
 alt = await asyncio.wrap_future(conn.submit(getattr, flight, "mean_altitude"))
 ```
 
-A thin `conn.submit_async` returning an `asyncio.Future` can follow
-([python-asyncio-client.md](../../../../issues/python-asyncio-client.md)). An async form of
-`ticks`, `async for tick in conn.ticks_async(...)`, is left until there is demand.
+| An asyncio program needs | Built from | Gap |
+| --- | --- | --- |
+| A call that does not block the event loop | `submit` and `wrap_future` | None |
+| Many calls in flight from one loop | `submit`, over request ids (#1175) | None |
+| A write with no reply | Reverse stream `update`, `submit(..., no_response=True)` | None |
+| Awaiting a stream's next value | `add_sample_callback`, completing an `asyncio` future through `call_soon_threadsafe` | No helper yet |
+| Awaiting an event | `Event.add_callback`, the same way | No helper yet |
+| A lockstep loop | `wait_for_phase` through `submit`, `release_tick` in a `finally` | No `async for`, as `conn.ticks` is a blocking generator |
+| A stream or reverse stream ending | `add_end_callback` | None |
+| Reading a property | Only through `submit` | A property read on a service object blocks the loop. The lambda form ([python-lambda-calls.md](../../../../issues/python-lambda-calls.md)) makes `submit(lambda: flight.mean_altitude)` the readable spelling |
+| Cancelling a call | Nothing | Cancelling the awaiting task leaves the call to run on the server ([call-cancellation-and-deadlines.md](../../../../issues/call-cancellation-and-deadlines.md)) |
+| Connecting | `krpc.connect`, which blocks | `loop.run_in_executor` works, or an async `connect` |
+
+Every gap is a client helper, apart from cancellation, which is a protocol feature in its own
+right and optional for asyncio. The async design decides the helpers: `submit_async`, an async
+iterator over a stream's samples, `async for` over ticks, and async `connect`.
 
 ## Settled
 
