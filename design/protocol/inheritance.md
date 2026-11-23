@@ -1,8 +1,8 @@
 # Inheritance for remote objects (issue #905)
 
-**Status:** in progress. Phase 1 is split into a stack: server and schema, then the Python client.
-Phase 2 sits on top of it, with in-game tests not yet run.
-Neither branch has a pull request yet. The other clients and docgen follow. Written against `krpc` at
+**Status:** in progress. Phase 1 is built for the server, the schema, every client and the HTTP
+gateway's docs, with phase 2 on top. The UI and Drawing in-game tests passed on 2026-11-05,
+through the Python client. No pull request yet. Written against `krpc` at
 version 0.8.0. Targets 1.0, as no part of it breaks a client (ruled 2026-11-11).
 
 [Issue #905](https://github.com/krpc/krpc/issues/905) asks for service class hierarchies to reach
@@ -49,6 +49,8 @@ module discovery (`Part.modules_of_type`).
 | Generic base class | Scanner error if `[KRPCClass]` | Clients have no generics for classes. Drawing drops its type parameter |
 | Base in another service | Allowed. `base` is a service-qualified name | The #900 case: `TestFlight.FailureModule : SpaceCenter.Module` |
 | Abstract base class | Exposed like any other class | The server never returns an instance whose runtime type is abstract |
+| Base class with no members | Allowed. Ruled 2026-11-23 | It describes a purely logical hierarchy, such as one that only types a list |
+| Inheritance in server side functions | As in a program. An object passes where its base class is expected, `KRPC.Expression.IsInstance` tests an object's class, and `Cast` to a derived class is checked when the function runs. Ruled 2026-11-23 | A function is written like a program, so it must accept what a program accepts |
 
 ## Wire and schema
 
@@ -57,7 +59,7 @@ module discovery (`Part.modules_of_type`).
 ```proto
 message Class {
   ...
-  string base = 5;  // "Service.Class", empty for none
+  string base = 6;  // "Service.Class", empty for none
 }
 ```
 
@@ -102,12 +104,14 @@ rare, and the RPC is additive. Revisit B if a polymorphic collection turns out t
 | Client | Generated form | Notes |
 | --- | --- | --- |
 | Python | `class Button(Control)` in stubs and in the dynamic client | The dynamic client builds classes in dependency order |
-| C# | `class Button : Control` | Checked: no generated C# name is an unqualified `Object` |
-| C++ | Restructure `krpc::Object<T>` | CRTP blocks a base. Split the equality and hashing helpers from the base, or template the leaf only |
-| Java | `class Button extends Control` | |
-| Lua | Metatable chain | Dynamic, so no clientgen |
+| C# | `class Button : Control` | Checked: no generated C# name is an unqualified `Object`. `Bind` and `Bound` take `new` where a base has them too |
+| C++ | `class Button : public Control` | `RemoteObject<T>` takes the root class of a hierarchy as `T`, so equality, ordering and hashing work within one hierarchy. A derived constructor sets the printed name. The conformance testee converts a held object to its base with a thrown pointer |
+| Java | `class Button extends Control` | `Bound` extends the nearest base's `Bound`, as a hiding static `bind` must return a subtype. `equals` compares ids alone |
+| Lua | `_base` set, and the base's instance members copied | Dynamic, so no clientgen. Penlight copies members when it creates a class, so the client derives each class once every service has its members |
+| JavaScript | `interface Circle extends DerivedObject<Shape, "TestService.Circle">`. Each connection links the prototype of `Circle` to that of `Shape` | A brand maps the class's own name to `boolean` and each base's name to `true`, so a `Circle` passes as a `Shape` and not the reverse. The object cache moves an object of a base class to a derived class when one arrives as that |
 | cnano | No change | Objects are `typedef krpc_object_t`, so base functions already accept a derived handle. Keeps the flattened functions, as C has no classes to hang the base functions on |
-| docgen | Base class line plus "inherited from" links | Members are listed on the declaring class. Each language shows the base once its client derives its classes, as the docs then promise that a derived object goes where its base is expected. Python has the `Bases:` line |
+| docgen | Base class line plus "inherited from" links | Members are listed on the declaring class. Each language shows the base once its client derives its classes, as the docs then promise that a derived object goes where its base is expected. Python has a `Bases:` line and one "Inherited from" line per ancestor |
+| HTTP gateway | No change: a path per procedure, flattened copies included | A base path takes a derived object's id. Ruled 2026-11-23, with cnano: the API pages list every function and path, and mark each one a class has for an inherited member, so a program knows the hierarchy is there |
 
 Option A adds a cast helper per client: `conn.cast(obj, FailureModule)`, `obj.as<FailureModule>()`,
 and similar. The cast throws an exception if the runtime class is not a subclass of the requested
@@ -135,13 +139,23 @@ Each phase is mergeable on its own.
    * `Class.base` and the JSON key.
    * The scanner places each member on its declaring class, keeps the flattened copies, and
      reports the new errors.
-   * clientgen for Python, C#, C++ and Java, the dynamic Python and Lua clients, and docgen.
-   * Conformance tests for skipping inherited members and for tolerating an unknown base.
+   * clientgen for Python, C#, C++, Java and JavaScript, the dynamic Python, Lua and JavaScript
+     clients, and docgen. The HTTP gateway's docs come after the clients.
+   * Server side functions. `KRPC.Expression.IsInstance(value, type)`, and `Cast` to a derived
+     class checked when the function runs, failing with `KRPC.InvalidOperationException`. The
+     compilers accept an object where its base class is expected, and compile the language's type
+     test and cast: `isinstance` and `typing.cast` in Python, `instanceof` and
+     `types.nullable(cls).cast` in JavaScript, `is` and `(Circle)shape` in C#. C# tests a captured
+     object on the server too, as the client knows its class only as the class it was returned as.
+     The other clients build the functions through the expression API.
+   * Conformance tests for inherited members, a derived object passed as its base, calling the
+     declaring class's procedure, an unknown base, a base in another service, and equality with an
+     object returned as its base. The third test needs the `inheritance` profile, which cnano does
+     not have, as it calls the flattened copies.
    * A TestServer hierarchy for those tests: `TestService.Shape` and `Circle`. Moved here
      from phase 2, as the tests need it.
-   * Built as a stack: a class named `Object` in the generated code, then the server and schema,
-     then the Python client as the proof of concept. The other clients and docgen follow once
-     Python is done.
+   * Built in order: a class named `Object` in the generated code, then the server and schema,
+     then the Python client as the proof of concept, then the other clients and their docgen.
    * A class named `Object`, as UI will expose, shadowed `krpc::Object<T>` in each generated C++
      constructor and `java.lang.Object` in each generated Java structure. The fix qualifies both,
      and adds `TestService.Object` so the client builds cover it. C# was not affected.
@@ -151,9 +165,8 @@ Each phase is mergeable on its own.
      else. Expose `Drawable`, `Path`, `FramedPath` and `SphereShape`.
      `MapMarker` and `NavballMarker` implement `IDrawable` and do not derive from `Drawable<T>`,
      so they stay outside the hierarchy unless they are rebased.
-   * Built as a fourth branch on the stack, on top of the Python client, so the Python in-game
-     tests run end to end. Each base gets an API reference page. The derived pages of a language
-     list the inherited members until its client filters the flattened copies.
+   * Each base gets an API reference page. A derived class's page names its base and lists the
+     members it inherits, linking to them on the base's page.
 3. **SpaceCenter robotics.** Add a `RoboticServo` base. The change is additive, as the flattened
    copies stay.
 4. **Runtime type and casts.** `KRPC.GetObjectClass` plus the client cast helpers. Then the #900
@@ -178,14 +191,23 @@ Inheritance needs no constructor support. A C# constructor is not inherited.
 
 ## Open points
 
-* Whether `[KRPCClass]` on a base should require at least one member. Lean no: an empty base is
-  still useful for typing a list.
-* Interfaces, if the deployable or spatial cases ever earn them. They would need a repeated
-  `interfaces` field, and the cnano and Lua mapping.
-* Python stubs: when the server adds members to a stub class, for example with extension members
-  from a mod, the client builds a per-connection subclass of it (`_client_class`). A derived stub
-  class still derives from the shared stub base, so it misses those members. This first matters
-  for the phase 4 module work, where a mod class derives from `SpaceCenter.Module`.
-* Flattened copies of extension members. A member a mod adds to `SpaceCenter.Module` would be
-  copied onto subclasses in other services, so the copies depend on which mods are installed.
-  Settle this with the phase 4 design.
+* Interfaces: out of scope for now (ruled 2026-11-23). They would let unrelated classes share a
+  role, such as the deployable parts (`Antenna`, `Leg`, `Radiator`, `SolarPanel`, `Wheel`) or the
+  objects with a position and a reference frame (`Vessel`, `CelestialBody`, `Part`,
+  `DockingPort`, `Node`), so one function or list takes any of them. They would need a repeated
+  `interfaces` field, flattened copies for each implementing class, and a mapping in every client.
+  cnano and Lua have no interfaces, and a class can implement several, so the client forms differ
+  more than for a single base.
+* Narrowing in server side functions: a compiler could type a variable as the tested class inside
+  the branch of an `isinstance`, `instanceof` or `is` test, as the type checkers of Python and
+  TypeScript do. Without it, a function casts explicitly. JavaScript's cast form,
+  `types.nullable(cls).cast`, is awkward, as TypeScript's `as` is erased before the compiler sees
+  the source.
+* Extension members of a base class. A mod can add a member to another service's class, such
+  as `SpaceCenter.Module`. The scanner adds the procedure to that class alone, and copies nothing
+  onto its subclasses, as C# reflection does not see an extension method as a member of a
+  derived class. Copying would make the procedures of a class in one service depend on which other
+  mods are installed. Proposed: keep it so. A client that derives its classes reaches the member
+  through the base class, and cnano and HTTP call the base's procedure with a derived object. A
+  conformance test of a TestServer extension member on `Shape`, called on a `Circle`, would pin
+  this down.
