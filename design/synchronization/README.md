@@ -38,8 +38,9 @@ falls in the tick.
 | [fire-and-forget.md](fire-and-forget.md) | Proposal, not started | `Request.no_response`, negotiated in the handshake |
 | [reverse-streams.md](reverse-streams.md) | Proposal, not started | A registered call whose arguments the client pushes, applied at most once per tick, latest wins |
 
-The last three are [#903](https://github.com/krpc/krpc/issues/903), tracked as one issue and
-planned for 1.0. Each ships on its own, in the order listed, and each makes the next smaller.
+The last three are [#903](https://github.com/krpc/krpc/issues/903), tracked as one issue. Each
+ships on its own, in the order listed, and each makes the next smaller. Reverse streams are planned
+for 1.0, with tick control, as they add `KRPC` RPCs. The other two follow the 1.0 split.
 
 ## Related docs elsewhere
 

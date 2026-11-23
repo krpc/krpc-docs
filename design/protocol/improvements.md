@@ -163,8 +163,9 @@ rungs: a non-blocking `submit` returning a future and explicit batches (protocol
 already support multi-call requests — no server work); a `no_response` flag on `Request` for fire-and-forget (a feature negotiated
 in the handshake); and reverse streams — register a call, push latest-wins argument
 updates applied at most once per tick, with errors delivered via the #877 stream
-invalidation convention. Planned for 1.0 as additions on the 0.8 single connection, see
-[protocol-compatibility.md](../protocol-compatibility.md).
+invalidation convention. Additions on the 0.8 single connection, see
+[protocol-compatibility.md](../protocol-compatibility.md). Reverse streams are planned for 1.0, the
+other two rungs for after the 1.0 split.
 
 Server side functions (#1124 to #1130) cover part of the batching rung: `KRPC.RunFunction` runs
 several calls, setters included, in one request and one physics tick. Fire-and-forget and

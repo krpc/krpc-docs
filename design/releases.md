@@ -424,6 +424,22 @@ KSP-AVC (`kRPC.version`, generated in `BUILD.bazel`):
   as latest across all trains. It becomes `https://github.com/krpc/krpc/releases/tag/ksp-v<version>`,
   generated from the KSP version.
 
+## Before the split
+
+**1.0 settles each interface whose change forces trains to release together.** After the split,
+two kinds of change cost a release of most trains:
+
+| Change | Cost after the split |
+| --- | --- |
+| A protocol version bump, or a break in the `KRPC` service | A major release of every client and both games |
+| A change to the interface between generated stubs and a client runtime | A major release of that client, and new stubs from both games |
+
+So 1.0 holds the work that fixes these interfaces: inheritance, which changes the generated code;
+tick control, whose design is open and could need protocol version 3; reverse streams and function
+release, which change the `KRPC` service; and the breaking client fixes. An addition negotiated in
+the handshake, or work inside one train, follows the split on that train. The work for each is
+listed in [RELEASE_PLAN.md](../RELEASE_PLAN.md).
+
 ## Versions at the split
 
 | Train | First version |

@@ -17,14 +17,16 @@ The **Issue** column says what tracks the item:
 * —: no issue, the design doc in the last column tracks the work.
 
 The milestone goes on the PRs, and on a GitHub issue: 0.8 is `ksp-v0.8.0`, 1.0 is `ksp-v1.0.0`.
-Until the release trains split, client PRs take the KSP milestone too.
+Until the release trains split, client PRs take the KSP milestone too. Work after the split takes
+no milestone.
 Finished items are collapsed under **Done** in each section.
 
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; the `krpc-cnano` vcpkg port is in review |
-| ⬜ | [1.0](#10-release-trains-clients-inheritance-and-synchronization) | Release trains, the Go and Rust clients, custom transports, C-nano on more microcontrollers, inheritance and synchronization, server side function follow-ups | 1 of 24 done; tick control has a 0.7 stopgap |
+| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: inheritance, tick control, reverse streams, function release, breaking client fixes, transports outside `core` | 1 of 9 done; tick control has a 0.7 stopgap |
+| ⬜ | [After the split](#after-the-split) | Each train on its own: the Go and Rust clients, custom transports, non-blocking calls, C-nano on more microcontrollers, server side function follow-ups | 0 of 17 done |
 
 ## 0.7: server-side functions, streams and events, service improvements
 
@@ -269,51 +271,35 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 
 </details>
 
-## 1.0: release trains, clients, inheritance and synchronization
+## 1.0: stable interfaces, then the release trains split
 
-Separate release trains for the games, the clients and the tools. The Go and Rust clients, custom
-transports in every client, and C-nano on more microcontrollers. The rest of meta-issue #906, and
-the server side function follow-ups.
+1.0 settles what would force several trains to release together once they split: the protocol
+version, the interface between generated stubs and each client runtime, and the `KRPC` service
+that ships in every runtime. Then the trains split. Additive work ships after the split, on its
+own train: see [After the split](#after-the-split) and "Before the split" in
+[releases.md](design/releases.md#before-the-split).
 
 ### Release trains
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Release trains: one for each game mod, one per client and one for the tools, each with its own versions, tags, changelogs and docs site | — | [releases.md](design/releases.md) |
+| ⬜ | Release trains: one for each game mod, one per client and one for the tools, each with its own versions, tags, changelogs and docs site; the game stub packages; and a ruling on the stub-only revision, the one way to avoid a game release after a client major | — | [releases.md](design/releases.md) |
 
-### Inheritance and synchronization
+### Protocol, generated code and the `KRPC` service
 
-The rest of meta-issue #906 ([protocol/improvements.md](design/protocol/improvements.md)), built on
-the 0.8 single connection and covered by the conformance suite as it lands. Each item is an
-addition on protocol version 2, so 0.8 clients keep working: see
+The rest of meta-issue #906 ([protocol/improvements.md](design/protocol/improvements.md)) that
+fixes an interface, covered by the conformance suite as it lands. Each item aims to be an addition
+on protocol version 2, so 0.8 clients keep working: see
 [protocol-compatibility.md](design/protocol-compatibility.md).
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Protocol improvements (meta issue) | [#906](https://github.com/krpc/krpc/issues/906) | [protocol/improvements.md](design/protocol/improvements.md) |
-| 🚧 | Non-blocking calls and batching, fire-and-forget, client to server streams | [#903](https://github.com/krpc/krpc/issues/903), **add milestone** | [synchronization/non-blocking-calls.md](design/synchronization/non-blocking-calls.md), [synchronization/fire-and-forget.md](design/synchronization/fire-and-forget.md), [synchronization/reverse-streams.md](design/synchronization/reverse-streams.md); `KRPC.RunFunction` (#1124) already runs a batch in one tick |
-| 🚧 | Tick control: which tick calls run in, where in it, and one call or batch per tick, replacing the tick hold stopgap | [#251](https://github.com/krpc/krpc/issues/251), **add milestone** | [synchronization/tick-control.md](design/synchronization/tick-control.md), design open, including where in a tick calls run; [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap |
-| 🚧 | Inheritance for remote objects; additive, flattened copies kept, UI and Drawing first, then robotics and #900 modules. Phases 1 and 2 built, in-game tests not yet run, not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
-
-### Clients
-
-| | Feature | Issue | Design doc |
-| --- | --- | --- | --- |
-| 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
-| ⬜ | Rust client; kladd, the author of the third-party `krpc-client` crate, is looking into it | — | — |
-| ⬜ | Custom transports in every client, as C-nano has: the program supplies the functions that send and receive | [client-custom-transports.md](issues/client-custom-transports.md) | — |
-| ⬜ | Python: asyncio conveniences over `submit`, which comes with #903 | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
-
-### C-nano on microcontrollers
-
-| | Feature | Issue | Design doc |
-| --- | --- | --- | --- |
-| ⬜ | CI: compile the Arduino library with arduino-cli for each board, as the library failed to compile from 0.5.4 to 0.7.0 unnoticed (phase 2) | [cnano-arduino-ci.md](issues/cnano-arduino-ci.md) | [cnano-arduino.md](design/cnano-arduino.md) |
-| ⬜ | More Arduino boards: the unchecked official boards, then the ESP32, RP2040, Teensy and STM32 cores | [cnano-arduino-boards.md](issues/cnano-arduino-boards.md) | [cnano-arduino.md](design/cnano-arduino.md) |
-| ⬜ | An ESP-IDF component with UART and TCP/IP transports, published to the ESP Component Registry | [cnano-esp-idf.md](issues/cnano-esp-idf.md) | — |
-| ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
-| ⬜ | C-nano: streams and events on every transport, polled from the program's loop with no thread; TCP/IP first, serial IO once #1204 is in | [cnano-streams-and-events.md](issues/cnano-streams-and-events.md) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
-| ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit (phases 1 and 2; the C-nano client API is the row above) | [#1204](https://github.com/krpc/krpc/issues/1204), **add milestone** | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
+| 🚧 | Inheritance for remote objects; additive, flattened copies kept, UI and Drawing first, then robotics and #900 modules. In 1.0 as it changes the shape of every client's generated code. Phases 1 and 2 built, in-game tests not yet run, not yet submitted; the other clients and docgen to do | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
+| 🚧 | Tick control: which tick calls run in, where in it, and one call or batch per tick, replacing the tick hold stopgap, which is deprecated. The one item that could need protocol version 3: at least the design is settled and checked against version 2 in 1.0 | [#251](https://github.com/krpc/krpc/issues/251), **add milestone** | [synchronization/tick-control.md](design/synchronization/tick-control.md), design open, next is the `TimingManager` measurement; [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap |
+| ⬜ | Reverse streams: client to server streams, with the `KRPC` RPCs and the handshake features list; their place in the tick is decided with tick control | [#903](https://github.com/krpc/krpc/issues/903), **add milestone** | [synchronization/reverse-streams.md](design/synchronization/reverse-streams.md) |
+| ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen**, **add milestone** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
+| ⬜ | Clients: the breaking fixes to generated names, the runtime API and relied-on behavior, done in 1.0 or ruled out | [client-breaking-fixes-before-1-0.md](issues/client-breaking-fixes-before-1-0.md) | — |
 
 ### Server
 
@@ -332,19 +318,46 @@ addition on protocol version 2, so 0.8 clients keep working: see
 
 </details>
 
+## After the split
+
+Work planned once the trains split. Each item is an addition on protocol version 2, or stays inside
+one train, so it ships on its own train's next release. These PRs take no milestone, as
+[releases.md](design/releases.md#planning-without-milestones) plans.
+
+### Clients
+
+| | Feature | Train | Issue | Design doc |
+| --- | --- | --- | --- | --- |
+| 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | Go, from `go-v0.1.0` | — | [go-client.md](design/go-client.md) |
+| ⬜ | Rust client; kladd, the author of the third-party `krpc-client` crate, is looking into it | Rust | — | — |
+| ⬜ | Custom transports in every client, as C-nano has: the program supplies the functions that send and receive | Each client | [client-custom-transports.md](issues/client-custom-transports.md) | — |
+| ⬜ | Non-blocking calls and batching (`submit`), then fire-and-forget, negotiated in the handshake; `KRPC.RunFunction` (#1124) already runs a batch in one tick | Each client, and KSP and KSA for fire-and-forget | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/non-blocking-calls.md](design/synchronization/non-blocking-calls.md), [synchronization/fire-and-forget.md](design/synchronization/fire-and-forget.md) |
+| ⬜ | Python: asyncio conveniences over `submit` | Python | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
+
+### C-nano on microcontrollers
+
+| | Feature | Train | Issue | Design doc |
+| --- | --- | --- | --- | --- |
+| ⬜ | CI: compile the Arduino library with arduino-cli for each board, as the library failed to compile from 0.5.4 to 0.7.0 unnoticed (phase 2) | C-nano | [cnano-arduino-ci.md](issues/cnano-arduino-ci.md) | [cnano-arduino.md](design/cnano-arduino.md) |
+| ⬜ | More Arduino boards: the unchecked official boards, then the ESP32, RP2040, Teensy and STM32 cores | C-nano | [cnano-arduino-boards.md](issues/cnano-arduino-boards.md) | [cnano-arduino.md](design/cnano-arduino.md) |
+| ⬜ | An ESP-IDF component with UART and TCP/IP transports, published to the ESP Component Registry | C-nano | [cnano-esp-idf.md](issues/cnano-esp-idf.md) | — |
+| ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | C-nano | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
+| ⬜ | C-nano: streams and events on every transport, polled from the program's loop with no thread; TCP/IP first, serial IO once #1204 is in | C-nano | [cnano-streams-and-events.md](issues/cnano-streams-and-events.md) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
+| ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit (phases 1 and 2; the C-nano client API is the row above) | KSP, then each client for phase 2 | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
+
 ### Server side function follow-ups
 
-Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130).
+Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Function release is in
+1.0, as it changes the `KRPC` service.
 
-| | Feature | Issue | Design doc |
-| --- | --- | --- | --- |
-| ⬜ | Function release: a client releases the functions it no longer needs | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen**, **add milestone** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
-| ⬜ | Shared nodes compiled once, removing the `MaxNodes` bound | — | [server-side-functions/shared-nodes.md](design/server-side-functions/shared-nodes.md) |
-| ⬜ | Batched tree construction, gated on measuring real tree sizes | — | [server-side-functions/batched-tree-construction.md](design/server-side-functions/batched-tree-construction.md) |
-| ⬜ | C# functions with statements | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
-| ⬜ | Yielding procedures: deferred calls and resumable functions | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
-| ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
-| ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
+| | Feature | Train | Issue | Design doc |
+| --- | --- | --- | --- | --- |
+| ⬜ | Shared nodes compiled once, removing the `MaxNodes` bound | KSP and KSA | — | [server-side-functions/shared-nodes.md](design/server-side-functions/shared-nodes.md) |
+| ⬜ | Batched tree construction, gated on measuring real tree sizes | Each client | — | [server-side-functions/batched-tree-construction.md](design/server-side-functions/batched-tree-construction.md) |
+| ⬜ | C# functions with statements | C# | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
+| ⬜ | Yielding procedures: deferred calls and resumable functions | KSP and KSA, then each client | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
+| ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | KSP and KSA, then each client | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
+| ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | KSP and KSA | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
 
 ## Not scheduled
 

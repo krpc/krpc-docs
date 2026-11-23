@@ -1,6 +1,6 @@
 # Fire-and-forget requests (issue #903)
 
-**Status:** proposal, design agreed (2026-07-03), not started. Planned for 1.0. Revised
+**Status:** proposal, design agreed (2026-07-03), not started. Planned for after the 1.0 split. Revised
 2026-10-21 for the 0.8 single connection and features negotiated in the handshake. The second of
 the three #903 designs, see the [index](README.md#how-calls-reach-a-tick).
 

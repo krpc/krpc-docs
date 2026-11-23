@@ -1,6 +1,6 @@
 # Non-blocking calls and batching (issue #903)
 
-**Status:** proposal (2026-10-25), not started. Planned for 1.0. Client APIs only, with no
+**Status:** proposal (2026-10-25), not started. Planned for after the 1.0 split. Client APIs only, with no
 protocol or server change. Builds on the request-ids reader that shipped in 0.8
 ([#1219](https://github.com/krpc/krpc/pull/1219)). The first of the three #903 designs, see the
 [index](README.md#how-calls-reach-a-tick).

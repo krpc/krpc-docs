@@ -9,6 +9,10 @@ adds the rest of [#906](https://github.com/krpc/krpc/issues/906) and the server 
 follow-ups. The aim is that 1.0 stays on protocol version 2, so a 0.8 client works against a 1.0
 server without the new features.
 
+Since 2026-11-23, 1.0 carries only the items that fix an interface: tick control, reverse streams,
+function release and inheritance. The other items here follow the 1.0 split, each on its own
+train, under the same rules. See "Before the split" in [releases.md](releases.md#before-the-split).
+
 ## Verdict
 
 Every 1.0 item can land as an addition, given the rules below. Tick control
