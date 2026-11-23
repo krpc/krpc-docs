@@ -161,7 +161,7 @@ the client.
 [fire-and-forget.md](../synchronization/scheduling/fire-and-forget.md) and [reverse-streams.md](../synchronization/scheduling/reverse-streams.md). Three phased
 rungs: a non-blocking `submit` returning a future and explicit batches (protocol/server
 already support multi-call requests — no server work); a `no_response` flag on `Request` for fire-and-forget (a feature negotiated
-in the handshake); and reverse streams — register a call, push latest-wins argument
+in the handshake); and reverse streams — register a call, send latest-wins argument
 updates applied at most once per tick, with errors delivered via the #877 stream
 invalidation convention. Additions on the 0.8 single connection, see
 [protocol-compatibility.md](../protocol-compatibility.md). Reverse streams are planned for 1.0, the
@@ -177,7 +177,7 @@ setters in the reporting user's measurement — which makes closed-loop control 
 client painfully slow.
 
 **Sketch.** Two complementary directions from the issue: (a) a *reverse stream* — the
-client registers a procedure call whose argument it then pushes repeatedly without
+client registers a procedure call whose argument it then sends repeatedly without
 waiting for responses (fire-and-forget, analogous to receive streams); and/or (b)
 *batching* — submit several calls in one request. Note the wire protocol's `Request`
 already carries `repeated ProcedureCall`, so part of the batching story may be client API

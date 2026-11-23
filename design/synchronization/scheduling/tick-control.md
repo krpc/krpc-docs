@@ -96,7 +96,8 @@ the [scheduling index](README.md#decisions)).
 * **A paused game runs no ticks.** Its frames keep the tick number. `WaitForPhase` waits for the game to unpause, so a
   client waiting in it cannot unpause the game from the same connection.
 * `KRPC.CurrentTick` reads it. `WaitForPhase` returns it.
-* `StreamUpdate.tick` carries the tick the update's values are from. A client keeps it beside each
+* `StreamUpdate.tick` carries the tick the update's values are from: where a value last changed, or
+  last ran for a stream with `changesOnly` off. A client keeps it beside each
   stream's value.
 
 ## Removals

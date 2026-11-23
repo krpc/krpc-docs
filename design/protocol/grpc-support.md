@@ -110,7 +110,7 @@ connection. gRPC has no connection the application can see. The bridge models on
 | Per-client FIFO execution | None across calls; ordered only within one streaming call | Gap; the `Session` call recovers it |
 | Batching: several calls in one tick ([non-blocking-calls.md](../synchronization/scheduling/non-blocking-calls.md)) | None. A batch RPC with a `oneof` per procedure would be enormous. The bridge can coalesce concurrent calls into one tick, with no guarantee they land together | Gap |
 | Fire-and-forget ([fire-and-forget.md](../synchronization/scheduling/fire-and-forget.md)) | None. A unary call always responds, though an empty response is cheap. A client-streaming call carries one-way messages | Workaround |
-| Reverse streams, latest-wins pushes ([reverse-streams.md](../synchronization/scheduling/reverse-streams.md)) | Client-streaming RPC, which delivers every message. The bridge implements latest-wins | Partial |
+| Reverse streams, latest-wins updates ([reverse-streams.md](../synchronization/scheduling/reverse-streams.md)) | Client-streaming RPC, which delivers every message. The bridge implements latest-wins | Partial |
 | Remote objects | None; ids are message fields | Gap, by design |
 | Objects and state tied to a client session | None | Gap; the `Session` call models it |
 | Client name, handshake | Metadata | Direct |

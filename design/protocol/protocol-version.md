@@ -127,7 +127,7 @@ against these rules.
 
 **A feature that changes how a request is read is negotiated in the handshake.** An older server
 ignores an unknown field without an error. It would send a response to a `no_response` request, and
-drop a reverse stream push.
+drop a reverse stream update.
 
 * The client lists the features it wants in `ConnectionRequest.features`. The server lists the ones
   it granted in `ConnectionResponse.features`.
