@@ -56,7 +56,7 @@ set, the game then stays at that phase until the client's next `WaitForPhase` or
 ### A Lockstep Loop
 
 ```python
-pitch = conn.add_stream(getattr, flight, "pitch")
+pitch = conn.add_stream(lambda: flight.pitch)
 pitch.phase = TickPhase.after_input
 try:
     while True:
@@ -77,7 +77,7 @@ A batch headed by `WaitForPhase` runs in the next tick, and the game does not wa
 ```python
 batch = conn.batch()
 batch.submit(conn.krpc.wait_for_phase, TickPhase.before_input, False)
-alt = batch.submit(getattr, flight, "mean_altitude")
+alt = batch.submit(lambda: flight.mean_altitude)
 batch.send()
 ```
 

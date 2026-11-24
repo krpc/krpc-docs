@@ -56,7 +56,7 @@ What a program gets, by mechanism. Python stands for every client. Each is built
 
 | Mechanism | Sketch | Gives | Release |
 | --- | --- | --- | --- |
-| Non-blocking calls | `f = conn.submit(getattr, flight, "pitch")` | A future, no wait for the round trip | After the split |
+| Non-blocking calls | `f = conn.submit(lambda: flight.pitch)` | A future, no wait for the round trip | After the split |
 | Batches | `batch = conn.batch(); batch.submit(...); batch.send()` | Several calls in one tick, one round trip | After the split |
 | asyncio | `await asyncio.wrap_future(conn.submit(...))` | `submit` in async code | After the split |
 | Fire-and-forget | `batch.send(no_response=True)` | Writes with no response bytes | After the split |
@@ -297,7 +297,7 @@ procedure and its arguments in one list, so their settings are keyword-only or l
 | C# | `conn.AddStream (() => flight.MeanAltitude, phases: ..., rate: 10)` |
 | JavaScript | `conn.addStream(() => flight.getMeanAltitude(), phases, rate)` |
 | C++ | `krpc::Stream<double>(conn, flight.mean_altitude_call(), phases, rate)`. The generated `_stream` methods keep the defaults |
-| Python | `conn.add_stream(getattr, flight, "mean_altitude", phases=..., rate=10)`, with `phases` and `rate` keyword-only. The same on `add_event` and `add_reverse_stream` |
+| Python | `conn.add_stream(lambda: flight.mean_altitude, phases=..., rate=10)`, with `phases` and `rate` keyword-only. The same on `add_event` and `add_reverse_stream` |
 | Java | `connection.addStream(phases, rate, flight, "getMeanAltitude")`, an overload with the settings first |
 
 Lua and C-nano have no streams.

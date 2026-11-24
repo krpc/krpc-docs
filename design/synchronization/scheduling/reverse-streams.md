@@ -104,7 +104,10 @@ never does.
 **Client APIs** (Python first, others mirror):
 
 ```python
-rs = conn.add_reverse_stream(setattr, vessel.control, "pitch")
+def set_pitch(value):
+    vessel.control.pitch = value
+
+rs = conn.add_reverse_stream(set_pitch)
 rs.update(0.5)                 # non-blocking, latest wins
 rs.remove()
 ```

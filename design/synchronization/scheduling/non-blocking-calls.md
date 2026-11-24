@@ -30,11 +30,12 @@ The old context manager is replaced for three reasons:
 ## `submit`
 
 A non-blocking call takes the function and its arguments, as `add_stream` does, and returns a
-future:
+future. `set_pitch` and `set_yaw` are each a `def` assigning its parameter to the
+`control` property:
 
 ```python
-f = conn.submit(getattr, flight, "mean_altitude")
-conn.submit(setattr, control, "pitch", 0.1)       # result not needed
+f = conn.submit(lambda: flight.mean_altitude)
+conn.submit(set_pitch, 0.1)                       # result not needed
 conn.submit(control.activate_next_stage)
 f2 = conn.submit(vessel.position, ref)
 alt = f.result()
@@ -42,7 +43,9 @@ alt = f.result()
 
 * **No duplicated API.** The generated stubs are unchanged. `get_call` already builds the
   `ProcedureCall` through the `_build_call_<name>` builders. Setters gain a builder
-  (`_build_call_set_<name>`, in `service.py` beside the getter's), and `get_call` accepts
+  (`_build_call_set_<name>`, in `service.py` beside the getter's). `get_call` turns a lambda of
+  one call, or a `def` of one assignment, into the procedure call
+  ([python-lambda-calls.md](../../../issues/python-lambda-calls.md)), and accepts `getattr` and
   `setattr`.
 * **Chains run on the server.** A lambda or a `KRPC.Expression` is compiled as `add_stream` does,
   and run with `KRPC.RunFunction` (#1124):
@@ -92,12 +95,12 @@ waits for an operation (D32). It uses the same signature:
 
 ```python
 batch = conn.batch()
-f = batch.submit(getattr, flight, "mean_altitude")
-batch.submit(setattr, control, "pitch", 0.1)
+f = batch.submit(lambda: flight.mean_altitude)
+batch.submit(set_pitch, 0.1)
 batch.send()                                      # one request, futures complete together
 
 with conn.batch() as batch:                       # sends on exit
-    batch.submit(setattr, control, "yaw", 0.2)
+    batch.submit(set_yaw, 0.2)
 ```
 
 * `batch.submit` sends nothing. Its future completes after `send()`.
@@ -118,7 +121,7 @@ No generated `krpc.aio` package. An awaitable property setter is not valid Pytho
 getters break the sync API, so async service classes would duplicate every member. Instead:
 
 ```python
-alt = await asyncio.wrap_future(conn.submit(getattr, flight, "mean_altitude"))
+alt = await asyncio.wrap_future(conn.submit(lambda: flight.mean_altitude))
 ```
 
 A thin `conn.submit_async` returning an `asyncio.Future` can follow. See

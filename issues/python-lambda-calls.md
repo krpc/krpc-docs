@@ -19,17 +19,29 @@ Anything else stays a compiled function. `lambda: vessel.flight().mean_altitude`
 
 **Behavior is unchanged.** A compiled function reads captured names once, when compiled, as the `getattr` form does when called. Errors, stream settings and events take the procedure call path, which the lambda then shares.
 
-**Setters** have no lambda form, as an assignment is not an expression. To decide:
+**Setters** have no lambda form, as an assignment is not an expression. Decided 2026-11-24: a `def` whose body is one assignment is a setter call, recognized the same way:
 
-* A `def` whose body is one assignment, `vessel.control.pitch = value`, recognized the same way. For a reverse stream the assigned value is the function's parameter, which each update gives.
-* Keeping `setattr` for setters only.
-* Generated `set_<property>` methods on the stubs, usable as bound methods.
+```python
+def set_pitch(value):
+    vessel.control.pitch = value
+
+conn.add_reverse_stream(set_pitch)
+conn.submit(set_pitch, 0.1)
+```
+
+* The target is `<name>.<property>`, as for a getter. The value is a parameter, a constant or a captured name.
+* A parameter fills the setter's value argument, from `submit`'s arguments or each reverse stream update.
+* A `def` that does more stays a compiled function, so a setter that then waits is the same syntax grown.
+* `getattr` and `setattr` stay supported, alike in every construct that takes a getter or setter: `add_stream`, `add_event`, `get_call`, `submit`, `batch.submit` and `add_reverse_stream`. Each form sends the same procedure call.
+* The docs and examples always use the lambda and `def` forms.
+
+Rejected: generated `set_<property>` methods, which double each settable property in the stubs, the docs and autocomplete, and `lambda v: setattr(...)`, which keeps the property name in a string.
 
 **Work:**
 
 1. A benchmark of adding a stream and of server evaluation, `getattr` against lambda, before and after.
-2. The recognizer in `functioncompiler.py`, used by `add_stream`, `get_call` and so `submit`, with native tests of what is and is not recognized.
-3. The docs and examples switch to lambdas. The `getattr` form stays supported.
-4. The synchronization design docs switch their Python examples to the chosen forms, for getters and setters: [scheduling/clients/python.md](../design/synchronization/scheduling/clients/python.md) and the rest of [design/synchronization/](../design/synchronization/README.md).
+2. The recognizers, for lambdas and one-assignment `def`s, in `functioncompiler.py`, used by `add_stream`, `get_call` and so `submit`, with native tests of what is and is not recognized.
+3. The docs and examples switch to lambdas and one-assignment `def`s. The `getattr` and `setattr` forms stay supported, with tests in each construct.
+4. Done 2026-11-24: the synchronization design docs switched their Python examples to the chosen forms, for getters and setters: [scheduling/clients/python.md](../design/synchronization/scheduling/clients/python.md) and the rest of [design/synchronization/](../design/synchronization/README.md).
 
 The C# and JavaScript clients already build a procedure call from a lambda or arrow function of one call. Java and C++ have no lambda form to match.

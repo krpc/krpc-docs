@@ -7,6 +7,17 @@ latest value, with `rate`, `wait`, `condition`, `add_callback(value)` and `remov
 `conn.add_event(function)` returns an `Event`. `conn.compile` turns a Python function into a
 server side function, and `conn.run` runs one.
 
+**Getters and setters.** Every construct that takes a call, `add_stream`, `add_event`, `get_call`,
+`submit`, `batch.submit` and `add_reverse_stream`, accepts the same forms
+([python-lambda-calls.md](../../../../issues/python-lambda-calls.md)):
+
+| | Preferred, and used in the docs | Also accepted |
+| --- | --- | --- |
+| Getter | `lambda: flight.mean_altitude` | `getattr, flight, "mean_altitude"` |
+| Setter | A `def` of one assignment | `setattr, vessel.control, "pitch"` |
+
+Both columns send the same procedure call.
+
 ## 1. Phases and Tick Numbers
 
 Generated from the `KRPC` service. `TickPhase` is a `[Flags]` enumeration, which clientgen already
@@ -34,13 +45,13 @@ def check(limit: float) -> bool:
 A stream starts at `BeforeInput` with no rate limit, as today:
 
 ```python
-alt = conn.add_stream(getattr, flight, "mean_altitude")
+alt = conn.add_stream(lambda: flight.mean_altitude)
 ```
 
 To start a stream with other settings, pass them as keywords:
 
 ```python
-alt = conn.add_stream(getattr, flight, "mean_altitude",
+alt = conn.add_stream(lambda: flight.mean_altitude,
                       phases=TickPhase.after_input, rate=10)
 landed = conn.add_event(lambda: vessel.situation == Situation.landed,
                         phases=TickPhase.after_input)
@@ -84,7 +95,7 @@ A stream at several phases, with `changes_only=False`, reports each phase's valu
 keep the value from one phase, read it in a callback:
 
 ```python
-alt = conn.add_stream(getattr, flight, "mean_altitude", changes_only=False,
+alt = conn.add_stream(lambda: flight.mean_altitude, changes_only=False,
                       phases=TickPhase.before_physics | TickPhase.after_physics)
 before = {}
 
@@ -112,7 +123,7 @@ In 1.0 the loop calls the generated procedures directly:
 
 ```python
 TickPhase = conn.krpc.TickPhase
-pitch = conn.add_stream(getattr, flight, "pitch",
+pitch = conn.add_stream(lambda: flight.pitch,
                         phases=TickPhase.after_input, changes_only=False)
 
 last = None
@@ -162,7 +173,10 @@ for tick in conn.ticks(TickPhase.after_input, hold=True):
 arguments fixed at registration. Each update gives the remaining arguments:
 
 ```python
-pitch = conn.add_reverse_stream(setattr, vessel.control, "pitch")
+def set_pitch(value):
+    vessel.control.pitch = value
+
+pitch = conn.add_reverse_stream(set_pitch)
 pitch.update(0.5)                    # returns at once, latest wins
 
 group = conn.add_reverse_stream(vessel.control.set_action_group, 5)
@@ -183,7 +197,9 @@ group.update(True)
 * With no arguments fixed, each update gives them all:
   `conn.add_reverse_stream(vessel.control.set_action_group)`, then `update(5, True)`. A bound
   method's instance is always fixed.
-* The setter form needs `setattr` support in `get_call`, which `submit` adds too.
+* A `def` whose body is one assignment of its parameter is a setter call, recognized on the client
+  ([python-lambda-calls.md](../../../../issues/python-lambda-calls.md)). The `setattr` form works
+  too, as in every construct.
 
 **Of a function.** A compiled function, or a Python function `add_reverse_stream` compiles, with
 typed parameters. Each update gives all of them:
@@ -239,8 +255,11 @@ for tick in conn.ticks(TickPhase.after_input, hold=True):
 1.0 (D40). Designed in [non-blocking-calls.md](../non-blocking-calls.md#submit):
 
 ```python
-f = conn.submit(getattr, flight, "mean_altitude")
-conn.submit(setattr, vessel.control, "pitch", 0.1)
+def level():
+    vessel.control.pitch = 0.1
+
+f = conn.submit(lambda: flight.mean_altitude)
+conn.submit(level)
 alt = f.result()
 ```
 
@@ -270,8 +289,8 @@ After the split. A batch sends its calls in one request:
 
 ```python
 with conn.batch(phase=TickPhase.after_input) as batch:
-    alt = batch.submit(getattr, flight, "mean_altitude")
-    batch.submit(setattr, vessel.control, "pitch", 0.1)
+    alt = batch.submit(lambda: flight.mean_altitude)
+    batch.submit(level)
 print(alt.result())
 ```
 
@@ -288,8 +307,8 @@ before building the next batch, or batches queue faster than the server runs the
 ```python
 while True:
     with conn.batch(phase=TickPhase.after_input) as batch:
-        alt = batch.submit(getattr, flight, "mean_altitude")
-        batch.submit(setattr, vessel.control, "pitch", law(last_alt))
+        alt = batch.submit(lambda: flight.mean_altitude)
+        batch.submit(set_pitch, law(last_alt))
     last_alt = alt.result()
 ```
 
@@ -310,7 +329,7 @@ the phase, or a reverse stream of one.
 After the split. A call sent with no response returns at once, and the server sends nothing back:
 
 ```python
-conn.submit(setattr, vessel.control, "pitch", 0.1, no_response=True)
+conn.submit(level, no_response=True)
 ```
 
 `submit` then returns `None`. `no_response` is keyword-only and taken out before the other
@@ -319,12 +338,12 @@ keywords go to the procedure, as `phases` is on `add_stream`.
 Most programs need no option: a future that is never read has its response decoded and dropped.
 `no_response` saves the response bytes, which matters on a slow link such as a serial port.
 
-A batch takes it too:
+A batch takes it too, with `set_yaw` written as `set_pitch` is:
 
 ```python
 batch = conn.batch()
-batch.submit(setattr, vessel.control, "pitch", 0.1)
-batch.submit(setattr, vessel.control, "yaw", -0.2)
+batch.submit(set_pitch, 0.1)
+batch.submit(set_yaw, -0.2)
 batch.send(no_response=True)
 ```
 
@@ -332,7 +351,7 @@ The `with` form takes it when the batch is made, as the batch sends on leaving t
 
 ```python
 with conn.batch(no_response=True) as batch:
-    batch.submit(setattr, vessel.control, "pitch", 0.1)
+    batch.submit(level)
 ```
 
 * The futures `batch.submit` returns are never completed, and an error is logged by the server
@@ -350,7 +369,7 @@ only, with no protocol or server change.
 A call already bridges, as `submit` returns a `concurrent.futures.Future`:
 
 ```python
-alt = await asyncio.wrap_future(conn.submit(getattr, flight, "mean_altitude"))
+alt = await asyncio.wrap_future(conn.submit(lambda: flight.mean_altitude))
 ```
 
 | An asyncio program needs | Built from | Gap |
