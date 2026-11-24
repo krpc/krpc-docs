@@ -1,12 +1,14 @@
 # Yielding procedures in server side functions
 
-**Status:** proposal — not started. Two follow-ups to server side functions, deferred calls and
-resumable functions. Server side functions merged in #1124 to #1130. Planned for after the 1.0 split, no issue yet.
+**Status:** proposal, not started. Two follow-ups to server side functions. Deferred calls land in
+1.0 as `Expression.Start`, with operations. Resumable functions, revised 2026-11-24 to lower
+functions to state machines, are planned for after the 1.0 split. Server side functions merged in
+#1124 to #1130.
 
 [`server-side-functions.md`](server-side-functions.md) describes the problem under "Yielding
 procedures inside a function". This doc holds the design of both follow-ups.
 
-**Operations in 1.0** (D36 to D39 in the
+**Operations in 1.0** (D36 to D41 in the
 [scheduling design](../synchronization/scheduling/README.md#decisions), surveyed in
 [analysis/yielding-calls.md](../../analysis/yielding-calls.md)) change the starting point:
 
@@ -19,8 +21,7 @@ procedures inside a function". This doc holds the design of both follow-ups.
   `RunFunction`'s request completes with the operations it started, so their errors reach the
   client and a cancel or disconnect stops them. The deferred call design below is the record of
   what it replaces. Resumable functions stay after the split.
-* A resumable function waits on operations. The journal design still applies, with an operation's
-  completion in place of a yield.
+* A resumable function waits on operations and on wait nodes, lowered to a state machine (below).
 * Function streams and events keep refusing operations. A resumed function's steps run where D33
   places an operation's steps.
 
@@ -99,220 +100,101 @@ yielded continuation whose client has disconnected.
 
 ## Resumable functions
 
-A yield from an inner call is rethrown wrapped in a yield carrying a continuation for the
-*function*. The core's existing machinery resumes `RunFunction` on the next update, as it resumes
-any other yielding RPC. Resumption lets a client push a whole sequence to the server: point at a
-target, wait for the autopilot, stage, read what came off.
+**Revised 2026-11-24** for operations
+([operations.md](../synchronization/scheduling/operations.md)). The journal and replay design that
+stood here is summarized under "Rejected: journal and replay".
 
-**No new API.** `RunFunction` keeps its signature in every client, and both compilers keep the
-syntax they have. The client-visible change is that the call may take several ticks, which is
-already how a yielding RPC behaves.
+A resumable function waits on an operation, or on a wait node, and carries on in a later tick.
+`RunFunction` returns `Operation<T>`, so the core runs and resumes it as any other operation. A client
+can then push a whole sequence to the server:
 
-**Scope is `RunFunction` alone.** A function stream and an event keep the error. A stream that
-suspends across updates raises its own questions about update rate and staleness.
+```python
+def ascent():
+    krpc.wait_until(lambda: flight.mean_altitude > 10000)
+    new = vessel.control.activate_next_stage()     # waits for staging to settle
+    vessel.auto_pilot.target_pitch = 45
+    return len(new)
 
-### Strategies
-
-The only hard part is what the continuation contains:
-
-* **State machine.** Compile the tree into a machine that lifts locals into a heap frame so
-  evaluation can suspend and resume. A substantial compiler pass, essentially re-implementing what
-  `async`/`await` does, over an algebra that keeps growing.
-* **Thread per function.** Park the function's thread at the yield and release it on the next
-  update. Far less code, but KSP and Unity APIs are main-thread affine and some assert on the
-  calling thread, so the function's thread would have to hold the main thread's window while the
-  main thread blocks. Workable in principle, fragile in practice, and one thread per in-flight
-  function.
-* **Journal and replay** (chosen). Do not capture the stack at all. Record each completed call's
-  result in a journal held by the continuation, and on resumption re-run the function from the
-  start, serving each call from the journal instead of invoking it, until execution passes the point
-  it reached before. Everything in the algebra apart from calls is deterministic, so replay
-  reproduces exactly the same control flow, locals and collections, and the call counter that keys
-  the journal is deterministic for the same reason.
-
-Journal and replay is much the cheapest, and it is the only one that makes side effects safe rather
-than merely tolerated: a side-effecting call that already completed is replayed from the journal, so
-it is not performed twice. Its costs are a journal per in-flight function, re-running pure
-computation on each resumption (quadratic in the number of yields, which is fine when yields are
-few) and cleanup of journals belonging to a disconnected client.
-
-### It needs no new machinery
-
-`RunFunction` is an ordinary RPC, so the existing continuation machinery already carries it:
-
-1. `ProcedureCallContinuation.Run` catches any `YieldException` and rethrows
-   `YieldException<ProcedureCallContinuation>` wrapping `() => e.CallUntyped ()`.
-2. `RequestContinuation.Run` catches that and throws `YieldException<RequestContinuation>`.
-3. `Core.RPCServerUpdate` parks it in `rpcYieldedContinuations` and runs it on the next update.
-
-Today `RunFunction` swallows the yield and converts it to an `InvalidOperationException`. The
-change is to let it out, wrapped around a journal:
-
-```csharp
-static byte[] RunJournaled (Expression function, TypeSpec spec, FunctionJournal journal)
-{
-    journal.Rewind ();
-    var previous = FunctionJournal.Current;
-    FunctionJournal.Current = journal;
-    try {
-        var value = function.JournalingEvaluator ();
-        return ReferenceEquals (value, null) ? null : Encode (value, spec);
-    } catch (YieldException e) {
-        journal.Suspend (e);
-        throw new YieldException<Func<object>> (
-            () => RunJournaled (function, spec, journal));
-    } finally {
-        FunctionJournal.Current = previous;
-    }
-}
+conn.run(ascent)
 ```
 
-Each fresh pause throws a new `YieldException` carrying the same journal, grown. `Core.cs`,
-`RequestContinuation.cs` and `ProcedureCallContinuation.cs` need no change.
+**Scope is `RunFunction` alone.** Function streams and events keep refusing operations and waits.
+`Expression.Start` (D41) stays the way to start an operation without waiting.
 
-The return type is still validated before the first evaluation, so a function whose value cannot
-be sent reports without performing its effects.
+### API
 
-**Cleanup is free.** The journal is reachable only from the parked continuation. `RPCServerUpdate`
-already skips a continuation whose client has disconnected, and the list is cleared on the swap, so
-a journal dies with the request that owns it.
-
-### The journal
-
-```csharp
-sealed class FunctionJournal
-{
-    public static FunctionJournal Current;   // ambient, as CallContext.Client is
-
-    List<object> results;                    // completed call results, in call order
-    int index;                               // cursor, reset by Rewind
-    YieldException pending;                  // the call that suspended
-    int pendingIndex;
-}
-```
-
-`Current` is safe as an ambient value because a function cannot call a `KRPC` procedure, so
-`RunFunction` never runs inside another `RunFunction`.
-
-The cursor is a runtime counter rather than a per-node identifier, because a call inside a loop
-executes many times. Replay reproduces the counter because everything in the algebra apart from
-calls is deterministic.
-
-Each index is in one of three states:
-
-| State | On replay |
+| Node | Waits |
 | --- | --- |
-| Result recorded | Return it, skip the invocation |
-| Pending | Resume through `e.CallUntyped ()`, record the result |
-| Fresh | Invoke the method, record the result |
+| A plain call to an operation | Until it completes, then gives its value. Refused when built today |
+| `Expression.WaitTicks (n)` | `n` ticks, as `Step.Ticks` |
+| `Expression.WaitUntil (condition, timeoutTicks)` | Until `condition` holds, evaluated afresh each tick, as `Step.Until` |
+| `Expression.WaitPhase (phase)` | The next occurrence of `phase`, as `Step.Phase` |
 
-The pending slot is what makes side effects safe. A pause inside `ActivateNextStage` at index 7
-resumes that call on the next update; nothing stages a second time.
+Python spells them `krpc.wait_ticks`, `krpc.wait_until` and `krpc.wait_phase`, markers recognized by
+identity like the `math` functions. C# spells them `Function.WaitTicks` and so on.
 
-### Call emission
+`RunFunction` keeps its signature in every client. A function that never waits completes in its
+first step, at no extra cost.
 
-This is the work, and it costs some of what
-[`server-side-functions.md`](server-side-functions.md) bought under "Calls". A call compiles to a
-direct typed `LinqExpression.Call` of the procedure's `MethodInfo`, which took `StdLib.Sqrt` from
-38.4 to 7.8 ns/call by letting the JIT inline it.
+### Strategy: Lowering to a State Machine
 
-The journaling form hoists the arguments into temporaries first, then branches:
+`Expression` builds a LINQ tree as each node is made. Before the tree is compiled, a pass rewrites a
+function that contains a wait into a state machine, as Roslyn does for `yield` and `async`:
 
-```
-Block(vars: [a0, a1, idx, tmp],
-  a0  = <arg0>,
-  a1  = <arg1>,
-  idx = Journal.Next (),
-  Condition(Journal.HasResult (idx),
-    tmp = (T)Journal.Result (idx),
-    Condition(Journal.IsPending (idx),
-      tmp = (T)Journal.Resume (idx),
-      Block(sceneCheck, tmp = method (a0, a1), Journal.Record (idx, tmp)))),
-  tmp)
-```
+* **Locals move into a frame object**, one per running function, so they survive between steps.
+  The enumerator of a `ForEach` that contains a wait moves there too.
+* **Each wait becomes a resume point.** The compiled step runs until it reaches one, stores the state
+  number and the pending operation or wait in the frame, and returns a `Step`. The next step
+  dispatches on the state number to the code after it.
+* **Control flow around a wait** is lowered by the same rules as C#: `Block`, `IfThen`,
+  `IfThenElse`, `While`, `ForEach`, `Break`, `Continue` and `Return`.
+* **A wait inside `TryCatch` or `TryFinally`** is refused when the function is built, at first. C#
+  lowers these too, and the pass can grow to cover them.
+* **Only functions with a wait are lowered.** Every other function compiles exactly as today, with
+  direct calls the JIT can inline. Call nodes are marked as the operation they call, through an
+  `ExpressionType.Extension` node, verified to reduce on KSP's `System.Core`.
 
-* Arguments still evaluate on replay. A nested call inside an argument takes its own journal index,
-  and replay must reach it in the same order.
-* The call itself stays direct and inlinable.
-* Added cost is a static field increment, one taken branch of three, and a box per value-returning
-  call on the record path.
-* A void call records a null, so the counter stays aligned.
-* `Journal.Suspend` reads the cursor the emitted code already set, so the index of the suspended
-  call needs no separate plumbing.
+The pass is linear in the number of waits. A function that waits once a tick in a loop runs each
+statement once, and the replay design's two correctness problems do not arise: a journaled result
+mutated twice, and a `finally` run once per attempt.
 
-### Two compiled delegates
+### Semantics
 
-`Expression` caches its compiled delegate, which `RunFunction` and `AddFunctionStream` share;
-`AddEvent` compiles its own. Emitting journaling unconditionally makes every function stream pay it
-on every update.
+* **The function spans ticks.** Its locals keep the values they had, so a read before a wait is
+  stale after it. The tutorial's "within one tick" becomes "within one tick between waits".
+* **Each step runs at the function's place** (D33): the phase of a placed call, or where the
+  connection's plain calls run. `WaitPhase` moves it.
+* **Every side effect happens once.**
+* **Cancel and disconnect** dispose the function's operation, which disposes the pending inner
+  operation and runs its `finally` blocks.
+* **A submitted `RunFunction` is overtakeable** (D40), so a long script blocks no other call.
 
-So `Expression` gains a `JournalingEvaluator` beside `Evaluator`, compiled lazily from a rewritten
-tree and used by `RunFunction` alone. A function with no value runs through `Runner`, the `Action`
-form of the same delegate, so it needs a `JournalingRunner` as well. Laziness applies to the tree, not to the attempt: the first
-run must journal, or a pause leaves side effects performed and nothing recorded.
+### Rejected: Journal and Replay
 
-The rewrite has to find the call sites, and `BuildCall` has already flattened them into a `Block`
-by the time a visitor sees one. Mark them with a custom `ExpressionType.Extension` node whose
-`Reduce ()` gives the plain form, and match on the node type in `VisitExtension`.
+The earlier design re-ran the function from the start on each resume, serving each completed call
+from a journal. It needed no compiler pass. It was rejected for three costs:
 
-**Extension nodes work on the runtime KSP ships**, verified against the `System.Core.dll` in
-`KSP_Data/Managed` from KSP 1.12.5 on Unity 2019.4.18f1. That assembly carries the Microsoft
-reference implementation, in which `StackSpiller.RewriteExtensionExpression` calls
-`ReduceExtensions ()` ahead of compilation. A node reduces correctly when compiled bare, inside a
-block with variables, as an argument to another call, inside a loop, and at a reference type, and
-an `ExpressionVisitor` reaches it through `VisitExtension` and rewrites it into the journaling
-form. Reduction is managed code in `System.Core`, so it runs before any IL is emitted and does not
-depend on the runtime underneath.
+* **Quadratic in waits.** A loop that waits once a tick for 1000 ticks replays about 500,000 steps.
+  Wait nodes make such loops the normal case.
+* **Replay repeats local mutation** of a journaled result, such as appending to a list a call
+  returned.
+* **A `finally` runs once per attempt**, as each pause unwound through it.
 
-`ConditionalWeakTable<LinqExpression, ProcedureSignature>` filled by `BuildCall` is the fallback if
-the extension node causes trouble. It matches on identity, which holds because nodes are immutable
-and shared by reference.
-
-### Three correctness problems to settle first
-
-These are why the work wants its own PR rather than another phase of the server side functions stack.
-
-**1. Replay repeats local mutation of a journaled object.** "Everything but calls is deterministic"
-is not quite true. `vessel.parts.all` returns a fresh list per call. The journal records that
-reference, and the function then appends to it. On replay the call is served from the journal and
-the append runs again, so the list holds the element twice. Either record a defensive copy of a
-mutable collection result, or bring the collection mutation nodes into the journal.
-
-**2. A `TryFinally` runs its finalizer once per attempt.** A pause unwinds as an exception through
-the compiled tree, so every enclosing finalizer runs on the way out and again on replay.
-`TryCatchAll` is already correct: it rethrows `YieldException` ahead of the catch-all.
-
-**3. Deferred calls need a journal index**, if they are built first. A deferred call is emitted
-through the same `BuildCall`. Without an index, a resumed function starts the warp again on every
-replay.
-
-### Semantics to document
-
-* **A function is no longer evaluated within a single physics tick.** The tutorial states this twice
-  as a headline property. A resumed function spans ticks, and replayed reads return the values seen
-  when it started, so its view of the game is internally consistent and grows stale. That is
-  inherent to resumption, not to this strategy; a captured stack would hold the same stale locals.
-* **A completed side effect is not performed twice.**
-* **Pure computation is re-run on each resumption**, which is quadratic in the number of pauses.
-  That is fine while pauses are few.
-* `Expression.YieldedMessage` says a function cannot call a procedure that pauses. After this it
-  applies to streams and events alone, and needs rewording.
+A thread per function was ruled out earlier, as KSP's APIs are main-thread affine.
 
 ### Phases
 
 | Phase | Content |
 | --- | --- |
-| 1 | `FunctionJournal`, the emission change, `JournalingEvaluator` and `JournalingRunner` |
-| 2 | `RunFunction` throwing the wrapped yield, and the three problems above |
-| 3 | Documentation, tutorial and changelog |
+| 1 | The lowering pass for `Block`, `If`, `While`, `ForEach`, `Break`, `Continue` and `Return`, with `RunFunction` returning `Operation<T>` |
+| 2 | Plain calls to operations inside a function, and the wait nodes, with the Python and C# markers |
+| 3 | Waits inside `TryCatch` and `TryFinally` |
+| 4 | Documentation, tutorial and changelog |
 
 ### Testing
 
-`TestService.BlockingProcedureReturns (n, sum)` pauses `n` times and returns a sum, so the whole
-thing is testable in the `ExpressionTest` partial files in `core/test/Service/KRPC/` with no game
-running. Assert the value, the number of invocations, and that a side-effecting call placed before
-the pause happens exactly once. `core/test/CoreTest.cs` covers the parked continuation against the
-`TestServer` harness.
-
-In game, stage and then read the vessels staging produced is the case worth covering, beside an
-`AutoPilot.Wait` that spans several ticks.
+A test operation in `TestService` that waits `n` ticks and returns a sum makes the pass testable in
+the `ExpressionTest` partial files in `core/test/Service/KRPC/`, with no game running. Cover a wait in
+each control flow form, locals across waits, a side effect before a wait happening once, a cancel
+disposing the inner operation, and the refusal inside `TryCatch`. In game, the ascent script above,
+reading the vessels staging produced.

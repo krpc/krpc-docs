@@ -357,7 +357,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Shared nodes compiled once, removing the `MaxNodes` bound | KSP and KSA | — | [server-side-functions/shared-nodes.md](design/server-side-functions/shared-nodes.md) |
 | ⬜ | Batched tree construction, gated on measuring real tree sizes | Each client | — | [server-side-functions/batched-tree-construction.md](design/server-side-functions/batched-tree-construction.md) |
 | ⬜ | C# functions with statements | C# | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
-| ⬜ | Yielding procedures: resumable functions. Deferred calls land in 1.0 as `Expression.Start`, with operations | KSP and KSA, then each client | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
+| ⬜ | Resumable functions: `RunFunction` as an operation, waiting on operations and wait nodes, lowered to a state machine. Deferred calls land in 1.0 as `Expression.Start`, with operations | KSP and KSA, then each client | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 | ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | KSP and KSA, then each client | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
 | ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | KSP and KSA | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
 
