@@ -11,14 +11,11 @@ GitHub issue.
 The **Issue** column says what tracks the item:
 
 * A link into [issues/](issues/): the issue, done as one or more PRs, which the column then lists.
-* `#N`: a GitHub issue, with the milestone given here.
+* `#N`: a GitHub issue, with the release given here.
 * `#N`, then a **bold action**: a GitHub issue that needs that change.
 * `PR #N`: no issue, the pull request tracks the work.
 * —: no issue, the design doc in the last column tracks the work.
 
-The milestone goes on the PRs, and on a GitHub issue: 0.8 is `ksp-v0.8.0`, 1.0 is `ksp-v1.0.0`.
-Until the release trains split, client PRs take the KSP milestone too. Work after the split takes
-no milestone.
 Finished items are collapsed under **Done** in each section.
 
 | | Release | Theme | Progress |
@@ -132,7 +129,7 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 | ✅ | Kerbal Engineer Redux service: impact, suicide burn, staged simulation in flight and the editor, burn times, rendezvous angles; service id 15 by #1329 | [#288](https://github.com/krpc/krpc/issues/288), fixed by #1327 | [services/kerbal-engineer-redux.md](design/services/kerbal-engineer-redux.md) |
 | ✅ | SCANsat service: coverage, readouts, anomalies, scanners, maps; service id 16 by #1329. Phase 2 is not scheduled | [mod-integrations-index.md](issues/mod-integrations-index.md), done by PR #1328 | [services/scansat.md](design/services/scansat.md) |
 | ✅ | Raster Prop Monitor service: persistent variables, variable reads, monitor pages, buttons, text and images, script-drawn displays, camera views | [#424](https://github.com/krpc/krpc/issues/424), fixed by #1335; [#375](https://github.com/krpc/krpc/issues/375) | [services/raster-prop-monitor.md](design/services/raster-prop-monitor.md) |
-| ✅ | Client name collisions: the clashing `ConfigNode` methods removed, a contract for client naming, and the scanner rule for member keys, compared case-insensitively | [#1237](https://github.com/krpc/krpc/issues/1237), **set milestone 0.8 and close**; done by #1261, #1273, #1338 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md), [protocol/client-naming.md](design/protocol/client-naming.md) |
+| ✅ | Client name collisions: the clashing `ConfigNode` methods removed, a contract for client naming, and the scanner rule for member keys, compared case-insensitively | [#1237](https://github.com/krpc/krpc/issues/1237), done by #1261, #1273, #1338 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md), [protocol/client-naming.md](design/protocol/client-naming.md) |
 | ✅ | Python: build every service from the server's definitions, with generated declarations for type checking; removes `use_pregenerated_stubs` and replaces the Python part of #1195. Phases 1 to 2b, and three phase 3 follow-ups: typed function compiler, `definitions` and `declarations` conformance profiles, pyright on the generated modules. The other follow-ups are not scheduled | [python-declarations.md](issues/python-declarations.md), done by PRs #1298, #1302, #1303, #1304, #1305, #1306, #1307 | [python-declarations.md](design/python-declarations.md) |
 | ✅ | Server side functions: `Match` and `Switch` statements, before the JavaScript compiler's statements; then Python `match` | [switch-statements.md](issues/switch-statements.md), done by PRs #1334, #1337 | [server-side-functions/switch.md](design/server-side-functions/switch.md) |
 | ✅ | Scanner errors disable only the broken members, listed in a problems window with the mods the mod integration framework disabled and the RPCs a missing member breaks. The KSA side waits for a 0.8 core | [#1227](https://github.com/krpc/krpc/issues/1227), fixed by #1345 | [server/partial-loading.md](design/server/partial-loading.md), [server/problem-reporting.md](design/server/problem-reporting.md) |
@@ -298,9 +295,9 @@ on protocol version 2, so 0.8 clients keep working: see
 | 🚧 | Inheritance for remote objects; flattened copies kept, UI and Drawing first, then robotics and #900 modules. In 1.0 as it changes the shape of every client's generated code, and phase 2 sends an object's class with it, a wire change. Phase 1 and phase 3 (UI and Drawing) built and reviewed, verified in game through Python; phase 2 next; not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
 | ⬜ | Getter and setter forms, Python and C#: a Python lambda or one-assignment `def` compiles to a procedure call, C# gains setter and `nameof` forms. Java method references later. The docs use the lambda forms, the alternatives stay supported. Before tick control and reverse streams, which add `submit` and reverse streams | [getter-setter-forms.md](issues/getter-setter-forms.md) | |
 | ⬜ | C-nano: the `KRPC` service's names drop the doubled service prefix, `krpc_WaitForPhase` and `KRPC_TICKPHASE_AFTERINPUT`. Breaking. Before tick control, whose C-nano constructs use them | [cnano-krpc-service-prefix.md](issues/cnano-krpc-service-prefix.md) | — |
-| 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, with operations in place of yielding calls. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 2 | [#251](https://github.com/krpc/krpc/issues/251), **add milestone** | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D41; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
-| ⬜ | Reverse streams: client to server streams, of a call or of a server side function, with the `KRPC` RPCs; they run at phases in the tick, as streams do | [#903](https://github.com/krpc/krpc/issues/903), **add milestone** | [synchronization/scheduling/reverse-streams.md](design/synchronization/scheduling/reverse-streams.md) |
-| ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen**, **add milestone** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
+| 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, with operations in place of yielding calls. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 2 | [#251](https://github.com/krpc/krpc/issues/251) | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D41; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
+| ⬜ | Reverse streams: client to server streams, of a call or of a server side function, with the `KRPC` RPCs; they run at phases in the tick, as streams do | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/scheduling/reverse-streams.md](design/synchronization/scheduling/reverse-streams.md) |
+| ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
 | ⬜ | Clients: the breaking fixes to generated names, the runtime API and relied-on behavior, done in 1.0 or ruled out | [client-breaking-fixes-before-1-0.md](issues/client-breaking-fixes-before-1-0.md) | — |
 
 ### Server
@@ -331,8 +328,7 @@ on protocol version 2, so 0.8 clients keep working: see
 ## After the split
 
 Work planned once the trains split. Each item is an addition on protocol version 2, or stays inside
-one train, so it ships on its own train's next release. These PRs take no milestone, as
-[releases.md](design/releases.md#planning-without-milestones) plans.
+one train, so it ships on its own train's next release.
 
 ### Clients
 

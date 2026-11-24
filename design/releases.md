@@ -8,10 +8,11 @@ marked latest). Covers every component. Started for [kRPC for KSA](ksa/README.md
 
 | Landed | Where |
 | --- | --- |
-| The label scheme, apart from the `service:*` merges | [Label migration](#label-migration) |
+| The label scheme | [Label migration](#label-migration) |
 | `core_version`, the assembly version of `KRPC.Core.dll` | PR #1408 |
 | The in-game test framework moved into `krpctools`, as `krpctools.game` | `tools/krpctools/krpctools/game/` |
 | KSA releases on its own tags and tooling, `ksa-v0.1.0` to `ksa-v0.3.0` | `experimental/ksa/tools/release/` |
+| Every GitHub milestone closed, the last on 2026-11-24 | [Planning without milestones](#planning-without-milestones) |
 
 Everything else is open. `main` is at 1.0.0 after the `v0.8.0` release on 2026-11-20, and the
 trains split at 1.0 (see [Before the split](#before-the-split)).
@@ -269,35 +270,44 @@ and no design avoids it outright.
 
 ## Planning without milestones
 
-GitHub milestones are dropped now, before the split. A pull request often touches several clients
+GitHub milestones are dropped before the split. A pull request often touches several clients
 and the server at once, so it fits no single train's milestone. The changelogs record finished work,
 and the release plan records future work.
 
-* **The changelogs are the record of what each release holds.** Each entry links the pull request
-  that made it. The changelog on the `dev/` docs site shows every unreleased entry, so users can see
-  what is coming. A train's next release is everything in its unreleased changelog sections.
+* **The changelogs are the record of what each release holds.** Each entry links its pull request
+  or issue. The changelog on the `dev/` docs site shows every unreleased entry, so users can see
+  what is coming. A train's next release is everything in its unreleased changelog sections. Changes with no entry,
+  such as CI and build changes, are in the commit range between two of the train's tags.
 * **Labels mark what a pull request touches.**
 * **[RELEASE_PLAN.md](../RELEASE_PLAN.md) tracks future work**, by train and target version. It is
   a living document, and moving work between releases is an edit to it.
-* **The open milestones are closed**, `ksp-v1.0.0` and `ksa-v0.3.0`, and no new ones are made.
-  The milestone rules in the `krpc` `CLAUDE.md` and in `RELEASE_PLAN.md` are removed, along with
-  the "add milestone" notes in the plan's rows.
+* **Every milestone is closed**, and no new ones are made. The last open one, `ksp-v1.0.0`, closed
+  on 2026-11-24, and its open issues #905 and #906 left it.
+* **The milestone rules are gone from `krpc-docs`.** `RELEASE_PLAN.md` gives each item a release,
+  and its GitHub issues need no milestone action.
+* **The `krpc` `CLAUDE.md` drops its milestone rules:**
+  * *Milestones and labels* becomes *Labels*, without the milestone table and its rules.
+  * *Pull requests* says "Assign labels, as below."
+  * The `gh pr edit` example drops `--milestone ksp-v0.8.0`.
+  * The label table gains the Status row for `blocked`.
 
 ## Labels
 
 An issue or pull request takes one kind, at least one component, and the other labels that apply.
-The labels of each group share a color.
+The labels and colors on GitHub are the reference, and the table follows them. PR authors read the
+rules from the table in the `krpc` `CLAUDE.md`.
 
 | Group | Labels | Rule | Color |
 | --- | --- | --- | --- |
-| Kind | `bug`, `feature`, `enhancement`, `question` | Exactly one. `feature` is a new capability. `enhancement` improves what exists, and covers dependency updates, refactoring, cleanup and maintenance | One mid-strength hue each |
-| Component | `server`, `protocol`, `service`, `client`, `tools`, `build`, `docs` | `server` covers `core` and each mod's server plugin. `client` covers any client change | One pale green |
-| Game | `ksp`, `ksa` | The game a change is specific to. `core`, client and tool changes take neither | Kerbal green and kitten ginger, white text |
-| Language | `python`, `cpp`, `cnano`, `csharp`, `java`, `lua`, `js` | The client a change is specific to, with `client` | A pale tint of the language's GitHub color |
-| Mods | `mods` | Added to the kind for a change that concerns another mod | Pale teal |
-| Dependencies | `dependencies` | Added to the kind for a dependency update. Dependabot sets it | Grey |
-| Triage | `needs-triage` | Set on new issues by the issue templates, removed once triaged | Dark red |
-| Changelog | `changelog-checked` | Set by a maintainer to dismiss the `changelog-hints` comment | none |
+| Kind | `bug`, `feature`, `enhancement`, `question` | Exactly one. `feature` is a new capability. `enhancement` improves what exists, and covers dependency updates, refactoring, cleanup and maintenance | `f5a3a3`, `84b6eb`, `a8c8f0`, `cdb4f5` |
+| Component | `server`, `protocol`, `service`, `client`, `tools`, `build`, `docs` | `server` covers `core` and each mod's server plugin. `client` covers any client change | `c2e0c6` |
+| Game | `ksp`, `ksa` | The game a change is specific to. `core`, client and tool changes take neither | `458a0e`, `b55d00` |
+| Language | `python`, `cpp`, `cnano`, `csharp`, `java`, `lua`, `js` | The client a change is specific to, with `client` | `c3d6ea`, `f8c4d6`, `d5d9dd`, `bfe3bd`, `ecd3b6`, `c6c6ee`, `f7e8a0` |
+| Mods | `mods` | Added to the kind for a change that concerns another mod | `8fd5c9` |
+| Dependencies | `dependencies` | Added to the kind for a dependency update | `d1d9e0` |
+| Triage | `needs-triage` | Set on new issues by the issue templates, removed once triaged | `ff0000` |
+| Status | `blocked` | An open issue waiting on work by others | `f5a3a3` |
+| Changelog | `changelog-checked` | Set by a maintainer to dismiss the `changelog-hints` comment | `ffffff` |
 
 * **`client` and `build` are kept** beyond the base set. Every client change needs a component, and
   CI and build rules need a label apart from `tools`.
@@ -305,7 +315,7 @@ The labels of each group share a color.
   changes.
 * **`enhancement` is a kind of its own**, added back on 2026-10-31. Labeling an improvement, a
   dependency update or a cleanup `feature` misleads, and leaving it without a kind hides it.
-* **`dependencies` is kept** because Dependabot applies it. It goes with `enhancement`.
+* **`dependencies` is kept** because GitHub's security updates apply it. It goes with `enhancement`.
 * **`mods` goes with the kind**, marking a change that depends on another mod's work.
 * **No `tests` kind.** A test change takes `enhancement`, or `bug` for a broken test. It can be added
   later if test work needs filtering.
@@ -314,8 +324,7 @@ The labels of each group share a color.
 
 ### Label migration
 
-Done on 2026-10-31, apart from the `service:*` labels. Renames kept each label on its issues, and
-the merges relabeled them.
+Done on 2026-10-31. Renames kept each label on its issues, and the merges relabeled them.
 
 | Existing | New | How | State |
 | --- | --- | --- | --- |
@@ -323,15 +332,10 @@ the merges relabeled them.
 | `client:python`, `client:cpp`, `client:cnano`, `client:csharp`, `client:java`, `client:lua` | `python`, `cpp`, `cnano`, `csharp`, `java`, `lua` | rename | done |
 | `build-scripts` | `build` | rename | done |
 | `server:api`, `server:ui` | `server` | merge | done |
-| `service:space-center`, `service:ui`, `service:drawing`, `service:debug` | `service`, `ksp` | merge | open |
-| `service:infernal-robotics`, `service:kerbal-alarm-clock`, `service:remote-tech` | `service`, `ksp`, `mods` | merge | open |
 
-* **`ksp` is not added to older issues** apart from the former service labels. Before KSA, every
-  issue was a KSP one.
-* **The renamed language labels lack `client`.** Issues carrying one still need `client` added.
-* **References:** the pull request rule in the `krpc` `CLAUDE.md` and the labels column of
-  [RELEASE_PLAN.md](../RELEASE_PLAN.md) are updated. The feature request issue template sets
-  `feature`.
+* **`ksp` is not added to older issues.** Before KSA, every issue was a KSP one.
+* **References:** the pull request rule in the `krpc` `CLAUDE.md` is updated. The feature request
+  issue template sets `feature`.
 
 
 ## Changelogs
@@ -344,14 +348,24 @@ The per-component files stay. Each train releases the components it owns: a clie
 * **Release notes list one train's components.** Each game site's changelog lists that game's
   components. Each client site has its own changelog.
 
-**`core` changes are logged in each game's Server section, at pull request time.** A `core` pull
-request adds its user-facing entry to the Server changelog of each game, under that game's
-unreleased header. Each game publishes the entry at its next release.
+**`core` changes are logged in each game's server changelog, at pull request time.** KSA builds
+`core` at HEAD, so a `core` pull request changes both games. It adds its user-facing entry for each
+game, and each game publishes the entry at its next release.
 
-* **`core/CHANGELOG.md` is removed.** `core` does not appear in the release notes. A release page
-  lists Server, then each service.
-* **Until the split**, the `core` pull request adds the KSP entry, and the KSA pull request that
-  picks up the new `core` adds the KSA one.
+* **The KSP entry goes in the pull request's fragment**, under `## server`.
+* **The KSA entry goes under the "Mod" topic** of `experimental/ksa/CHANGELOG.md`. Until phase 6
+  this is a direct edit of that file, as KSA is not in `COMPONENTS`. From phase 6 it is a
+  `## experimental/ksa` section in the fragment.
+* **KSA is one component**, `experimental/ksa`, with its server and services as topics. It splits
+  into components if its services grow their own changelogs.
+* **A protocol change is logged under a "Protocol" topic** in each game's server changelog, as the
+  server implements the protocol. A client's own changes go in its client changelog.
+* **`core/CHANGELOG.md` is removed.** `core` does not appear in the release notes. A KSP release
+  page lists Server, then each service. The published docs sites keep the Core entries of v0.8.0
+  and earlier, as each site's changelog is built into it.
+* **The root `CHANGELOG.md` groups its links by train.**
+* **`tools/buildenv/CHANGELOG.md` is in no train.** It stays outside the trains, as the
+  `experimental/` projects do.
 
 | Alternative | Rejected because |
 | --- | --- |
@@ -374,6 +388,9 @@ publishes.
   environment.
 * **A game release also publishes each client's stubs** to that client's channel, with the same
   credentials as the client's own release.
+* **A trusted publisher binds a package to one workflow and environment**, on PyPI and on NuGet.
+  `krpc-ksp` trusts the KSP release workflow and `krpc-ksa` the KSA one, not the Python workflow.
+  A new package needs a pending publisher registered before its first upload, in phase 8.
 
 | Train | Publishes to | Credentials |
 | --- | --- | --- |
@@ -388,7 +405,10 @@ publishes.
 | KSA | GitHub, SpaceDock, Borea indexes it | SpaceDock credentials |
 
 * **npm keeps a step outside the workflow.** The workflow stages the package, and the maintainer
-  approves it by hand, as today. Whether npm trusted publishing can replace the token is to check.
+  approves it by hand, as today. npm accepts a GitHub Actions identity, which would replace
+  `NPM_TOKEN` and its 90-day expiry. Whether `npm stage` works with it is to check.
+* **The SpaceDock credentials are the account's username and password**, as SpaceDock has no API
+  keys. The `release` environment holds them behind its approval.
 
 | Area | Change |
 | --- | --- |
@@ -408,6 +428,7 @@ publishes.
 | `experimental/ksa/BUILD.bazel` | The KSA archive gains `krpc.proto` |
 | `client/*/BUILD.bazel` | A stub package target per game, and per game a C++ and C-nano stub archive for the release |
 | `68-release-ckan.py` | Waits for `kRPC-v1.0.0.ckan`, named for the CKAN version (see below), not the tag |
+| `tools/release/release-credentials.toml.template` | Loses the AWS keys with the S3 upload. Each channel's credentials leave it as that channel moves into a workflow, and the file goes with the local scripts |
 
 Releases before the split keep their `v*` tags.
 
@@ -564,8 +585,9 @@ leaves the single `v*` release working until the first train release.
 | 7 | [Docs sites per train](#7-docs-sites-per-train) | 1, 3 | open |
 | 8 | [First train releases](#8-first-train-releases) | all | open |
 
-Phases 5 and 7 are the largest. Both can run beside 2 to 4 once 1 has merged. Dropping the
-milestones is a process change with no pull request, and can happen at any time.
+Phases 5 and 7 are the largest. Both can run beside 2 to 4 once 1 has merged. The milestones
+are closed, and their rules are gone from `krpc-docs`. Removing them from the `krpc` `CLAUDE.md` is
+a direct push to `main`, and can happen at any time.
 
 ### 1. One version per train
 
@@ -587,7 +609,9 @@ milestones is a process change with no pull request, and can happen at any time.
   and deletes a fragment once it is empty.
 * The release notes and the docs changelog page list one train's components.
 * `core` leaves `COMPONENTS`, and `core/CHANGELOG.md` is removed. Its unreleased entries move to
-  the KSP Server section. The `krpc` `CLAUDE.md` changelog rules say where a `core` entry goes.
+  the KSP Server section and the KSA "Mod" topic, its Protocol entries under a "Protocol" topic.
+  The `krpc` `CLAUDE.md` changelog rules say where a `core` entry goes, for each game.
+* The root `CHANGELOG.md` groups its links by train.
 
 ### 3. Release tooling per train
 
@@ -614,7 +638,7 @@ three pull requests:
 | --- | --- |
 | a | PyPI (Python, `krpctools`) and NuGet, with trusted publishing |
 | b | Maven Central, LuaRocks, vcpkg, Arduino, npm (staged, approved by hand) |
-| c | KSP: GitHub, SpaceDock |
+| c | KSP and KSA: GitHub, SpaceDock. KSA's Borea and docs steps move with phase 6 |
 
 `CI-Guide.md` describes the workflows. The local scripts stay runnable until each workflow has made
 a release.
@@ -639,6 +663,7 @@ a release.
 * `client_version` in `experimental/ksa/config.bzl` goes. The KSA stub packages take their lower
   bounds as the KSP ones do.
 * The KSA release publishes the KSA stub packages. The KSA archive keeps `KSA.proto`.
+* `experimental/ksa` joins `COMPONENTS` as one component, and its entries move to fragments.
 * The version strings in [Inconsistencies today](#inconsistencies-today) gain their `v`.
 
 ### 7. Docs sites per train

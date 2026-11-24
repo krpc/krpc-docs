@@ -15,7 +15,7 @@ and planning notes that do not ship with the mod.
    in `design/` itself.
  * `analysis/` — experiments, exploration and analysis, such as test plans and their findings.
  * `RELEASE_PLAN.md` — the authoritative list of work. It holds every issue and design, each
-   assigned to a milestone or in the not scheduled list.
+   assigned to a release or in the not scheduled list.
 
 ## Tracking work
 
