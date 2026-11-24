@@ -29,8 +29,9 @@ The #1245 thread links [the synchronization index](../README.md) as the place th
 | [reverse-streams.md](reverse-streams.md) | Client to server streams, latest wins, once per tick | 1.0 server and `KRPC`, client wrappers after |
 | [non-blocking-calls.md](non-blocking-calls.md) | `submit` futures and batches. Client APIs only | `submit` 1.0 (D40), batches after the split |
 | [fire-and-forget.md](fire-and-forget.md) | `Request.no_response`, negotiated | After the split |
-| [operations.md](operations.md) | Procedures that span ticks: `Operation<T>`, steps, plain calls that wait and overtakeable requetion` handles. Replaces `YieldException` | 1.0 |
+| [operations.md](operations.md) | Procedures that span ticks: `Operation<T>`, steps, plain calls that wait, and overtakeable requests. Replaces `YieldException` | 1.0 |
 | [clients/](clients/README.md) | The constructs each client exposes, with examples. Python settled | 1.0 and after the split |
+| [service-tests.md](service-tests.md) | The in-game service tests: today's wall-clock waits, and test helpers on ticks, frames and holds | Proposal, steps after PRs 0 to 10 |
 
 ## The Model
 
