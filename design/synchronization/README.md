@@ -56,7 +56,7 @@ What a program gets, by mechanism. Python stands for every client. Each is built
 
 | Mechanism | Sketch | Gives | Release |
 | --- | --- | --- | --- |
-| Non-blocking calls | `f = conn.submit(lambda: flight.pitch)` | A future, no wait for the round trip | After the split |
+| Non-blocking calls | `f = conn.submit(lambda: flight.pitch)` | A future, no wait for the round trip | 1.0 |
 | Batches | `batch = conn.batch(); batch.submit(...); batch.send()` | Several calls in one tick, one round trip | After the split |
 | asyncio | `await asyncio.wrap_future(conn.submit(...))` | `submit` in async code | After the split |
 | Fire-and-forget | `batch.send(no_response=True)` | Writes with no response bytes | After the split |
