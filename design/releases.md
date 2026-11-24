@@ -1,16 +1,28 @@
 # Releases and versioning
 
-**Status:** proposal, 2026-10-26, revised 2026-10-31 (stub packages, labels, `core` changelog, CKAN
-and KSP-AVC, version strings; label migration done apart from the service labels) and 2026-11-05 (a
-train per client, one `krpctools` train, no milestones, no latest release, release workflows,
-a docs site per train). Covers every component. Started for [kRPC for KSA](ksa/README.md).
+**Status:** in progress. Proposal 2026-10-26, revised 2026-10-31 (stub packages, labels, `core`
+changelog, CKAN and KSP-AVC, version strings), 2026-11-05 (a train per client, one `krpctools`
+train, no latest release, release workflows, a docs site per train) and 2026-11-24 (the JavaScript
+client, stub package names, KSA's own release tooling, milestones dropped now). Covers every
+component. Started for [kRPC for KSA](ksa/README.md).
+
+| Landed | Where |
+| --- | --- |
+| The label scheme, apart from the `service:*` merges | [Label migration](#label-migration) |
+| `core_version`, the assembly version of `KRPC.Core.dll` | PR #1408 |
+| Releases created with `--latest=false` | `50-release-github.py` |
+| The in-game test framework moved into `krpctools`, as `krpctools.game` | `tools/krpctools/krpctools/game/` |
+| KSA releases on its own tags and tooling, `ksa-v0.1.0` to `ksa-v0.3.0` | `experimental/ksa/tools/release/` |
+
+Everything else is open. `main` is at 1.0.0 after the `v0.8.0` release on 2026-11-20, and the
+trains split at 1.0 (see [Before the split](#before-the-split)).
 
 ## Problem
 
 `config.bzl` holds one version, and every component releases under it:
 
 * **Two games.** A KSA release would bump the KSP mod and every client, and a KSP fix would bump KSA.
-* **A new client starts at the shared version.** A Go client added when the others reach 2.4.1
+* **A new client starts at the shared version.** A Rust client added when the others reach 2.4.1
   would start at 2.4.1.
 * **A fix in one client releases every client**, most of them unchanged.
 * **The clients lack feature parity.** Bringing the others up to Python's level would bump Python's
@@ -27,22 +39,24 @@ One train per game mod, one per client, and one for the tools:
 
 | Train | Contents | Tag | Channels |
 | --- | --- | --- | --- |
-| KSP | the KSP mod and its services, the KSP stub package of each client, KSP API docs | `ksp-v1.0.3` | GitHub, CKAN, and each client's channel for its stubs |
-| KSA | the KSA mod and its services, the KSA stub package of each client, `KSA.proto`, KSA API docs | `ksa-v0.2.0` | GitHub, SpaceDock, Borea ([borea.md](ksa/borea.md)), and each client's channel for its stubs |
+| KSP | the KSP mod and its services, the KSP stub package of each client, KSP API docs | `ksp-v1.0.3` | GitHub, CKAN, SpaceDock, and each client's channel for its stubs |
+| KSA | the KSA mod and its services, the KSA stub package of each client, `KSA.proto`, KSA API docs | `ksa-v0.3.0` | GitHub, SpaceDock, Borea ([borea.md](ksa/borea.md)), and each client's channel for its stubs |
 | Python | the Python client | `python-v1.4.2` | PyPI |
 | C# | the C# client | `csharp-v1.1.0` | NuGet |
 | Java | the Java client | `java-v1.0.1` | Maven Central, GitHub |
 | C++ | the C++ client | `cpp-v1.2.0` | vcpkg (`krpc`), GitHub |
 | C-nano | the C-nano client and the Arduino library built from it | `cnano-v1.0.2` | vcpkg (`krpc-cnano`), Arduino, GitHub |
 | Lua | the Lua client | `lua-v1.0.0` | LuaRocks, GitHub |
-| Tools | `krpctools`: `clientgen`, `docgen`, `servicedefs`, the `TestServer` and `krpctest` | `krpctools-v1.1.0` | PyPI |
+| JavaScript | the JavaScript client | `js-v1.0.0` | npm (`@krpc-org/krpc`) |
+| Tools | `krpctools`: `clientgen`, `docgen`, `servicedefs`, the `TestServer` and the in-game test framework (`krpctools.game`) | `krpctools-v1.1.0` | PyPI |
 | Protocol | an integer in the handshake | none | none |
 
 * **A client runtime carries the `KRPC` and `StdLib` stubs.** Each game's stubs are a separate
   package, versioned with the game (see [Client packages](#client-packages)).
-* **A new client starts at its own version**, e.g. a Go client at `go-v0.1.0`.
-* **`krpctools` is one package.** The `TestServer` is already bundled in it, and `krpctest` moves
-  into it. `clientgen` serves every client, so the tools cannot belong to one client's train.
+* **A new client starts at its own version**, e.g. a Rust client at `rust-v0.1.0`.
+* **`krpctools` is one package.** The `TestServer` and the in-game test framework are bundled in
+  it. `clientgen` serves every client, so the tools cannot belong to one client's train.
+* **The old Lua tags stay.** `lua-client-v0.1.x` predate the trains, and differ from `lua-v`.
 * **`core` is not a train, but has a version.** Each mod builds in `core` as it stands on `main`
   when that mod is released. `krpctools` ships `core` for third-party servers in the same way, as
   it stands at the tools release. `core_version` in `config.bzl` is the assembly version of
@@ -50,6 +64,11 @@ One train per game mod, one per client, and one for the tools:
   to `core/src` since the last bump asks for a major, minor or patch bump, judged against the API
   the server and service assemblies compile against. It has no tags or changelog of its own, and
   started at 1.0.0 (PR #1408).
+* **KSA already releases on its own.** `experimental/ksa/config.bzl` holds `mod_version`, and
+  `client_version`, the client release the mod works with. `experimental/ksa/tools/release/` has
+  its own steps, from prepare to the Borea listing. The split brings these steps into the shared
+  tooling. `client_version` becomes one version per client, the lower bounds of the KSA stub
+  packages.
 * **A `core` change reaches a game in that game's next release.** It gets a KSP patch release only
   when KSP users would notice it.
 * **A breaking protocol change bumps every client's major version and both games**, since every
@@ -67,7 +86,7 @@ number stays bare: `1.2.3`.
 | Form | Where |
 | --- | --- |
 | `v1.2.3` | Tags (after the train prefix), release titles, changelog headers, archive and file names we choose, docs URL paths and switcher labels, in-game window titles and messages, the CKAN version |
-| `1.2.3` | `config.bzl` and `tools/krpc-version.sh`, assembly versions, the KSP-AVC `VERSION` fields, the version the server reports to clients, and package versions on PyPI, NuGet, Maven, vcpkg, LuaRocks and Arduino |
+| `1.2.3` | `config.bzl` and `tools/krpc-version.sh`, assembly versions, the KSP-AVC `VERSION` fields, the version the server reports to clients, and package versions on PyPI, NuGet, Maven, vcpkg, LuaRocks, Arduino and npm |
 | Not ours | Borea reads `ksa-v0.2.0` through `tag_prefix = "ksa-v"` and shows `0.2.0` |
 
 Package files keep their ecosystem's name: `krpc-1.2.3.tar.gz`, `KRPC.Client.1.2.3.nupkg`,
@@ -77,22 +96,21 @@ Package files keep their ecosystem's name: `krpc-1.2.3.tar.gz`, `KRPC.Client.1.2
   client v1.4.2", "krpctools v1.1.0".
 * **No release is marked latest.** Each release is created with `--latest=false`, since GitHub picks
   one latest release across all trains. Links point at a train's tag, never at `releases/latest`.
+  `50-release-github.py` already passes the flag.
 
 ### Inconsistencies today
 
 | Place | Today | Consistent |
 | --- | --- | --- |
-| KSP mod archive (`BUILD.bazel`) | `krpc-0.7.0.zip` | `krpc-ksp-v1.0.0.zip` |
-| KSA mod archive (`experimental/ksa/release.sh`) | `kRPC-KSA-0.1.0.zip`, then `krpc-ksa-0.2.0.zip` | `krpc-ksa-v1.0.0.zip` |
-| Other release assets | `krpc-cpp-0.7.0.zip`, `krpc-cnano-0.7.0.zip`, `krpc-lua-0.7.0.zip`, `krpc-genfiles-0.7.0.zip`, `krpc-doc-0.7.0.pdf`, `SHA256SUMS-0.7.0.txt` | `v1.2.3` in each, on its own train's release |
-| Docs URL paths | `/0.5.4/`, `/0.7.0/` | `/ksp/v1.0.0/`, `/ksa/v0.2.0/`, as [docs-website.md](ksa/docs-website.md) plans. Old snapshots stay |
-| KSA release readme and docs (`@VERSION@`) | "kRPC for KSA 0.2.0" | "kRPC for KSA v0.2.0", as the release title |
-| KSA compatibility popup | "kRPC 0.2.0 was built for KSA ..." | "kRPC v0.2.0 ..." |
-| `krpc` `CLAUDE.md` | The changelog header form `## [X.Y.Z]` | `## [vX.Y.Z]` |
-| README and docs links | `releases/latest` | the train's tag |
+| KSP mod archive (`BUILD.bazel`) | `krpc-0.8.0.zip` | `krpc-ksp-v1.0.0.zip` |
+| KSA mod archive (`experimental/ksa/tools/release/30-build.py`) | `krpc-ksa-0.3.0.zip` | `krpc-ksa-v0.3.0.zip` |
+| Other release assets | `krpc-cpp-0.8.0.zip`, `krpc-cnano-0.8.0.zip`, `krpc-lua-0.8.0.zip`, `krpc-genfiles-0.8.0.zip`, `krpc-doc-0.8.0.pdf`, `SHA256SUMS-0.8.0.txt` | `v1.2.3` in each, on its own train's release |
+| Docs URL paths | `/0.5.4/` to `/0.8.0/`, and the `/latest/` alias | `/ksp/v1.0.0/`, `/ksa/v0.3.0/`, as [docs-website.md](ksa/docs-website.md) plans. Old snapshots stay |
+| KSA release readme and docs (`@VERSION@`) | "kRPC for KSA 0.3.0" | "kRPC for KSA v0.3.0", as the release title |
+| KSA compatibility popup | "kRPC 0.3.0 was built for KSA ..." | "kRPC v0.3.0 ..." |
 
-Already consistent: the GitHub release titles ("kRPC v0.7.0", "kRPC for KSA v0.2.0"), the changelog
-headers, the KSP server window title, the `v<version>-docs` branches, and the CKAN version.
+Already consistent: the GitHub release titles ("kRPC v0.8.0", "kRPC for KSA v0.3.0"), the changelog
+headers, the KSP server window title, the CKAN version, and the README and docs links.
 
 ## Client packages
 
@@ -124,6 +142,24 @@ a client released before a game, or after it, still connects.
 * **Until the split**, the client packages bundle the KSP stubs as now
   (`tools/krpctools/services.bzl`), and the KSA stubs ship in the KSA release archive, as the
   prototype does.
+
+### Package names
+
+Each stub package takes the client package's name with the game appended, in the casing the
+channel uses (proposed):
+
+| Channel | Client | KSP stubs | KSA stubs |
+| --- | --- | --- | --- |
+| PyPI | `krpc` | `krpc-ksp` | `krpc-ksa` |
+| NuGet | `KRPC.Client` | `KRPC.Client.KSP` | `KRPC.Client.KSA` |
+| Maven Central | `io.github.krpc:krpc-java` | `io.github.krpc:krpc-java-ksp` | `io.github.krpc:krpc-java-ksa` |
+| vcpkg | `krpc`, `krpc-cnano` | `krpc-ksp`, `krpc-cnano-ksp` | `krpc-ksa`, `krpc-cnano-ksa` |
+| Arduino | `kRPC` | `kRPC-KSP` | `kRPC-KSA` |
+| LuaRocks | `krpc` | `krpc-ksp` | `krpc-ksa` |
+| npm | `@krpc-org/krpc` | `@krpc-org/krpc-ksp` | `@krpc-org/krpc-ksa` |
+
+* **Each name needs checking on its channel** before the first release: that it is free, and that
+  the registry accepts it under the existing owner.
 
 ### Stub package dependencies
 
@@ -159,6 +195,8 @@ installs the client package by hand.
 | Maven Central, GitHub | Java | `<version>[1.0,2.0)</version>` |
 | vcpkg | C++, C-nano | `"dependencies": [{"name": "krpc", "version>=": "1.2.0"}]`, no upper bound |
 | Arduino | C-nano | `depends=kRPC (>=1.0.2)`, no upper bound |
+| LuaRocks | Lua | `dependencies = {"krpc >= 1.0, < 2"}` |
+| npm | JavaScript | `"dependencies": {"@krpc-org/krpc": "^1.0.0"}` |
 
 * **vcpkg and Arduino have no upper bound.** The gap reaches users who upgrade the client to a new
   major without new stubs.
@@ -188,6 +226,8 @@ and no design avoids it outright.
 | Maven Central | `1.0.3` | `1.0.3-1`, to check how it sorts |
 | vcpkg | `1.0.3` | `1.0.3` with `port-version` 1 |
 | Arduino | `1.0.3` | to check |
+| LuaRocks | `1.0.3-0` | `1.0.3-1`, the rockspec revision |
+| npm | `1.0.3` | to check: semver has no revision, and `1.0.3-1` is a prerelease that sorts below `1.0.3` |
 
   The KSP and KSA releases would attach their service definitions, so a revision needs no checkout
   of the game tag. A revision has no tag of its own, and runs as a manual workflow taking the game
@@ -195,15 +235,19 @@ and no design avoids it outright.
 
 ## Planning without milestones
 
-GitHub milestones are dropped. A pull request often touches several clients and the server at
-once, so it fits no single train's milestone.
+GitHub milestones are dropped now, before the split. A pull request often touches several clients
+and the server at once, so it fits no single train's milestone. The changelogs record finished work,
+and the release plan records future work.
 
-* **Labels mark what a pull request touches**, and the changelog fragments say what each train
-  releases. A train's next release is everything in its unreleased changelog sections.
-* **Version targets live in [RELEASE_PLAN.md](../RELEASE_PLAN.md)**, which lists the planned work
-  by train and target version.
-* **The existing milestones are closed.** The milestone rule in the `krpc` `CLAUDE.md` is replaced
-  by the labels rule.
+* **The changelogs are the record of what each release holds.** Each entry links the pull request
+  that made it. The changelog on the `dev/` docs site shows every unreleased entry, so users can see
+  what is coming. A train's next release is everything in its unreleased changelog sections.
+* **Labels mark what a pull request touches.**
+* **[RELEASE_PLAN.md](../RELEASE_PLAN.md) tracks future work**, by train and target version. It is
+  a living document, and moving work between releases is an edit to it.
+* **The open milestones are closed**, `ksp-v1.0.0` and `ksa-v0.3.0`, and no new ones are made.
+  The milestone rules in the `krpc` `CLAUDE.md` and in `RELEASE_PLAN.md` are removed, along with
+  the "add milestone" notes in the plan's rows.
 
 ## Labels
 
@@ -215,10 +259,11 @@ The labels of each group share a color.
 | Kind | `bug`, `feature`, `enhancement`, `question` | Exactly one. `feature` is a new capability. `enhancement` improves what exists, and covers dependency updates, refactoring, cleanup and maintenance | One mid-strength hue each |
 | Component | `server`, `protocol`, `service`, `client`, `tools`, `build`, `docs` | `server` covers `core` and each mod's server plugin. `client` covers any client change | One pale green |
 | Game | `ksp`, `ksa` | The game a change is specific to. `core`, client and tool changes take neither | Kerbal green and kitten ginger, white text |
-| Language | `python`, `cpp`, `cnano`, `csharp`, `java`, `lua` | The client a change is specific to, with `client` | A pale tint of the language's GitHub color |
-| Mods | `mod-compatibility` | Added to the kind for a change that concerns another mod | Pale teal |
+| Language | `python`, `cpp`, `cnano`, `csharp`, `java`, `lua`, `js` | The client a change is specific to, with `client` | A pale tint of the language's GitHub color |
+| Mods | `mods` | Added to the kind for a change that concerns another mod | Pale teal |
 | Dependencies | `dependencies` | Added to the kind for a dependency update. Dependabot sets it | Grey |
 | Triage | `needs-triage` | Set on new issues by the issue templates, removed once triaged | Dark red |
+| Changelog | `changelog-checked` | Set by a maintainer to dismiss the `changelog-hints` comment | none |
 
 * **`client` and `build` are kept** beyond the base set. Every client change needs a component, and
   CI and build rules need a label apart from `tools`.
@@ -227,11 +272,11 @@ The labels of each group share a color.
 * **`enhancement` is a kind of its own**, added back on 2026-10-31. Labeling an improvement, a
   dependency update or a cleanup `feature` misleads, and leaving it without a kind hides it.
 * **`dependencies` is kept** because Dependabot applies it. It goes with `enhancement`.
-* **`mod-compatibility` goes with the kind**, marking a change that depends on another mod's work.
+* **`mods` goes with the kind**, marking a change that depends on another mod's work.
 * **No `tests` kind.** A test change takes `enhancement`, or `bug` for a broken test. It can be added
   later if test work needs filtering.
 * **Per-service labels are dropped.** `ksp` with `service` covers SpaceCenter, and
-  `mod-compatibility` covers the mod services.
+  `mods` covers the mod services.
 
 ### Label migration
 
@@ -245,7 +290,7 @@ the merges relabeled them.
 | `build-scripts` | `build` | rename | done |
 | `server:api`, `server:ui` | `server` | merge | done |
 | `service:space-center`, `service:ui`, `service:drawing`, `service:debug` | `service`, `ksp` | merge | open |
-| `service:infernal-robotics`, `service:kerbal-alarm-clock`, `service:remote-tech` | `service`, `ksp`, `mod-compatibility` | merge | open |
+| `service:infernal-robotics`, `service:kerbal-alarm-clock`, `service:remote-tech` | `service`, `ksp`, `mods` | merge | open |
 
 * **`ksp` is not added to older issues** apart from the former service labels. Before KSA, every
   issue was a KSP one.
@@ -303,17 +348,21 @@ publishes.
 | Java | Maven Central, GitHub | Central Portal token, GPG key |
 | C++, C-nano | vcpkg pull request, GitHub; C-nano also the `krpc-arduino` repository | a GitHub token for the vcpkg fork and `krpc-arduino` |
 | Lua | LuaRocks, S3 for the source archive, GitHub | LuaRocks API key, AWS keys |
-| KSP | GitHub, then CKAN indexes it | `GITHUB_TOKEN` |
+| JavaScript | npm | `NPM_TOKEN` to stage, then the maintainer approves with 2FA (`69-stage-npm.py`, `70-approve-npm.py`) |
+| KSP | GitHub, SpaceDock, then CKAN indexes it | `GITHUB_TOKEN`, SpaceDock credentials |
 | KSA | GitHub, SpaceDock, Borea indexes it | SpaceDock credentials |
+
+* **npm keeps a step outside the workflow.** The workflow stages the package, and the maintainer
+  approves it by hand, as today. Whether npm trusted publishing can replace the token is to check.
 
 | Area | Change |
 | --- | --- |
 | `config.bzl`, `tools/krpc-version.sh` | One version per train. `krpc-version.sh` takes the train |
 | `tools/release/*` | Split per train. The shared steps (fold, bump, tag) take the train, and each train has its own publish steps |
+| `experimental/ksa/tools/release/*` | Its fold, tag and GitHub steps become the shared ones with the KSA train. Its Borea, SpaceDock and docs steps stay KSA's own |
 | `.github/workflows/` | A release workflow per train, triggered by its tag prefix |
-| `50-release-github.py` | Creates the release with `--latest=false` |
 | `.github/workflows/docs.yml` | A game tag freezes that game's site. A client or `krpctools` tag rebuilds that site's current major (see [Docs](#docs)). It stops triggering on bare `v*` |
-| `BUILD.bazel`, `40-build-assets.py`, `70-announcements.py` | Assets per train. The mod archives are `krpc-ksp-v1.0.0.zip` and `krpc-ksa-v1.0.0.zip`, replacing `krpc-0.7.0.zip`. Announcements are for game releases |
+| `BUILD.bazel`, `40-build-assets.py`, `72-announcements.py` | Assets per train. The mod archives are `krpc-ksp-v1.0.0.zip` and `krpc-ksa-v0.4.0.zip`, replacing `krpc-0.8.0.zip` and `krpc-ksa-0.3.0.zip`. Announcements are for game releases |
 | `tools/release/lib.py` | `TAG = "v" + VERSION` becomes one tag per train |
 | `68-release-ckan.py` | Waits for `kRPC-v1.0.0.ckan`, named for the CKAN version (see below), not the tag |
 
@@ -331,7 +380,7 @@ a client version that matches nothing in the dropdown.
 | `/ksp/` | KSP releases | Getting started, tutorials, user guides, the service API reference in each language, extending, the KSP changelog |
 | `/ksa/` | KSA releases | The same for KSA |
 | `/clients/<language>/` | that client's major versions | Installing, connecting, the client's own classes, its changelog |
-| `/clients/krpctools/` | `krpctools` major versions | `clientgen`, `docgen`, `servicedefs`, the `TestServer`, `krpctest` |
+| `/clients/krpctools/` | `krpctools` major versions | `clientgen`, `docgen`, `servicedefs`, the `TestServer`, the in-game test framework |
 | `/protocol/` | protocol versions | Communication protocols, the client spec, the compatibility table |
 
 Each site has its own search.
@@ -339,6 +388,10 @@ Each site has its own search.
 **The top-level site is unversioned.** It holds the pages tied to no train, which always describe
 `main`. Every push to `main` rebuilds it, and so does every release, to update the latest versions
 it lists.
+
+**The `/latest/` alias stops moving at the split.** It mirrors the newest `v*` snapshot today
+(`gen_docs_index.py`), and has no single meaning across trains. It is frozen at the last
+pre-split release, and the top-level site lists each train's latest release in its place.
 
 **The service API reference belongs to the game.** It is generated from the game's service
 definitions, the same source as the stub packages. `/ksp/v1.0.0/` documents exactly what each
@@ -420,9 +473,11 @@ KSP-AVC (`kRPC.version`, generated in `BUILD.bazel`):
 
 * **`VERSION` and the `ksp-avc.cybutek.net` URL do not depend on the tag.** The manual bump on
   KSP-AVC online stays.
-* **`DOWNLOAD` must name the release.** It points at `releases/latest`, and GitHub marks one release
-  as latest across all trains. It becomes `https://github.com/krpc/krpc/releases/tag/ksp-v<version>`,
-  generated from the KSP version.
+* **`DOWNLOAD` becomes the SpaceDock page**, `https://spacedock.info/mod/69/kRPC`, which always
+  shows the newest KSP release. `releases/latest` resolved to `v0.7.0`, as later releases are
+  created with `--latest=false`. The fix needs no change at the split.
+* **KSP-AVC online needs the same link.** The version file KSP-AVC fetches from `URL` has its
+  own `DOWNLOAD`. The entry there was updated by hand on 2026-11-24.
 
 ## Before the split
 
@@ -435,8 +490,10 @@ two kinds of change cost a release of most trains:
 | A change to the interface between generated stubs and a client runtime | A major release of that client, and new stubs from both games |
 
 So 1.0 holds the work that fixes these interfaces: inheritance, which changes the generated code;
-tick control, whose design is open and could need protocol version 3; reverse streams and function
-release, which change the `KRPC` service; and the breaking client fixes. An addition negotiated in
+tick control, whose design is settled with its wire changes additive on protocol version 2; reverse
+streams and function release, which change the `KRPC` service; and the breaking client fixes. It
+also holds transports outside `core`, which puts the KSA gRPC server on `core`'s public API
+([transports-outside-core.md](server/transports-outside-core.md)). An addition negotiated in
 the handshake, or work inside one train, follows the split on that train. The work for each is
 listed in [RELEASE_PLAN.md](../RELEASE_PLAN.md).
 
@@ -446,4 +503,107 @@ listed in [RELEASE_PLAN.md](../RELEASE_PLAN.md).
 | --- | --- |
 | Clients and tools | 1.0, with kRPC 1.0 |
 | KSP, and the KSP stub packages | 1.0, with kRPC 1.0 |
-| KSA, and the KSA stub packages | continues from the prototype's 0.x |
+| KSA, and the KSA stub packages | continues from the prototype's 0.x, after `ksa-v0.3.0` |
+
+## Phases
+
+Each phase is one `krpc` pull request unless it says otherwise. Each one merges on its own, and
+leaves the single `v*` release working until the first train release.
+
+| # | Phase | Needs | State |
+| --- | --- | --- | --- |
+| 1 | [One version per train](#1-one-version-per-train) | none | open |
+| 2 | [Changelogs per train](#2-changelogs-per-train) | 1 | open |
+| 3 | [Release tooling per train](#3-release-tooling-per-train) | 1, 2 | open |
+| 4 | [Release workflows](#4-release-workflows) | 3 | open |
+| 5 | [Stub packages](#5-stub-packages) | 1 | open |
+| 6 | [KSA on the shared tooling](#6-ksa-on-the-shared-tooling) | 3, 5 | open |
+| 7 | [Docs sites per train](#7-docs-sites-per-train) | 1, 3 | open |
+| 8 | [First train releases](#8-first-train-releases) | all | open |
+
+Phases 5 and 7 are the largest. Both can run beside 2 to 4 once 1 has merged. Dropping the
+milestones is a process change with no pull request, and can happen at any time.
+
+### 1. One version per train
+
+* `config.bzl` holds a version per train: `ksp_version`, one per client, `krpctools_version`. The
+  derived forms (`python_version`, `nuget_version`, `lua_version`, `npm_version`, ...) take the
+  train's version.
+* `tools/krpc-version.sh` takes the train.
+* Each build rule reads its own train's version: the client packages, the KSP mod archive and
+  `kRPC.version`, `krpctools`, the assembly versions.
+* Every train starts at the current `version`, 1.0.0, so no output changes. A check compares the
+  outputs, or the generated version fields, against `main`.
+
+### 2. Changelogs per train
+
+* `changelog.py` maps each component to its train.
+* `01-fold-changelogs.py` takes the train, folds only that train's sections out of each fragment,
+  and deletes a fragment once it is empty.
+* The release notes and the docs changelog page list one train's components.
+* `core` leaves `COMPONENTS`, and `core/CHANGELOG.md` is removed. Its unreleased entries move to
+  the KSP Server section. The `krpc` `CLAUDE.md` changelog rules say where a `core` entry goes.
+
+### 3. Release tooling per train
+
+* `lib.py` gives a tag per train (`ksp-v1.0.0`, `python-v1.0.0`, ...) in place of `TAG`.
+* The shared steps (`02-bump-version.py`, `10-preflight.py`, `20-build-and-test.py`,
+  `30-tag.py`, `50-release-github.py`) take the train. Each publish step (`60` to `72`) runs for its
+  train only.
+* Release titles name the train, as in [Version strings](#version-strings).
+* Asset names carry `v`: `krpc-ksp-v1.0.0.zip`, and each client's archive on its own release.
+* `68-release-ckan.py` waits for `kRPC-v1.0.0.ckan`.
+* `Release-Guide.md` describes a release per train.
+
+### 4. Release workflows
+
+A release workflow per tag prefix, from a `release` environment that requires approval. Possibly
+three pull requests:
+
+| Part | Channels |
+| --- | --- |
+| a | PyPI (Python, `krpctools`) and NuGet, with trusted publishing |
+| b | Maven Central, LuaRocks, vcpkg, Arduino, npm (staged, approved by hand) |
+| c | KSP: GitHub, SpaceDock |
+
+`CI-Guide.md` describes the workflows. The local scripts stay runnable until each workflow has made
+a release.
+
+### 5. Stub packages
+
+* Rulings first: the package names in [Package names](#package-names), and the stub-only revision
+  (see [Client major versions](#client-major-versions)).
+* The generated KSP stubs move out of each client package into a KSP stub package, with its
+  dependency range on the client. One pull request per language, Python first.
+* Python loads stub modules through the `krpc.services` entry point group.
+* The KSP release publishes every stub package. Until the split, the client packages still
+  depend on them, so `pip install krpc` gives the same API as today.
+* The docs install steps name the stub package.
+
+### 6. KSA on the shared tooling
+
+* `experimental/ksa/tools/release/` uses the shared fold, tag and GitHub steps with the KSA train,
+  and keeps its Borea, SpaceDock and docs steps.
+* `client_version` in `experimental/ksa/config.bzl` becomes one version per client, the lower
+  bounds of the KSA stub packages.
+* The KSA release publishes the KSA stub packages. The KSA archive keeps `KSA.proto`.
+* The version strings in [Inconsistencies today](#inconsistencies-today) gain their `v`.
+
+### 7. Docs sites per train
+
+Several pull requests:
+
+* The top-level site, built from `main`, with links to each train's latest release.
+* `/ksp/` and `/ksa/`, versioned by game release, with the user guides built per game.
+* `/clients/<language>/` and `/clients/krpctools/`, one snapshot per major version.
+* `/protocol/`, with the compatibility table.
+* `docs.yml` triggers per tag prefix, and stops on bare `v*`. `/latest/` stays at the last
+  pre-split release.
+
+### 8. First train releases
+
+* A pull request to KSP-CKAN/NetKAN with the new `asset_match` and version edit, merged before the
+  first `ksp-v` release. It is public, so it waits for approval.
+* `ksp-v1.0.0` and the 1.0.0 release of each client and `krpctools`, once the work in
+  [Before the split](#before-the-split) is in.
+* The client packages stop depending on the KSP stub packages.
