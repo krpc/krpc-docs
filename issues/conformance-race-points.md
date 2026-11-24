@@ -63,12 +63,56 @@ Then change the tests:
   receives the call, and the test waits for that event before the close.
 
 The two close tests fix both orders that can be forced: the close after the server has the call, and
-the close before the caller waits. A thread blocked inside its wait cannot report that it got there,
-so neither form proves that state. After the server has the call it is the likely state, and the test
-no longer passes with no call in flight.
+the close before the caller waits. A pause cannot show a thread blocked inside its wait, so neither
+form proves that state. After the server has the call it is the likely state, and the test no longer
+passes with no call in flight. A wait point (section 3) proves it.
 
-## 3. The other sleeps
+## 3. Wait points in place of the other sleeps
 
-The tests have about 30 other `SETTLE` sleeps, such as in `test_concurrency.py::test_interrupted_wait`
-and `test_close_while_callback_waits`. Some give a wrong wake time to happen, and cannot be replaced by
-an event. Go through the rest and convert those that guess an order.
+The other 30 `SETTLE` sleeps, 0.2 s each, guess that a thread has reached a
+blocking wait, or that the server has run its streams. On a slow machine, or with the late timers
+seen on macOS, the guess fails.
+
+**The wait point.** A pause cannot show that a thread is blocked: once resumed, it has not yet
+reached its wait. A report can, made where the thread can make no progress until the test acts:
+
+* At a condition variable wait, the client reports while holding the lock, just before the wait. The
+  wait releases the lock atomically, and every waker takes it. So a wake the test causes after the
+  report finds the thread inside the wait.
+* At a lock held by another thread, the client reports just before it takes the lock. The thread is
+  committed to the lock, and cannot pass it until the holder lets go.
+
+The report does not stop the thread. The testee records it, and a new command, `AwaitWait { point,
+timeout }`, replies whether a thread reported at the point since the driver armed it:
+
+```python
+with connected.wait_point(pb.STREAM_WAIT) as point:
+    waiting = connected.start("waiter", wait=pb.Wait(stream=stream.handle))
+    point.reached()
+control.conformance_service.set_value(name(request), 1)
+assert waiting.result() is True
+```
+
+Wait points are built where the race points are: in C++, Java, C# and Python, enabled only for the
+testee. A client without them lists the tests as expected failures, as for race points.
+
+**The sleeps:**
+
+| Wait point or form | Waits for | Sleeps |
+| --- | --- | --- |
+| `STREAM_WAIT` | A program thread in a wait on a stream, an event or the next update | `test_concurrency.py`: `test_spurious_wake`, `test_wait_holding_another`, `test_wake_waiter_holding_another` (2), `test_wake_update_waiter`, `test_interrupted_wait`. `test_events.py` and `test_streams.py`: `test_wait_timeout_values`, `test_two_waiters`, `test_wake_waiter` |
+| `CONDITION_WAIT` | A thread taking a stream's condition while another thread holds it: a program thread, the update thread or a callback | `test_concurrency.py`: `test_held_read_before_value`, `test_wait_on_condition_object`, `test_remove_while_holding`, `test_remove_event_while_holding`, `test_close_while_holding`, the second sleep in `test_wait_holding_another`, `test_remove_callback_while_holding`, `test_close_while_callback_waits` |
+| `FIRST_CALL_WAIT` | The update thread waiting for a callback's first call to end | `test_concurrency.py::test_close_during_first_call`, `test_streams.py::test_value_as_first_call_ends` |
+| `CLOSE_WAIT` | The closing thread waiting for the update thread or a callback | The second sleep in `test_concurrency.py::test_update_callback_after_close` and in `test_streams.py::test_close_after_failure` |
+| `update_barrier`, or the state itself | The client done with earlier updates, or a state the test can read | `test_streams.py::test_no_value_updates_once`, the first sleep in `test_concurrency.py::test_update_callback_after_close` and in `test_streams.py::test_close_after_failure`, where the stream's error shows the disconnect |
+| Server updates | The server running its streams at least twice | `test_streams.py`: `test_no_value_remove`, `test_remove_twice`, `test_end_callback_fatal_error_on_remove` |
+| Section 2 | | `test_close_with_a_call_in_flight`, `test_queued_value_dropped_by_remove` (2) |
+
+* **Server updates** count with the 1.0 tick numbers: two `KRPC.WaitForPhase (BeforeInput)` calls
+  on the TestServer, which runs core's update loop. The scheduling design names the KSP and KSA
+  phases, and does not yet say which the TestServer runs.
+* **`blocked(pending)`** stays, in 11 asserts. It shows that a wait has not returned, which only a
+  window of time can, and a slow run makes it pass, never fail.
+* **Sleeps that are the behavior under test** stay: the scripted server's delays in
+  `test_connection.py`, and the two `@timing` tests.
+* `SETTLE` is then used only by `blocked`.

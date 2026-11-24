@@ -299,7 +299,6 @@ on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | Getter and setter forms, Python and C#: a Python lambda or one-assignment `def` compiles to a procedure call, C# gains setter and `nameof` forms. Java method references later. The docs use the lambda forms, the alternatives stay supported. Before tick control and reverse streams, which add `submit` and reverse streams | [getter-setter-forms.md](issues/getter-setter-forms.md) | |
 | ⬜ | C-nano: the `KRPC` service's names drop the doubled service prefix, `krpc_WaitForPhase` and `KRPC_TICKPHASE_AFTERINPUT`. Breaking. Before tick control, whose C-nano constructs use them | [cnano-krpc-service-prefix.md](issues/cnano-krpc-service-prefix.md) | — |
 | 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, with operations in place of yielding calls. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 2 | [#251](https://github.com/krpc/krpc/issues/251), **add milestone** | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D41; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
-| ⬜ | In-game service tests on the scheduling features: waits in ticks, frames and holds in place of wall-clock sleeps, with `--slow-game` and `--slow-client` runs to find pace-dependent tests. Fixes needing nothing new first | — | [synchronization/scheduling/service-tests.md](design/synchronization/scheduling/service-tests.md), proposal |
 | ⬜ | Reverse streams: client to server streams, of a call or of a server side function, with the `KRPC` RPCs; they run at phases in the tick, as streams do | [#903](https://github.com/krpc/krpc/issues/903), **add milestone** | [synchronization/scheduling/reverse-streams.md](design/synchronization/scheduling/reverse-streams.md) |
 | ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen**, **add milestone** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
 | ⬜ | Clients: the breaking fixes to generated names, the runtime API and relied-on behavior, done in 1.0 or ruled out | [client-breaking-fixes-before-1-0.md](issues/client-breaking-fixes-before-1-0.md) | — |
@@ -310,6 +309,13 @@ on protocol version 2, so 0.8 clients keep working: see
 | --- | --- | --- | --- |
 | ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | Transports outside `core` on public API: registered protocols, procedure kinds, error categories, a shared call stream for one-shot transports; the KSA gRPC server drops `(Protocol)100` and its friend assembly | — | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
+
+### Tests
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | In-game service tests on the scheduling features: waits in ticks, frames and holds in place of wall-clock sleeps, with `--slow-game` and `--slow-client` runs to find pace-dependent tests. Fixes needing nothing new first | — | [synchronization/scheduling/service-tests.md](design/synchronization/scheduling/service-tests.md), proposal |
+| ⬜ | Conformance: race points in C# and Python, forced orders in place of guessed sleeps, and wait points for the threads a test waits on to block | [conformance-race-points.md](issues/conformance-race-points.md) | [client-conformance/harness.md](design/client-conformance/harness.md) |
 
 ### Merged
 
@@ -425,7 +431,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | --- | --- | --- | --- |
 | ⬜ | Client spec: rule on the behavior clients differ on, starting with one callback thread per connection, and add the tests | [conformance-spec-rulings.md](issues/conformance-spec-rulings.md) | [client-conformance/spec.md](design/client-conformance/spec.md) |
 | ⬜ | Conformance: coverage gaps, including skipped arguments in a call built for a server side function | [conformance-coverage-gaps.md](issues/conformance-coverage-gaps.md) | [client-conformance/](design/client-conformance/README.md) |
-| ⬜ | Conformance: race points in C# and Python, then forced orders in place of guessed sleeps | [conformance-race-points.md](issues/conformance-race-points.md) | [client-conformance/harness.md](design/client-conformance/harness.md) |
 | ⬜ | Conformance driver: notification waits, the serial link wait, a self-removing callback helper | [conformance-driver.md](issues/conformance-driver.md) | [client-conformance/harness.md](design/client-conformance/harness.md) |
 
 #### Clients
