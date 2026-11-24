@@ -145,20 +145,23 @@ Each phase is mergeable on its own.
      class checked when the function runs, failing with `KRPC.InvalidOperationException`. The
      compilers accept an object where its base class is expected, and compile the language's type
      test and cast: `isinstance` and `typing.cast` in Python, `instanceof` and
-     `types.nullable(cls).cast` in JavaScript, `is` and `(Circle)shape` in C#. C# tests a captured
-     object on the server too, as the client knows its class only as the class it was returned as.
-     The other clients build the functions through the expression API.
+     `types.nullable(cls).cast` in JavaScript, `is` and `(Circle)shape` in C#. The other clients
+     build the functions through the expression API.
+   * Each compiler tests and casts a captured object on the server, as the client knows its class
+     only as the class it was returned as. Python and JavaScript first cast it to that class, as
+     the server types a constant by its own class. A captured object of an unrelated class tests
+     false, as the test does on the client. Any other value of an unrelated class is a compile
+     error.
    * Narrowing (ruled 2026-11-23): Python and JavaScript type a name as the tested class where an
      `isinstance` or `instanceof` test of it is true, as their type checkers do, by casting each
      read. It covers `if`, `while`, conditional expressions, `and`/`&&`, and the false side of
      `not`/`!` and `or`/`||`. A name the region assigns is not narrowed. C# has no narrowing to
-     follow, as an expression tree holds no pattern variables. A captured object is cast to the
-     class the client knows it as first, as the server types a constant by its own class, and a
-     captured object of an unrelated class tests false.
+     follow, as an expression tree holds no pattern variables.
    * Conformance tests for inherited members, a derived object passed as its base, calling the
      declaring class's procedure, an unknown base, a base in another service, and equality with an
      object returned as its base. The third test needs the `inheritance` profile, which cnano does
-     not have, as it calls the flattened copies.
+     not have, as it calls the flattened copies. Server side function tests cover a derived object
+     as an argument, `IsInstance`, and a checked cast to a derived class.
    * A TestServer hierarchy for those tests: `TestService.Shape` and `Circle`. Moved here
      from phase 2, as the tests need it.
    * Built in order: a class named `Object` in the generated code, then the server and schema,
@@ -213,3 +216,6 @@ Inheritance needs no constructor support. A C# constructor is not inherited.
   through the base class, and cnano and HTTP call the base's procedure with a derived object. A
   conformance test of a TestServer extension member on `Shape`, called on a `Circle`, would pin
   this down.
+* Class patterns in Python `match`. A `case Circle():` needs a run-time type test, which
+  [switch.md](../server-side-functions/switch.md) left to this work. `IsInstance` now gives it,
+  but the compiler still rejects class patterns. Not scheduled.
