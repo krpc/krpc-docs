@@ -187,13 +187,44 @@ The order never varied. What it settles:
 * **While paused the frame hooks run** and the fixed step hooks do not, as `Paused`, `BeforeRender`
   and `AfterRender` require.
 
-Not measured: where part modules run relative to `FlightInputHandler`, and whether the camera moves
-before `BeforeRender`, as the vessel and camera were still. The test install has
-`pauseServerWithGame = True`, the opposite of the default: there a client that sets
-`KRPC.Paused` cannot unpause the game, the lockout D29's exemptions prevent.
+The test install has `pauseServerWithGame = True`, the opposite of the default: there a client
+that sets `KRPC.Paused` cannot unpause the game, the lockout D29's exemptions prevent.
+
+2026-11-24, a second probe on the `Basic` craft in an ascent at up to 230 m/s, sampling one tick and
+one frame in every 25:
+
+| Check | Result |
+| --- | --- |
+| `OnRawAxisInput` sets `mainThrottle` to a value alternating per tick. `ModuleEngines.requestedThrottle` is read at `BeforePhysics` | 43 of 43 ticks: `requestedThrottle` equals that tick's `ctrlState.mainThrottle` |
+| The camera position at `Update`, `BeforeRender` and `AfterRender` | 80 of 80 frames: it moves between `Update` and `BeforeRender`, and never between `BeforeRender` and `AfterRender` |
+
+* **Part modules run after `FlightInputHandler.FixedUpdate`.** `ModuleEngines.FixedUpdate` reads
+  the control state fed that tick, so a write at `AfterInput` reaches the engines in the same tick.
+* **The camera has moved by `BeforeRender`**, so a position read there is the rendered one.
+
+`ctrlState.mainThrottle` differed from the value set in `OnRawAxisInput`, as the feed's later
+stages adjust the throttle. It still alternated with that value every tick.
+
+### KSA
+
+2026-11-24, KSA v2026.11.16.5901 on Linux, with a Harmony probe on each hook: the `krpctest` save
+in a burn at up to 7.6 km/s, then paused. It sampled one frame in every 50, and wrote the throttle
+at `AfterInput`, alternating per frame.
+
+| Check | Result |
+| --- | --- |
+| Hook order, 61 frames running and paused | Always `OnFrame` start, `ApplyClothSolvers` (`AfterPhysics`, `BeforeInput`), `ApplyInputEvents`, the `ExecuteNextVehicleSolvers` prefix (`AfterInput`), the controlled vehicle's `PrepareWorker`, the `PrepareVehicleWorkers` postfix (`BeforePhysics`), the `OnPreRender` prefix (`BeforeRender`), `OnFrame` end (`AfterRender`) |
+| The solver state's `EngineThrottle` at `BeforePhysics` | 40 of 40 frames: the value written at `AfterInput` that frame |
+| The camera's position and rotation | Running, it moves between the frame start and `BeforeRender`. In 40 of 40 frames, running and paused, it never moves between `BeforeRender` and `AfterRender` |
+
+* **The hooks run in the designed order**, and while paused the solver hooks still run, with a
+  step of no length.
+* **A write at `AfterInput` reaches that frame's solver step**, through `PrepareWorker`.
+* **The camera has moved by `BeforeRender`**, in `OnFrameViewports`.
+
+Not measured: a frame with no system loaded, such as the main menu.
 
 ## Next Steps
 
-1. Done, see [Measured](#measured). Left: a part module's place relative to `FlightInputHandler`,
-   and the camera before `BeforeRender`, with a moving vessel.
+1. Done, see [Measured](#measured).
 2. Done, see [KSA](#ksa).
