@@ -1,10 +1,11 @@
 # Inheritance for remote objects (issue #905)
 
 **Status:** in progress. Phase 1 is built for the server, the schema, every client and the HTTP
-gateway's docs, with phase 2 on top. A review on 2026-11-24 ruled on the points below, and its
-fixes are being folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
+gateway's docs. Phase 3 is built too, stacked on phase 2, which is next. A review on 2026-11-24
+ruled on the points below, and its fixes are folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
 Python client, and are due again before the pull request. Written against `krpc` at
-version 0.8.0. Targets 1.0, as no part of it breaks a client (ruled 2026-11-11).
+version 0.8.0. Targets 1.0. Phase 2 changes how an object is encoded, a breaking change that 1.0
+allows (ruled 2026-11-24). The other phases break no client (ruled 2026-11-11).
 
 [Issue #905](https://github.com/krpc/krpc/issues/905) asks for service class hierarchies to reach
 the clients. Today the scanner flattens them, so each class carries a copy of every inherited
@@ -48,7 +49,7 @@ module discovery (`Part.modules_of_type`).
 | Member that hides a base member with `new` | Scanner error | A client calls the base procedure, which would not reach it |
 | Game scenes and required mod of a base member called on a subclass | Those of the instance's own class | A base procedure would otherwise bypass a subclass's narrower scenes, or the mod a subclass needs. Ruled 2026-11-05, the mod 2026-11-24 |
 | Extension member of a base class | Belongs to the base alone, and is not copied onto subclasses. A name clash with a member of an exposed subclass is a scanner error, reported against the extension's mod. Ruled 2026-11-24 | Copying would make a class's procedures depend on the installed mods. The error keeps a matching name a copy, so the client filter stays correct |
-| Object returned as its base class | At least the class it was returned as. A client may know a more derived class, as the JavaScript object cache does. Ruled 2026-11-24 as an interim. To revisit, see the open points | Every client but JavaScript builds the proxy from the static type. The real class needs the server to report it |
+| Object returned as its base class | An object of its own class, which the server sends with the object from 1.0. Until then, at least the class it was returned as. Ruled 2026-11-24, see [Runtime class](#runtime-class) | A polymorphic list, such as `Part.modules`, needs each element's own class |
 | Generic base class | Scanner error if `[KRPCClass]` | Clients have no generics for classes. Drawing drops its type parameter |
 | Base in another service | Allowed. `base` is a service-qualified name | The #900 case: `TestFlight.FailureModule : SpaceCenter.Module` |
 | Abstract base class | Exposed like any other class | The server never returns an instance whose runtime type is abstract |
@@ -91,16 +92,58 @@ breaking change for generated stubs.
 `Type.IsInstanceOfType` (`core/src/Service/Services.cs`), so a `Button` passed to
 `Object_get_Visible` already decodes.
 
-**Downcasts need a runtime type.** A client builds a proxy from the static return type. A
-`FailureModule` returned as `Module` therefore arrives as a `Module` proxy. The options:
+**Downcasts need a runtime type.** An object is a bare `uint64` id on the wire, with no class. A
+client builds its proxy from the declared return type, so a `FailureModule` returned as `Module`
+arrives as a `Module` proxy. It has no `FailureModule` members, and a client-side type test
+fails. Until 1.0 the rule is that an object is at least the class it was returned as.
+JavaScript can give a more derived class, from its object cache.
 
-| Option | Wire change | Cost |
+### Runtime class
+
+Ruled 2026-11-24, for 1.0. An object is a message, in place of the bare id:
+
+```proto
+message Object {
+  uint64 id = 1;
+  uint32 service_id = 2;  // 0 when the class is the declared one
+  uint32 class_id = 3;    // the class's id within that service, 0 likewise
+}
+```
+
+| Point | Decision | Reason |
 | --- | --- | --- |
-| A. `KRPC.GetObjectClass(object) -> string`, used by an explicit client-side cast | One new RPC | A round trip per cast |
-| B. Class tag on every object value, under a handshake flag | Object encoding changes for clients that opt in | Bytes on every object, and every client's decoder changes |
+| Naming the class | The service id and the class id within it | Both exist already, and together they name every class. No new id space. Ids stay small, so Lua without 64-bit integers and JSON numbers keep them exact |
+| When the class is set | Only when the object's class differs from the declared type. The class is the nearest `[KRPCClass]` of the object's runtime type | A client reads an unset class as the declared one. Any other object costs one byte more than today, the field tag |
+| Null | Unchanged: presence bits, or the out-of-band flag | An empty value is never null, as an empty collection encodes as empty |
+| Client to server | A client sends the id alone, never the class. The server ignores a class an argument carries | The server holds the object, so it knows its class |
+| Ids in the API | `get_object_id`, `Expression.ConstantObject` and stream values keep the `uint64` id | The class belongs to the encoding, not the identity. Equality compares ids |
+| A class the client does not know | Dynamic clients map the ids through `GetServices`, and walk `base` to the nearest class they know. Generated stubs embed the ids of their classes, and fall back to the declared type | A mod's class can postdate the stubs |
+| cnano | Parses the message, and ignores the class | C has no classes |
+| Compatibility | Breaking. An old decoder reads the bytes `08 05` as the varint 8. A protocol version bump, in 1.0 | 1.0 settles the protocol |
 
-**Recommendation: A.** No procedure in today's services returns a base-typed value. A cast is
-rare, and the RPC is additive. Revisit B if a polymorphic collection turns out to be hot.
+**HTTP gateway.** A result is a JSON object, `{"id": 5, "class": "TestService.Circle"}`, with the
+class always present. The class is service-qualified, as in `base`, and named as the gateway
+names enumeration values, so an HTTP client needs no ids. A request body takes a bare id or the
+object form, so a client can pass back what it got. The gateway uses the id. A path keeps the bare
+id. The OpenAPI schema of a class becomes an object. This breaks HTTP results, in 1.0 too.
+
+**Tests.**
+
+* Conformance: an object whose class differs from its declared type decodes as its own class,
+  such as `EchoShape(circle)` as a `Circle`. An unset class gives the declared class. A class the
+  client does not know gives its nearest known base, served by a scripted server.
+* Conformance: a client sends the id alone. A scripted server returns an object with its class
+  set, the client passes it back, and the argument holds field 1 only.
+* HTTP: a result carries the class of the object's own type, and a body takes both argument
+  forms.
+
+**Rejected.**
+
+| Option | Why not |
+| --- | --- |
+| `KRPC.GetObjectClass(object)` plus an explicit client cast | A round trip per object, and the elements of a list stay their base class |
+| The class id in the high 32 bits of the `uint64` id | A class id is unique only within its service, so 32 bits cannot name the service too. A value above 2^53 loses precision in Lua 5.1, LuaJIT and JSON. A global class id would be another id space |
+| A class tag under a handshake flag | The message gives the same information with no flag, as 1.0 may break the wire |
 
 ## Clients
 
@@ -116,16 +159,12 @@ rare, and the RPC is additive. Revisit B if a polymorphic collection turns out t
 | docgen | Base class line plus "inherited from" links | Members are listed on the declaring class. Each language shows the base once its client derives its classes, as the docs then promise that a derived object goes where its base is expected. Python has a `Bases:` line and one "Inherited from" line per ancestor |
 | HTTP gateway | No change: a path per procedure, flattened copies included | A base path takes a derived object's id. Ruled 2026-11-23, with cnano: the API pages list every function and path, and mark each one a class has for an inherited member, so a program knows the hierarchy is there |
 
-Option A adds a cast helper per client: `conn.cast(obj, FailureModule)`, `obj.as<FailureModule>()`,
-and similar. The cast throws an exception if the runtime class is not a subclass of the requested
-one.
-
 ## SpaceCenter audit
 
 | Candidate | Fit | Reason |
 | --- | --- | --- |
 | `Part` → `Engine`, `Decoupler`, … | **No** | These are composition views, not subtypes. One part can be an engine, a decoupler and a docking port at once. [#63](https://github.com/krpc/krpc/issues/63)'s question, whether a part is a solar panel, is answered by the nullable `Part.solar_panel` |
-| `Module` → mod-defined module classes ([#900](https://github.com/krpc/krpc/issues/900)) | **Yes, strongest** | Gives a polymorphic `Part.modules` and `modules_of_type`. Needs a cross-service base and option A |
+| `Module` → mod-defined module classes ([#900](https://github.com/krpc/krpc/issues/900)) | **Yes, strongest** | Gives a polymorphic `Part.modules` and `modules_of_type`. Needs a cross-service base and the runtime class |
 | `RoboticHinge`, `RoboticPiston`, `RoboticRotation`, `RoboticRotor` | **Yes** | All four share `Part`, `Locked`, `MotorEngaged` and `IsMoving`. All but the rotor also share `Damping`, `Rate` and `MoveHome`. A `RoboticServo` base fits |
 | `Antenna`, `Leg`, `Radiator`, `SolarPanel`, `Wheel` | Weak | They share `Deployable` and `Deployed`, but each `State` returns its own enum. This needs an interface |
 | `Vessel`, `CelestialBody`, `Part`, `DockingPort`, `Node` | No | They share `Position`, `Rotation`, `Direction` and `ReferenceFrame`. This is an interface pattern for convenience, with no is-a relation |
@@ -136,7 +175,8 @@ robotics.
 
 ## Phases
 
-Each phase is mergeable on its own.
+Each phase is mergeable on its own, in order. The runtime class comes second, ahead of the
+services that adopt the hierarchy (ruled 2026-11-24).
 
 1. **Schema, scanner and clients.**
    * `Class.base` and the JSON key.
@@ -172,13 +212,29 @@ Each phase is mergeable on its own.
      not have, as it calls the flattened copies. Server side function tests cover a derived object
      as an argument, `IsInstance`, and a checked cast to a derived class.
    * A TestServer hierarchy for those tests: `TestService.Shape` and `Circle`. Moved here
-     from phase 2, as the tests need it.
-   * Built in order: a class named `Object` in the generated code, then the server and schema,
-     then the Python client as the proof of concept, then the other clients and their docgen.
+     from the UI and Drawing phase, as the tests need it.
    * A class named `Object`, as UI will expose, shadowed `krpc::Object<T>` in each generated C++
      constructor and `java.lang.Object` in each generated Java structure. The fix qualifies both,
-     and adds `TestService.Object` so the client builds cover it. C# was not affected.
-2. **Adopt in UI and Drawing.**
+     and adds `TestService.Object` so the client builds cover it. C# was not affected. It merged
+     in #1413.
+   * Commit order, for review (ruled 2026-11-24): the shared work first, then one client at a
+     time. Only the last commit passes the gates. Each commit carries the change it causes in the
+     generated code.
+
+     | Commit | Holds |
+     | --- | --- |
+     | Server | `Class.base`, the scanner and its errors, the game scene and mod checks |
+     | Server side functions | `Expression.IsInstance` and the checked `Cast` |
+     | Shared tooling | The clientgen and docgen code that finds bases and inherited members |
+     | Tests | The TestServer hierarchy, every conformance test and the shared client design page |
+     | One per client | Python, C#, C++, Java, Lua and JavaScript, each followed by its function compiler where it has one |
+     | C-nano and HTTP | The marks on their API pages |
+2. **Runtime class, in 1.0.** The object message, each client's encoder and decoder, the HTTP
+   object form, and the tests under [Runtime class](#runtime-class). Proposed: fold it into
+   phase 1's commits, the server encoding into the server commit, the tests into the tests commit
+   and each client's encoder and decoder into its commit. Each client is then changed once, and
+   the interim rule is never written. That needs `main` to take a breaking wire change.
+3. **Adopt in UI and Drawing.**
    * Mark `UI.Object`, `Control` and `Container` as `[KRPCClass]`.
    * Drop the type parameter from Drawing's `Drawable<T>`. It names the GameObject and nothing
      else. Expose `Drawable`, `Path`, `FramedPath` and `SphereShape`.
@@ -186,11 +242,12 @@ Each phase is mergeable on its own.
      so they stay outside the hierarchy unless they are rebased.
    * Each base gets an API reference page. A derived class's page names its base and lists the
      members it inherits, linking to them on the base's page.
-3. **SpaceCenter robotics.** Add a `RoboticServo` base. The change is additive, as the flattened
+   * Each client guide shows the hierarchy through `UI.Button`, with an example. Phase 1 has no
+     service hierarchy to show, so its guides gain only the server side function parts.
+4. **SpaceCenter robotics.** Add a `RoboticServo` base. The change is additive, as the flattened
    copies stay.
-4. **Runtime type and casts.** `KRPC.GetObjectClass` plus the client cast helpers. Then the #900
-   follow-ups: a mod `[KRPCClass]` deriving from `SpaceCenter.Module`, and `Part.modules`
-   returning it.
+5. **Mod modules (#900).** A mod `[KRPCClass]` deriving from `SpaceCenter.Module`, and
+   `Part.modules` returning it, which needs phase 2.
 
 ## Constructors
 
@@ -217,11 +274,6 @@ Inheritance needs no constructor support. A C# constructor is not inherited.
   `interfaces` field, flattened copies for each implementing class, and a mapping in every client.
   cnano and Lua have no interfaces, and a class can implement several, so the client forms differ
   more than for a single base.
-* The class of an object returned as its base class. The interim rule, at least the returned
-  class, leaves a program unable to rely on the derived class, and lets JavaScript differ from
-  the other clients by cache history. The user wants a better long-term answer (2026-11-24). The
-  candidates are option B's class tag, option A's `GetObjectClass` with an automatic cast, or a
-  rule that a client always uses the static type. Revisit with phase 4.
 * Class patterns in Python `match`. A `case Circle():` needs a run-time type test, which
   [switch.md](../server-side-functions/switch.md) left to this work. `IsInstance` now gives it,
   but the compiler still rejects class patterns. Not scheduled.
