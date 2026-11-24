@@ -57,7 +57,8 @@ The tags are examples. Every train starts at the versions in
   exception, made only when `main` cannot be released.
 * **Every tag gets a GitHub release**, which carries the release notes. Assets go only where a
   channel or a manual install needs a download: the mod archives, the C++ and C-nano source
-  archives and the Lua source archive. A package on PyPI, NuGet, npm or Maven Central has no
+  archives and the Lua source archive. A game release also attaches its C++ and C-nano stub
+  archives, which the vcpkg ports download. A package on PyPI, NuGet, npm or Maven Central has no
   GitHub asset.
 * **The C# generated sources are a CI artifact.** `krpc-genfiles-<version>.zip` lets the C#
   projects open without Bazel, almost always against `main`. The `linux-build-genfiles` job
@@ -150,11 +151,13 @@ protocol ([protocol-version.md](protocol/protocol-version.md#what-is-versioned))
 to either bumps the protocol version. An addition the runtime relies on is a handshake feature, so
 a client released before a game, or after it, still connects.
 
-* **Which clients have stubs.** C#, C++, C-nano and Java compile against generated stubs. Python,
-  Lua and JavaScript build every service at connect time, so their stub packages add types and IDE
-  completion ([python-declarations.md](python-declarations.md), [lua-type-hints.md](../issues/lua-type-hints.md)).
+* **Which clients have stubs.** C#, C++, C-nano and Java compile against generated stubs. Python
+  and JavaScript build every service at connect time, so their stub packages add types and IDE
+  completion: Python's declarations ([python-declarations.md](python-declarations.md)) and the
+  TypeScript declarations `clientgen` generates today. Lua has no declarations yet
+  ([lua-type-hints.md](../issues/lua-type-hints.md)), and gets a stub package once it does.
 * **A new game API reaches users the day the mod ships**, with no client release.
-* **A game release publishes every client's stubs**, under the game's version. A language whose
+* **A game release publishes the stubs of every client that has them**, under the game's version. A language whose
   stubs did not change still gets the new version.
 * **C-nano stubs work across server builds**, since procedure ids come from names
   ([procedure-ids.md](protocol/procedure-ids.md), 0.8).
@@ -164,7 +167,8 @@ a client released before a game, or after it, still connects.
   definitions ([grpc.md](ksa/grpc.md)).
 * **Until the split**, the client packages bundle the KSP stubs as now
   (`tools/krpctools/services.bzl`), and the KSA stubs ship in the KSA release archive, as the
-  prototype does.
+  prototype does. A client package never depends on a stub package, as NuGet, Maven and vcpkg
+  reject the cycle.
 
 ### Package names
 
@@ -181,8 +185,12 @@ channel uses (proposed):
 | LuaRocks | `krpc` | `krpc-ksp` | `krpc-ksa` |
 | npm | `@krpc-org/krpc` | `@krpc-org/krpc-ksp` | `@krpc-org/krpc-ksa` |
 
-* **Each name needs checking on its channel** before the first release: that it is free, and that
-  the registry accepts it under the existing owner.
+* **Each name was free on its channel** on 2026-11-24. npm's `@krpc-org` scope and Maven's
+  `io.github.krpc` namespace are ours.
+* **An Arduino library is a repository.** The Library Manager indexes one library per repository,
+  so `kRPC-KSP` and `kRPC-KSA` take `krpc-arduino-ksp` and `krpc-arduino-ksa`, each with the
+  generated code committed, as `krpc-arduino` has. Each is registered once, by a pull request to
+  `arduino/library-registry`.
 
 ### Stub package dependencies
 
@@ -223,10 +231,13 @@ installs the client package by hand.
 
 * **vcpkg and Arduino have no upper bound.** The gap reaches users who upgrade the client to a new
   major without new stubs.
-* **The Python client finds stubs from a separate package.** Today `krpc/services/__init__.py`
-  imports a fixed list of generated modules. A stub package installs its own top-level module, and
-  registers it with the client under a `krpc.services` entry point group. The client loads every
-  registered module, and builds the other services at connect time.
+* **A Python stub package installs a subpackage of `krpc`**: `krpc-ksp` installs `krpc.ksp`, and
+  `krpc-ksa` installs `krpc.ksa`. The modules are already in `krpc/ksp/` on `main`. The client
+  type picks the modules, so the client needs no discovery
+  ([python-declarations.md](python-declarations.md#packages)).
+* **`krpc.connect()` with no client type picks the game from the installed stub package.** It
+  connects with `krpc.ksp.KSPClient` when only `krpc-ksp` is installed, and `krpc.ksa.KSAClient`
+  when only `krpc-ksa` is. With both installed it throws an error asking for the client type.
 * **The other clients need no discovery.** A program names the stub types it uses, and the build
   links the stub package.
 
@@ -369,7 +380,8 @@ publishes.
 | Python, Tools | PyPI | trusted publishing |
 | C# | NuGet | trusted publishing |
 | Java | Maven Central | Central Portal token, GPG key |
-| C++, C-nano | vcpkg pull request, GitHub; C-nano also the `krpc-arduino` repository | a GitHub token for the vcpkg fork and `krpc-arduino` |
+| C++, C-nano | vcpkg pull request, GitHub; C-nano also the `krpc-arduino` repository | a GitHub token for the vcpkg fork and the Arduino repositories |
+| KSP, KSA stubs | each client's channel; C-nano also `krpc-arduino-ksp` or `krpc-arduino-ksa` | the client's own credentials |
 | Lua | LuaRocks, GitHub for the source archive | LuaRocks API key |
 | JavaScript | npm | `NPM_TOKEN` to stage, then the maintainer approves with 2FA (`69-stage-npm.py`, `70-approve-npm.py`) |
 | KSP | GitHub, SpaceDock, then CKAN indexes it | `GITHUB_TOKEN`, SpaceDock credentials |
@@ -394,6 +406,7 @@ publishes.
 | `tools/release/github-changes.tmpl` | Each train's release notes link its own package, in place of one list of every client |
 | `client/lua/rockspec.tmpl`, `64-release-lua.py` | The rockspec's source URL is the Lua release's GitHub asset, in place of `s3://krpc/lua/`. The S3 upload and the AWS keys go |
 | `experimental/ksa/BUILD.bazel` | The KSA archive gains `krpc.proto` |
+| `client/*/BUILD.bazel` | A stub package target per game, and per game a C++ and C-nano stub archive for the release |
 | `68-release-ckan.py` | Waits for `kRPC-v1.0.0.ckan`, named for the CKAN version (see below), not the tag |
 
 Releases before the split keep their `v*` tags.
@@ -612,9 +625,11 @@ a release.
   (see [Client major versions](#client-major-versions)).
 * The generated KSP stubs move out of each client package into a KSP stub package, with its
   dependency range on the client. One pull request per language, Python first.
-* Python loads stub modules through the `krpc.services` entry point group.
-* The KSP release publishes every stub package. Until the split, the client packages still
-  depend on them, so `pip install krpc` gives the same API as today.
+* Python's `krpc.connect()` picks the client type from the installed stub package. To check: a
+  static return type that follows the installed package, such as `KSPClient | KSAClient` with
+  one import unresolved, so a script still type checks with no client type.
+* The build makes every stub package. The client packages keep bundling the KSP stubs until the
+  split.
 * The docs install steps name the stub package.
 
 ### 6. KSA on the shared tooling
@@ -644,4 +659,6 @@ Several pull requests:
   first `ksp-v` release. It is public, so it waits for approval.
 * `ksp-v1.0.0` and the 1.0.0 release of each client and `krpctools`, once the work in
   [Before the split](#before-the-split) is in.
-* The client packages stop depending on the KSP stub packages.
+* The client packages stop bundling the KSP stubs, and `ksp-v1.0.0` publishes the stub packages.
+* `krpc-arduino-ksp` registered with the Arduino Library Manager, a public step that waits for
+  approval.
