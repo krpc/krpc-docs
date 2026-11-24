@@ -1,6 +1,6 @@
 # C#
 
-**Status:** drafted 2026-11-24, in review. Getters and setters settled. Sections and shared rules in the
+**Status:** settled 2026-11-24. Sections and shared rules in the
 [index](README.md).
 
 Today's API, which this extends: `conn.AddStream (() => flight.MeanAltitude)` returns a

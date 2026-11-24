@@ -1,6 +1,6 @@
-# Getter and setter forms: Python and C#
+# Getter and setter forms: Python, C# and Java
 
-Each client takes a getter or setter call in one preferred form, used in the docs, and one alternative form, in every construct that takes a call. Python is first, then C#. Both land before the synchronization work, so `submit` and reverse streams adopt the forms as they arrive.
+Each client takes a getter or setter call in one preferred form, used in the docs, and one alternative form, in every construct that takes a call. Python is first, then C#. Both land before the synchronization work, so `submit` and reverse streams adopt the forms as they arrive. Java's method references come later, after the synchronization work.
 
 ## Python: a lambda of one call is a procedure call
 
@@ -76,3 +76,27 @@ var call = Connection.GetCall (() => vessel.Control.Pitch, 0.1f);
 3. Native tests of each form in each construct, and of a property with no setter RPC.
 4. `Submit`, `batch.Submit` and `AddReverseStream` take the same forms when the synchronization work adds them.
 
+
+## Java: method references, later
+
+Later work, as Python's asyncio and C#'s `Async` twins are. Java keeps its string form, an object, a method name and its arguments, and the docs use it. Decided 2026-11-24 ([scheduling/clients/java.md](../design/synchronization/scheduling/clients/java.md)).
+
+A method reference adds a form checked at compile time:
+
+```java
+Stream<Double> alt = connection.addStream(flight::getMeanAltitude);
+connection.submit(control::setPitch, 0.1f);
+ReverseStream<Float> pitch = connection.addReverseStream(control::setPitch);
+```
+
+* The client takes `Getter<T>` and `Setter<T>`, which extend `Supplier<T>` or `Consumer<T>` and `Serializable`. The compiler gives such a reference a `writeReplace` returning a `SerializedLambda`, which names the method and holds the bound receiver. The client reads it by reflection, once per lambda class.
+* A misspelled method or a wrong value type is a compile error, `T` is inferred, and an IDE rename updates the reference.
+* A reference to a method of two parameters, through `BiConsumer`, is a typed reverse stream whose update gives both.
+* A lambda's body compiles to a synthetic method and cannot be read. Fixed arguments and chains stay on the string form. A lambda passed as a `Getter` throws `IllegalArgumentException`, naming the reference form.
+* A program in a named module may need to open its package to the client.
+
+**Java work, later:**
+
+1. `Getter` and `Setter` overloads of `addStream`, `addEvent`, `getCall`, `submit` and `addReverseStream`, with a benchmark of the reflective read.
+2. Native tests of each form, of a lambda passed in its place, and of an overloaded stub method.
+3. The docs switch to references for plain properties. The string form stays supported.
