@@ -73,7 +73,7 @@ Setters yield too: `ActiveVessel`, `Camera.Mode`, and the `Debug` teleports.
 | A reverse stream (1.0) | Designed as an error that ends it | The yielding setters are the vessel switch, the camera and the teleports. No control input yields |
 | `RunFunction` | An error naming the pause | Staging, undocking and launching are what a function most wants to do. [yielding-procedures.md](../design/server-side-functions/yielding-procedures.md) designs deferred calls and resumable functions, after the split |
 | A function stream or `AddEvent` | Ends with an error | A function over a KER readout fails where a procedure stream of the same readout works |
-| A Python lambda of one call ([python-lambda-calls.md](../issues/python-lambda-calls.md)) | A function, so an error | Becomes a procedure stream, so the read kind starts working |
+| A Python lambda of one call ([getter-setter-forms.md](../issues/getter-setter-forms.md)) | A function, so an error | Becomes a procedure stream, so the read kind starts working |
 | Fire-and-forget (after the split) | A batch with no response | The batch rules apply. A failure in a later step reaches no one |
 | `submit` and futures (after the split) | One request per call | A yielding call holds up the client's later requests. `submit(warp_to)` then `submit(read)` waits for the warp |
 | Disconnect | Drops the continuation | Leaks resources (`ScanSat.Map`), leaves effects part done |

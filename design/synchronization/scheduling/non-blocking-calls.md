@@ -45,7 +45,7 @@ alt = f.result()
   `ProcedureCall` through the `_build_call_<name>` builders. Setters gain a builder
   (`_build_call_set_<name>`, in `service.py` beside the getter's). `get_call` turns a lambda of
   one call, or a `def` of one assignment, into the procedure call
-  ([python-lambda-calls.md](../../../issues/python-lambda-calls.md)), and accepts `getattr` and
+  ([getter-setter-forms.md](../../../issues/getter-setter-forms.md)), and accepts `getattr` and
   `setattr`.
 * **Chains run on the server.** A lambda or a `KRPC.Expression` is compiled as `add_stream` does,
   and run with `KRPC.RunFunction` (#1124):
@@ -133,7 +133,7 @@ Each has a stream form that takes a call as data, and maps `submit` onto its nat
 
 | Client | Existing form | `submit` | Batch |
 | --- | --- | --- | --- |
-| C# | `AddStream(() => flight.MeanAltitude)`, `GetCall` | `Submit(() => flight.MeanAltitude)` returns `Task<T>`. Setters: `Submit(() => control.Pitch, 0.1f)`, deriving `X_set_Y` from `X_get_Y`. Continuations run asynchronously | `conn.NewBatch()` with the same `Submit` overloads, then `Send()` |
+| C# | `AddStream(() => flight.MeanAltitude)`, `GetCall` | `Submit(() => flight.MeanAltitude)` returns an awaitable `Call<T>` ([C#](clients/csharp.md#7-submit-and-futures)). Setters: `Submit(() => control.Pitch, 0.1f)`, through the property's `RPCSetterAttribute` ([C#](clients/csharp.md)). Continuations run asynchronously | `conn.NewBatch()` with the same `Submit` overloads, then `Send()` |
 | Java | `addStream(flight, "getMeanAltitude")`, `getCall` | `submit(...)` returns `CompletableFuture<T>`, completed on the dispatcher | `conn.newBatch()` |
 | C++ | Generated `mean_altitude_call()`, `set_mean_altitude_call(v)` | `client.submit<T>(call)` returns `std::future<T>` | `krpc::Batch` over `build_call`. `Client::invoke(schema::Request)` already takes several calls |
 | Lua | Dynamic | `conn:submit(...)` returns a handle with `:result()`, which reads until its id | `conn:batch()` |

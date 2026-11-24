@@ -1,4 +1,8 @@
-# Python: a lambda of one call is a procedure call
+# Getter and setter forms: Python and C#
+
+Each client takes a getter or setter call in one preferred form, used in the docs, and one alternative form, in every construct that takes a call. Python is first, then C#. Both land before the synchronization work, so `submit` and reverse streams adopt the forms as they arrive.
+
+## Python: a lambda of one call is a procedure call
 
 Streaming a property in Python takes `conn.add_stream(getattr, flight, "mean_altitude")`. The form has been a pain point for a long time, and reads oddly to Python programmers. Server side functions allow `conn.add_stream(lambda: flight.mean_altitude)`, but a lambda costs more:
 
@@ -37,7 +41,7 @@ conn.submit(set_pitch, 0.1)
 
 Rejected: generated `set_<property>` methods, which double each settable property in the stubs, the docs and autocomplete, and `lambda v: setattr(...)`, which keeps the property name in a string.
 
-**Work:**
+**Python work:**
 
 1. A benchmark of adding a stream and of server evaluation, `getattr` against lambda, before and after.
 2. The recognizers, for lambdas and one-assignment `def`s, in `functioncompiler.py`, used by `add_stream`, `get_call` and so `submit`, with native tests of what is and is not recognized.
@@ -45,3 +49,30 @@ Rejected: generated `set_<property>` methods, which double each settable propert
 4. Done 2026-11-24: the synchronization design docs switched their Python examples to the chosen forms, for getters and setters: [scheduling/clients/python.md](../design/synchronization/scheduling/clients/python.md) and the rest of [design/synchronization/](../design/synchronization/README.md).
 
 The C# and JavaScript clients already build a procedure call from a lambda or arrow function of one call. Java and C++ have no lambda form to match.
+
+## C#
+
+The lambda forms exist today for getters. Decided 2026-11-24 ([scheduling/clients/csharp.md](../design/synchronization/scheduling/clients/csharp.md)):
+
+| | Preferred, and used in the docs | Also accepted |
+| --- | --- | --- |
+| Getter | `() => flight.MeanAltitude` | `flight, nameof (Flight.MeanAltitude)` |
+| Setter | `() => vessel.Control.Pitch`, then the value | `vessel.Control, nameof (Control.Pitch)`, then the value |
+
+```csharp
+var call = Connection.GetCall (() => vessel.Control.Pitch, 0.1f);
+```
+
+* An expression tree cannot hold an assignment (CS0832), and an `Action<float>` body cannot be read. So a setter names its property with the getter's lambda.
+* The setter call comes from the property's `RPCSetterAttribute`. A property with no setter RPC throws `ArgumentException`, as `GetSetCallTemplate` does today.
+* The value is an extra argument, so the setter overload differs from the getter's. A reverse stream takes no value, and calls the setter wherever the property has one.
+* The `nameof` forms are checked at run time only. The setter one matches `GetSetCallTemplate<T> (nameof (...))`. The getter one is new.
+* Rejected: generated `SetPitch` methods or setter objects, which double each settable property in the stubs, the docs and autocomplete, and hand-built `Expression.Assign` trees.
+
+**C# work:**
+
+1. The `nameof` getter form in `AddStream`, `AddEvent` and `GetCall`.
+2. The setter forms in `GetCall`, lambda and `nameof`, through `RPCSetterAttribute`.
+3. Native tests of each form in each construct, and of a property with no setter RPC.
+4. `Submit`, `batch.Submit` and `AddReverseStream` take the same forms when the synchronization work adds them.
+

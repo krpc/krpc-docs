@@ -14,8 +14,9 @@ One per client, each with the same sections in the same order:
 | Doc | Client |
 | --- | --- |
 | [python.md](python.md) | Python |
+| [csharp.md](csharp.md) | C#, drafted |
 
-To come: C#, Java, JavaScript, C++, Lua and C-nano. Go joins when its client lands.
+To come: Java, JavaScript, C++, Lua and C-nano. Go joins when its client lands.
 
 ## Sections
 

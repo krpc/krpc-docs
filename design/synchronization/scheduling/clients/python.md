@@ -9,7 +9,7 @@ server side function, and `conn.run` runs one.
 
 **Getters and setters.** Every construct that takes a call, `add_stream`, `add_event`, `get_call`,
 `submit`, `batch.submit` and `add_reverse_stream`, accepts the same forms
-([python-lambda-calls.md](../../../../issues/python-lambda-calls.md)):
+([getter-setter-forms.md](../../../../issues/getter-setter-forms.md)):
 
 | | Preferred, and used in the docs | Also accepted |
 | --- | --- | --- |
@@ -198,7 +198,7 @@ group.update(True)
   `conn.add_reverse_stream(vessel.control.set_action_group)`, then `update(5, True)`. A bound
   method's instance is always fixed.
 * A `def` whose body is one assignment of its parameter is a setter call, recognized on the client
-  ([python-lambda-calls.md](../../../../issues/python-lambda-calls.md)). The `setattr` form works
+  ([getter-setter-forms.md](../../../../issues/getter-setter-forms.md)). The `setattr` form works
   too, as in every construct.
 
 **Of a function.** A compiled function, or a Python function `add_reverse_stream` compiles, with
@@ -381,7 +381,7 @@ alt = await asyncio.wrap_future(conn.submit(lambda: flight.mean_altitude))
 | Awaiting an event | `Event.add_callback`, the same way | No helper yet |
 | A lockstep loop | `wait_for_phase` through `submit`, `release_tick` in a `finally` | No `async for`, as `conn.ticks` is a blocking generator |
 | A stream or reverse stream ending | `add_end_callback` | None |
-| Reading a property | Only through `submit` | A property read on a service object blocks the loop. The lambda form ([python-lambda-calls.md](../../../../issues/python-lambda-calls.md)) makes `submit(lambda: flight.mean_altitude)` the readable spelling |
+| Reading a property | Only through `submit` | A property read on a service object blocks the loop. The lambda form ([getter-setter-forms.md](../../../../issues/getter-setter-forms.md)) makes `submit(lambda: flight.mean_altitude)` the readable spelling |
 | Cancelling a call | Nothing | Cancelling the awaiting task leaves the call to run on the server ([call-cancellation-and-deadlines.md](../../../../issues/call-cancellation-and-deadlines.md)) |
 | Connecting | `krpc.connect`, which blocks | `loop.run_in_executor` works, or an async `connect` |
 
