@@ -382,6 +382,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | MicroPython client, for boards such as the Raspberry Pi Pico; first check that generated stubs fit | [micropython-client.md](issues/micropython-client.md) | — |
 | ⬜ | JavaScript client after 0.8: browser test runs, pages served by the mod with an origin check, TLS (`wss://`), Node.js transports after checking the local socket on Windows | — | [javascript-client.md](design/javascript-client.md) |
 | ⬜ | C++: whether destroying the last handle removes a stream or reverse stream, and cancels a call; revisit after the C++ client's 1.0 | [cpp-handle-destruction.md](issues/cpp-handle-destruction.md) | [cpp.md](design/synchronization/scheduling/clients/cpp.md) |
+| ⬜ | Lua: streams, events and reverse streams, after 1.0 | [lua-streams.md](issues/lua-streams.md) | [lua.md](design/synchronization/scheduling/clients/lua.md) |
 | ⬜ | Python declarations follow-ups: escape a class named `<Service>Client`, `krpc-clientgen python --bundle`, a connect per game before the KSA client types | [python-declarations.md](issues/python-declarations.md) | [python-declarations.md](design/python-declarations.md) |
 
 #### Services and mod integrations
