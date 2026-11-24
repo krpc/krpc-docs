@@ -1,6 +1,6 @@
 # Client constructs for scheduling
 
-**Status:** in review, 2026-11-23. Python, C# and Java settled. The other clients follow it, one at a time.
+**Status:** in review, 2026-11-23. Python, C#, Java and JavaScript settled. The other clients follow it, one at a time.
 
 How each client exposes the [scheduling design](../README.md) in its own language. The protocol,
 the `KRPC` procedures and the server behavior are settled in the
@@ -16,8 +16,9 @@ One per client, each with the same sections in the same order:
 | [python.md](python.md) | Python |
 | [csharp.md](csharp.md) | C# |
 | [java.md](java.md) | Java |
+| [js.md](js.md) | JavaScript |
 
-To come: JavaScript, C++, Lua and C-nano. Go joins when its client lands.
+To come: C++, Lua and C-nano. Go joins when its client lands.
 
 ## Sections
 
