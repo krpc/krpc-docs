@@ -50,7 +50,10 @@ These hold in every client. A client doc records only where its language departs
   non-blocking call.
 * **Stream settings are optional parameters** after the call, with no settings object (D24). A
   client that takes a procedure and its arguments in one list keeps them apart: keyword-only in
-  Python, leading in Java.
+  Python, leading in Java, and a leading object in JavaScript.
+* **Reverse stream updates are merged on the client** (D42): one message for every dirty stream,
+  latest arguments only. During a hold, they go out before the next request.
+* **Batches do not nest** (D43). An update inside a call batch is allowed, and stays outside it.
 * **A reverse stream reports its error as a stream does.** The error ends it, and the next `update`
   raises it.
 * **A stream value carries its tick and phase** where the language can return a small record

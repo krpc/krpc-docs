@@ -203,6 +203,16 @@ rs.Update (10f);
 | `AddEndCallback (cb)` | Called with the error once, on the stream thread, as on a stream |
 | `Remove ()` | Calls `RemoveStream`. Also `Dispose ()`, for `using` |
 
+**Sending, and reverse stream batches.** As in [Python](python.md#5-reverse-streams) (D42,
+D43). A reverse stream batch is an object with an explicit send, as a call batch is:
+
+```csharp
+var updates = conn.NewReverseStreamBatch ();
+updates.Update (pitch, 0.1f);
+updates.Update (yaw, 0f);
+updates.Send ();
+```
+
 ## 6. Calls While Paused, and the Auto-pilot at a Phase
 
 All generated, set like any property:
@@ -271,6 +281,8 @@ Console.WriteLine (alt.Result);
 [Python](python.md#8-batches). C# has no form like Python's `with`, as `using` cannot send on a
 normal exit only, so `Send ()` is explicit. A batch never sent is never run, and its futures are
 cancelled when it is garbage collected.
+
+An update inside a batch, and the rule against nesting, are as in [Python](python.md#8-batches).
 
 ## 9. Fire-and-forget
 

@@ -101,6 +101,34 @@ never does.
 - An update applies whatever requests the client has in flight, a waiting one included. A
   target written by both a call and an update has no defined order between the two.
 
+**Client sending** (D42):
+
+- `update` stores the latest arguments and marks the stream dirty. The client's writer sends every
+  dirty stream in one `ReverseStreamUpdate`, so superseded updates never reach the wire.
+- While the client holds a tick, it keeps the updates and sends them in one message just before
+  its next request, such as the `ReleaseTick` or the next `WaitForPhase`. A hold ends only at a
+  request of the holder or at `TickHoldTimeout`, so no kept update could have applied sooner. A
+  loop that makes no other calls sends one message per tick, one entry per stream.
+- The client holds from a `WaitForPhase` with `hold` true until it releases. After a
+  `TickHoldTimeout`, the kept updates go out with the client's next request, a phase late.
+
+**Reverse stream batches** (D43, after the split). A group of updates sent in one message, so
+they apply in the same tick:
+
+```python
+with conn.reverse_stream_batch():
+    pitch.update(0.1)
+    yaw.update(0.0)
+```
+
+- A client with only the expression API writes several properties in one tick this way, in place
+  of a block of setter templates.
+- An update inside a call batch is allowed, and is not part of the batch. Updates apply at the
+  start of their phase, before the requests of that phase, a batch's included. Where the update
+  is written does not change that.
+- Batches do not nest. A reverse stream batch or a call batch opened inside another batch of
+  either kind raises.
+
 **Client APIs** (Python first, others mirror):
 
 ```python

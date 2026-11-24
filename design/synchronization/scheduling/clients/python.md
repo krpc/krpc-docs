@@ -201,6 +201,20 @@ group.update(True)
   ([getter-setter-forms.md](../../../../issues/getter-setter-forms.md)). The `setattr` form works
   too, as in every construct.
 
+**Sending.** The client sends every dirty stream in one message, latest arguments only, and
+during a hold sends them in one message before its next request (D42).
+
+**Later: a reverse stream batch** sends a group of updates in one message, so they apply in the
+same tick (D43):
+
+```python
+with conn.reverse_stream_batch():
+    pitch.update(0.1)
+    yaw.update(0.0)
+```
+
+The block sends on a normal exit, and drops its updates on an exception, as a call batch does.
+
 **Of a function.** A compiled function, or a Python function `add_reverse_stream` compiles, with
 typed parameters. Each update gives all of them:
 
@@ -323,6 +337,10 @@ batch's reads, a tick old at best, as Python computes only between batches:
 
 To read, compute and write in one tick without stalling the game, use a server side function at
 the phase, or a reverse stream of one.
+
+A reverse stream `update` inside a batch is allowed, and is not part of the batch. It applies at
+the start of its phase, before that phase's requests, a batch's included. A batch opened inside
+another batch, of either kind, raises (D43).
 
 ## 9. Fire-and-forget
 

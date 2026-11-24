@@ -182,6 +182,16 @@ Java server side function is: a block of `callWithArguments` on setter templates
 | `addEndCallback(cb)` | Called with the error once, on the dispatcher, as on a stream |
 | `remove()` | Calls `RemoveStream`. Also `close()`, for try-with-resources |
 
+**Sending, and reverse stream batches.** As in [Python](python.md#5-reverse-streams) (D42,
+D43). A reverse stream batch is an object with an explicit send, as a call batch is:
+
+```java
+ReverseStreamBatch updates = connection.newReverseStreamBatch();
+updates.update(pitch, 0.1f);
+updates.update(yaw, 0f);
+updates.send();
+```
+
 ## 6. Calls While Paused, and the Auto-pilot at a Phase
 
 All generated, set like any property:
@@ -248,6 +258,8 @@ System.out.println(alt.join());
 `phase`, operations in a batch and pacing a loop of batches are as in
 [Python](python.md#8-batches). Try-with-resources cannot tell a normal exit from an exception, so
 `send()` is explicit, as in C#. A batch never sent is never run.
+
+An update inside a batch, and the rule against nesting, are as in [Python](python.md#8-batches).
 
 ## 9. Fire-and-forget
 

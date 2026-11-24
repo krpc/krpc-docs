@@ -186,6 +186,16 @@ same tick.
 `update` returns no `Promise`, so a loop of updates never waits on the server. An update sent after
 the stream ended throws at the next `update`.
 
+**Sending, and reverse stream batches.** As in [Python](python.md#5-reverse-streams) (D42,
+D43). A reverse stream batch is an object with an explicit send, as a call batch is:
+
+```js
+const updates = conn.newReverseStreamBatch();
+updates.update(pitch, 0.1);
+updates.update(yaw, 0);
+updates.send();
+```
+
 ## 6. Calls While Paused, and the Auto-pilot at a Phase
 
 All generated, set like any property:
@@ -237,6 +247,8 @@ console.log(await alt);
 `phase`, operations in a batch and pacing a loop of batches are as in
 [Python](python.md#8-batches). `send()` is explicit, as in C# and Java, and resolves once the
 request is written. A batch never sent is never run.
+
+An update inside a batch, and the rule against nesting, are as in [Python](python.md#8-batches).
 
 ## 9. Fire-and-forget
 
