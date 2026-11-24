@@ -1,9 +1,9 @@
 # Client reserved names
 
-**Status:** in progress. The per-client techniques below are implemented in every client, with no PR
-yet (rebased onto main 2026-11-23). Keyword escaping predates them. The
-[service and type escapes](#service-and-type-escapes) are implemented too, with no PR yet,
-[client name escapes](../../issues/client-name-escapes.md).
+**Status:** in progress. The per-client techniques below and the
+[service and type escapes](#service-and-type-escapes)
+([client name escapes](../../issues/client-name-escapes.md)) are implemented in every client, for
+one PR, not yet opened (2026-11-24). Keyword escaping predates them.
 
 How each client keeps a name from a service definition clear of the names the client itself uses:
 its language's keywords, the library and standard types it names, the members of its base classes,
@@ -28,9 +28,9 @@ name takes a leading `_` where it can, and otherwise the client escapes the defi
 that neither covers is a documented limitation, as [platform macros](#platform-macros) are.
 
 Qualifying is preferred, as escaping renames a member. Parameters escape against the locals and
-helper parameters of a generated function, and members against the client's base classes. An escape
-renames a member only where the name failed or misbehaved before, apart from Java, which escapes its
-reserved names in every scope. No bundled service has any of them.
+helper parameters of a generated function, and members against the client's base classes. C++, C#
+and Java escape their reserved member names in every scope, so a name that worked in one scope is
+renamed there too, such as a C++ procedure `Bind`. No bundled service has any of them.
 
 The docs name an escaped member as the code does, through the same `Language` method. Parameter
 names in docgen are not escaped yet, so the docs show `from` where Python takes `from_`.
@@ -45,28 +45,35 @@ names in docgen are not escaped yet, so the docs show `from` where Python takes 
 | Another service's type, and the current one's | In full, `::krpc::services::SpaceCenter::Vessel`, so a nested class named after a service cannot shadow it |
 | Keywords | Escaped |
 | Members named `bind` | Escaped, in every scope. A class with static methods has a static `bind` and a nested `Bound` class. A member name is snake case, so none is `Bound` |
+| Types named `Bound` | Escaped, as `Bound_`, so a class `Bound` with static methods does not hold a class of its own name |
 | Parameters named `connection` | Escaped, as the connection a static method takes. The locals `_args`, `_data`, `_result` and `_connection` are escaped too, though no parameter can take them since #1338 |
 | A structure field named `other` | Compared through `this->`, so it does not read as the argument |
 
 The docs keep the short spellings, `std::string`, through an unqualified `CppLanguage`. The generated
 headers grow by 10 to 17%.
 
+The helpers of an escaped member, such as `bind__stream` and `class__stream`, contain `__`, which
+C++ reserves for the implementation. Keyword members have had such helpers since before these
+escapes, and renaming them would rename shipped API, so they stay as they are.
+
 ### C-nano
 
-Every generated name starts `krpc_<Service>_` or `KRPC_<SERVICE>_`, so only a function's own names
-are at risk.
+Every generated function and type starts `krpc_<Service>_`, so of those only a function's own names
+are at risk. A parameter name has no `_`, so none meets a library or nanopb name such as `krpc_`
+or `pb_`. The generated macros start `KRPC_`, and an enumeration value macro names its service
+first, so a service named as a macro prefix is escaped, see
+[service and type escapes](#service-and-type-escapes).
 
 | Name | Technique |
 | --- | --- |
 | Keywords of C and C++ | Escaped |
-| Parameters named `connection`, `instance`, `returnValue`, `returnValueIsNull`, `NULL` | Escaped. The added parameters of a generated function, and the standard names it uses. The locals `_call`, `_arguments`, `_result`, `_stream` and the names `size_t`, `int32_t` and the like are escaped too, though no parameter can take them since #1338 |
-| Parameters starting `krpc_`, `KRPC_`, `pb_` or `PB_` | Escaped, as the library and nanopb names the function body calls |
+| Parameters named `connection`, `instance`, `procedureCall`, `returnValue`, `returnValueIsNull`, `NULL` | Escaped. The added parameters of a generated function, and the standard names it uses. The locals `_call`, `_arguments`, `_result`, `_stream` and the names `size_t`, `int32_t` and the like are escaped too, though no parameter can take them since #1338 |
 
 ### C#
 
 | Name | Technique |
 | --- | --- |
-| Library and `System` types | `global::` throughout, and no `using` directives |
+| Library and `System` types | `global::` throughout. The only `using` directives are the aliases `systemAlias` and `genericCollectionsAlias`, which a service name cannot shadow |
 | The type specifications class | `_TypeSpecs`, a name no service type can take |
 | Keywords | Escaped |
 | Members named `Equals`, `GetHashCode`, `GetType`, `ToString`, `MemberwiseClone`, `Finalize`, `ReferenceEquals`, `CompareTo`, `GetObjectId`, `AddExceptionTypes` | Escaped, as members of `object`, `RemoteObject`, a structure or the service class |
@@ -74,8 +81,9 @@ are at risk.
 | A member named as the type that holds it, e.g. a procedure `Service` | Escaped, as C# allows no such member |
 | Parameters named `connection`, `nameof` | Escaped. `_args` and `_result` are escaped too, though no parameter can take them since #1338 |
 | Members in the conformance dispatch | Named through the same escape as the stubs |
+| Structure fields in a server side function | The function compiler drops the trailing `_` of an escaped field, such as `Bound_`, before it names the field to the server |
 | Structure constructor parameters | The field name in lower camel case, escaped, so a field `Class` gives `class_` |
-| Types named `Service`, `ExtensionMethods` | Escaped, see [service and type escapes](#service-and-type-escapes) |
+| Types named `Service`, `ExtensionMethods`, `Bound` | Escaped, see [service and type escapes](#service-and-type-escapes). `Bound` as in C++ |
 
 ### Java
 
@@ -85,6 +93,7 @@ are at risk.
 | Keywords, and the literals `null`, `true` and `false` | Escaped. A parameter `NULL` converts to `null` |
 | Members named `clone`, `compareTo`, `equals`, `finalize`, `getClass`, `getObjectId`, `hashCode`, `notify`, `notifyAll`, `toString`, `wait` | Escaped, as methods of `java.lang.Object` and the client's base classes |
 | Members named `bind` | Escaped, as the static method of a class with static methods. A member name is lower camel case, so none is `Bound` |
+| Types named `Bound` | Escaped, as in C++. The decoder maps `Bound_` back to the server's name |
 | Getters and setters named after a method above | Escaped, so a structure field or property `Class` gives `getClass_()`. The same name in the docs and the conformance dispatch |
 | Any name `com`, `java`, `krpc`, `org` | Escaped. A variable of a package's name obscures the package in every qualified name |
 | Parameters named `connection` | Escaped. `_args` and `_data` are escaped too, though no parameter can take them since #1338 |
@@ -100,7 +109,7 @@ The declaration stubs and the client's run-time service objects use the same nam
 | The type-checking aliases of the service's own types | `_type_<Name>`, apart from the import aliases |
 | Builtins evaluated in a class body: annotations, `property`, `staticmethod`, `float("nan")`, `set()`, exception bases | Through `_builtins`, e.g. `@_builtins.property`, `_builtins.ValueError` |
 | `krpc.limits` in default arguments | Through the alias `_limits` |
-| Keywords | Escaped |
+| Keywords | Escaped, for a service attribute and a type too, e.g. `conn.global_` and a class `None_` |
 | Parameters named `self`, `cls` | Escaped, in the stubs and in the functions the client builds at run time |
 | The names a run-time function is evaluated with | `Invoke`, `ParamTypes`, `ReturnType`, `DefaultArgument`. A snake case parameter has no upper case letter |
 
@@ -142,7 +151,9 @@ and the client calls none of them on a class.
 Names a client puts beside a service or a type, where the client's name is public and fixed. Each
 escape gives the definition's name a trailing `_`. Each client keeps a fixed list of the names, and
 a native test checks the list against the class it comes from, so a new member of the connection
-fails the test until it is listed.
+fails the test until it is listed. A list with more than one copy, in clientgen, a run-time client,
+a native test or a conformance conventions file, is checked copy against copy by
+`tools/krpctools/client_names_test.py`.
 
 | Client | Name | Clash | Escaped as |
 | --- | --- | --- | --- |
@@ -152,13 +163,14 @@ fails the test until it is listed.
 | JavaScript | A service named as a member of `Connection` or `Object.prototype`, such as `close`, `addStream` or `toString` | The service replaces the member on the connection | `conn.close_` |
 | JavaScript | A type named `Service`, `Server` or `ClientService` | The interfaces and namespace the module declares | `Service_` |
 | C# | A service named as a member of `Connection` callable with no arguments: `Dispose`, `ConnectLocal`, `GetHashCode`, `GetType`, `ToString` | The member wins over the extension method | `conn.Dispose_()` |
-| C# | A type named `Service` or `ExtensionMethods` | The classes generated in each service's namespace | `Service_`. The function compiler maps the name back to the server's |
+| C# | A service named `ExtensionMethods` | Its accessor is a method of the generated class `ExtensionMethods` | `conn.ExtensionMethods_()` |
+| C# | A type named `Service`, `ExtensionMethods` or `Bound` | The classes generated in each service's namespace, and the class a class with static methods nests | `Service_`. The function compiler maps the name back to the server's |
 | C-nano | A service named as a prefix of the library's macros (`ERROR`, `CALLBACK`, `FAIL`, `RETURN`, `NULL`, `SET`, `SIZE` and the rest), of the generated macros (`CLASS`, `ENUMERATION`, `EXCEPTION`, `FIELD`, `IMPL`, `STRUCT`, `TYPE`) or of the build options (`FETCH`, `REGENERATE`) | An enumeration value macro `KRPC_<SERVICE>_<ENUM>_<VALUE>` names the service first, as the library's macros name their prefix | `KRPC_ERROR__<ENUM>_<VALUE>` |
 
 Every list escapes more names than strictly clash, as no bundled service has any of them. The
 C-nano library prefixes are checked against its sources, which a new macro prefix adds to.
 
-The Python, Lua and JavaScript conformance testees name a service and a type as their clients do,
+The Python, Lua and JavaScript conformance testees name a service, a type and each member as their clients do,
 and each client's conventions list its escapes for the driver.
 
 A client that adds a public name beside a service or type adds a row here.
@@ -167,14 +179,25 @@ A client that adds a public name beside a service or type adds a row here.
 
 The JavaScript package index exports each service the repository ships as a namespace, `export * as
 <Service>`, beside the package's own exports, such as `Connection`, `Event` and `Stream`. A shipped
-service of one of those names would clash. The index only lists the repository's own services, and
-none clashes, so it is not escaped.
+service of one of those names would clash. The index also declares the interface `Services`, which
+`Connection` extends with a property per service, such as `spaceCenter`. A shipped service named as
+a member of `Connection`, such as `Close`, would clash with that member there too. The index only
+lists the repository's own services, and none clashes, so it is not escaped.
+
+A JavaScript deprecation message names a static method without its escape, as the cref in the
+reason does not say whether a method is static. A deprecated static method `Name` is reported as
+`name`, where the client names it `name_`. Only the text of the message is affected.
+
+The C-nano escape gives a macro a double underscore, `KRPC_ERROR__<ENUM>_<VALUE>`. C++ reserves an
+identifier containing `__`, and the C-nano client also builds as C++. The escape keeps the trailing
+`_` every client uses, and no compiler is known to define such a macro.
 
 ## Platform macros
 
 An object-like macro rewrites any C or C++ identifier, after every technique above. `windows.h`
-defines `near`, `far` and `interface`, and Arduino defines `HIGH`, `LOW` and `PI`. A member named
-after one fails to compile on that platform. Neither the scanner nor clientgen can know every
+defines `near`, `far` and `interface`, and Arduino defines `HIGH`, `LOW` and `PI`. The C standard
+headers define some too, such as `errno` and `EOF`. A member or parameter named after one fails to
+compile where the header is included. Neither the scanner nor clientgen can know every
 platform's macros, so this is left open.
 
 ## Tests

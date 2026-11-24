@@ -1,6 +1,6 @@
 # Clients: escape a service or type name that meets a client's own name
 
-**Status:** implemented in every client, with no PR yet (2026-11-23).
+**Status:** implemented in every client, in one PR with the [client reserved names](../design/protocol/client-reserved-names.md), not yet opened (2026-11-24).
 
 Some clients put public names of their own beside a service or a type. A definition with one of those names breaks the client today:
 
