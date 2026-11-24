@@ -27,7 +27,7 @@ Generated helpers beside the members:
 
 | Client | Helper | Kept apart by |
 | --- | --- | --- |
-| C++ | `warp_to_stream`, `warp_to_call`, `set_name_call` | The [helper keys](service-definition-rules.md#helper-keys) |
+| C++ | `warp_to_stream`, `warp_to_call`, `set_name_call` | A helper named as a member takes `__`, as in `warp_to__stream`, see [helper keys](service-definition-rules.md#helper-keys) |
 | Python | `_build_call__warp_to`, `_return_type__warp_to`, `_build_call_set__name` | A leading `_`, which no member name has |
 | C# | `_TypeSpecs`, internal | A leading `_` |
 | Java | `_Types`, nested | A leading `_` |
@@ -41,8 +41,8 @@ From #1237. A generator may only:
 * prefix a property accessor with `get`, `set` or `is`, in any case;
 * add a suffix containing `_` to a keyword or a name the client reserves, e.g. `in_`. Source names
   never contain `_`, so an escaped name cannot clash with another;
-* add a helper name with a leading `_`, or one of the C++ helpers the
-  [helper keys](service-definition-rules.md#helper-keys) reserve.
+* add a helper name with a leading `_`, or a C++ helper, which takes `__` where it meets a
+  member, see [helper keys](service-definition-rules.md#helper-keys).
 
 Any other name a client adds, and a clash with it, is the client's to keep apart, see
 [client reserved names](client-reserved-names.md).
@@ -68,7 +68,7 @@ construction.
 | --- | --- | --- |
 | Case conversion | `RCSEnabled` and `RcsEnabled` become `rcs_enabled` | [Member keys](service-definition-rules.md#member-keys), and the type and parameter rules, compare case-insensitively |
 | Property accessor | `GetValues` beside `Values` becomes `getValues` | Member keys: a property reserves `GetFoo` and `SetFoo` |
-| C++ helper | `FooStream` beside `Foo` becomes `foo_stream` | [Helper keys](service-definition-rules.md#helper-keys) |
+| C++ helper | `FooStream` beside `Foo` becomes `foo_stream` | The helper of `Foo` becomes `foo__stream`, see [helper keys](service-definition-rules.md#helper-keys) |
 | Escape suffix | `Class` becomes `class_`. No source name ends in `_` | The identifier rule |
 | Java enumeration constants | `Foo_` and `Foo` become `FOO` | The [enumeration value rule](service-definition-rules.md#parameters-and-enumeration-values) |
 | File and module names | `SpaceCenter` and `Spacecenter` become `spacecenter` | Service names compare case-insensitively |

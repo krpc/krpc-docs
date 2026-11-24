@@ -4,8 +4,9 @@
 and type name rules are done, [PR #1324](https://github.com/krpc/krpc/pull/1324) and
 [PR #1325](https://github.com/krpc/krpc/pull/1325). The member key rule
 ([#1237](https://github.com/krpc/krpc/issues/1237)) and the rules for parameters and enumeration
-values are done on the local branch `service-identifiers`, below the name case conversion branch.
-Helper keys and the tool checks are still proposals.
+values are done, [PR #1338](https://github.com/krpc/krpc/pull/1338). The scanner is the only
+check, and the C++ client keeps its helpers apart in place of helper keys (user rulings,
+2026-11-24).
 
 What the scanner accepts in a service definition, and why. Clients name things after these rules and
 may assume them, see [client naming](client-naming.md). A definition that breaks a rule is left out
@@ -18,11 +19,11 @@ as [partial loading](../server/partial-loading.md) describes. The problem is rep
 | [Shapes](#shapes): visibility, nesting, types | Implemented |
 | [Exact duplicates](#exact-duplicates) within a kind | Implemented |
 | [Ids](#ids), hashed or set by hand | Implemented, [PR #1265](https://github.com/krpc/krpc/pull/1265) |
-| [Member keys](#member-keys): case-insensitive, with accessor keys | Done on branch `service-identifiers`, #1237. The `ConfigNode` clashes are removed ([PR #1261](https://github.com/krpc/krpc/pull/1261), [PR #1273](https://github.com/krpc/krpc/pull/1273)), and the `Antenna` ones on the branch |
-| [Helper keys](#helper-keys) for the C++ `_stream` and `_call` functions | Proposal |
+| [Member keys](#member-keys): case-insensitive, with accessor keys | Implemented, #1237, [PR #1338](https://github.com/krpc/krpc/pull/1338). The `ConfigNode` clashes are removed ([PR #1261](https://github.com/krpc/krpc/pull/1261), [PR #1273](https://github.com/krpc/krpc/pull/1273)), and the `Antenna` ones in PR #1338 |
+| [Helper keys](#helper-keys) for the C++ helper functions | Not a rule. The C++ client renames a helper that meets a member, [PR #1414](https://github.com/krpc/krpc/pull/1414) |
 | [Service and type names](#service-and-type-names) unique case-insensitively | Implemented. Type names with type ids, phase E0 of [client-errors.md](../client-errors.md#type-ids), [PR #1324](https://github.com/krpc/krpc/pull/1324). Service names, types named as their service, and one class per service, [PR #1325](https://github.com/krpc/krpc/pull/1325) |
 | [Type ids](#ids), hashed or set by hand | Implemented, phase E0 of [client-errors.md](../client-errors.md#type-ids), [PR #1324](https://github.com/krpc/krpc/pull/1324) |
-| [Parameters and enumeration values](#parameters-and-enumeration-values) | Done on branch `service-identifiers` |
+| [Parameters and enumeration values](#parameters-and-enumeration-values) | Implemented, [PR #1338](https://github.com/krpc/krpc/pull/1338) |
 
 ## What the rules guarantee
 
@@ -110,24 +111,32 @@ deprecation cycle ([PR #1273](https://github.com/krpc/krpc/pull/1273)).
 
 **`Antenna`.** The RealAntennas support (PR #1320, unreleased) added methods `SetTargetVessel` and
 `SetTargetBody` beside read-only properties `TargetVessel` and `TargetBody`. The properties gain
-setters in their place, on the `service-identifiers` branch (user's choice, 2026-11-13).
+setters in their place, in PR #1338 (user's choice, 2026-11-13).
 
 ## Helper keys
 
-C++ generates `foo_stream`, `foo_call` and `foo_call_template` beside each member `foo`, and
-`set_foo_call` and `set_foo_call_template` beside each property setter. The call templates are
-[call-templates.md](../server-side-functions/call-templates.md). A member `FooStream` beside a
-member `Foo` therefore clashes. The member key rule gains:
+Not a scanner rule (user ruling, 2026-11-24). C++ generates helpers beside each member `foo`:
+`foo_stream`, `foo_call` and `foo_call_template`, and `set_foo_call` and `set_foo_call_template`
+beside a property setter. A member `FooStream` beside a member `Foo` would clash in C++.
 
-* A method, static method or property `Foo` also reserves `FooStream`, `FooCall` and
-  `FooCallTemplate`.
-* A property `Foo` also reserves `SetFooCall` and `SetFooCallTemplate`.
+The C++ client keeps them apart instead (user ruling, 2026-11-24). A helper named as another member
+of its scope takes `__` before its suffix: `foo__stream` beside a method `foo_stream`, which keeps
+its own `foo_stream_stream`. Source names contain no `_`, so the `__` form meets no member. Such a
+pair is rare, and only the test service has one.
 
-The rule is C++ specific, unlike the rest of the member keys. The alternative, a helper name no
-member can take, renames the public `_stream` and `_call` functions.
+This is renaming on a clash, which the [rejected options](#rejected) rule out for members. It
+renames only a helper, and only in C++. Adding a member `FooStream` renames the existing
+`foo_stream` helper of `Foo`, a cost the user accepted.
 
-Helper keys cover only the C++ helpers that ship. A later client name is kept apart by the client,
-see [what the rules guarantee](#what-the-rules-guarantee). For example,
+| Other option | Why not |
+| --- | --- |
+| A scanner rule: `Foo` also reserves `FooStream`, `FooCall` and `FooCallTemplate` | A C++ rule in every service definition, and the list grows with each new helper |
+| clientgen suffixes the member that clashes | Renames a member, `foo_stream`, in place of a helper |
+| clientgen suffixes every member ending in a helper suffix | Renames a member such as `AddStream` that clashes with nothing |
+| A helper name no member can take | Renames the public `_stream` and `_call` functions |
+
+A later client name is kept apart by the client, see
+[what the rules guarantee](#what-the-rules-guarantee). For example,
 [static method binding](../static-method-binding.md) (#1195) adds a static method `Bind` and a nested
 class `Bound` in C++, C# and Java, and those clients escape a member of either name.
 
@@ -165,7 +174,6 @@ ASCII only too: the scanner's patterns end in `\z`, as `$` also matches before a
 | --- | --- | --- |
 | Scanner (`core`) | Every rule, extension members included | Left out, see [partial loading](../server/partial-loading.md) |
 | `tools/ServiceDefinitions` | Every rule, as the scanner with no error list | Build failure, naming both members |
-| clientgen | The member and helper keys | Build failure, naming both members |
 | clientgen test | `TestService` members named after the names the clients escape, and the clashes the rules allow, e.g. a property `Foo` beside a type `Foo` | Generates and compiles in every client |
 
 **No deprecation exemption, and no warning period.** A clash is a bug that should never ship. A
@@ -180,9 +188,11 @@ Each phase merges on its own.
 1. **`ConfigNode`.** Done, PR #1261 and PR #1273.
 2. **Member keys** (#1237): the scanner check, the rule in `doc/src/extending/types.rst`, and the
    [client contract](client-naming.md#the-contract) in the client specification.
-3. **Service and type names, parameters and enumeration values, helper keys.** Scanner checks and
-   extending docs.
-4. **Tool checks.** `ServiceDefinitions` and clientgen, and the test service.
+3. **Service and type names, parameters and enumeration values.** Scanner checks and extending
+   docs. Done, PR #1324, PR #1325 and PR #1338.
+
+clientgen has no check of its own (user ruling, 2026-11-24). It reads the definitions the scanner
+accepted, and `ServiceDefinitions` fails the build on a clash.
 
 The escapes for client names are client work, in
 [client name escapes](../../issues/client-name-escapes.md).
@@ -195,4 +205,5 @@ The escapes for client names are client work, in
 | Reserving each name a client uses, in the scanner | No bound: each new client or client feature adds names, and each addition rejects a service that loaded before. Python's `<Service>Client`, `Bind` and `Bound`, and `IsFoo` were already queued |
 | Per-language name overrides on the attributes | Services would carry knowledge of every client, and a new client would need edits to existing services |
 | Types and members in one scope | Rejects 12 existing property and type pairs, for no client that needs it |
+| A uniqueness check in clientgen | The scanner already rejects every clash the rules cover |
 | A warning in 0.8, an error from 1.0, with deprecated members exempt | Each client needs a rule for the exempt pairs, for a bug that should never ship |

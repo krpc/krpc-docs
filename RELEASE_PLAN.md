@@ -251,7 +251,7 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 | ✅ | Clients: `Connection` for the entry point in every client, with `Transport` for the layer under it and `Remote<Kind>` for the generated bases; breaking | [client-class-names.md](issues/client-class-names.md), done by PR #1332 | — |
 | ✅ | Clients: one shape for errors, with a `RemoteError` base and a subclass per category; type ids (E0) in #1324; breaking | [client-errors.md](issues/client-errors.md), done by PR #1333 | [client-errors.md](design/client-errors.md) |
 | ✅ | Server side functions: name types, exceptions and fields by id, and the C-nano examples with them | [function-api-by-id.md](issues/function-api-by-id.md), done by PR #1336 | [client-errors.md](design/client-errors.md#type-ids) |
-| ✅ | Scanner rules for service and type names: unique case-insensitively, and no type named as its service. The parameter and enumeration value name rules by #1338; the helper key rule is not scheduled | [clientgen-qualified-names.md](issues/clientgen-qualified-names.md), done by PRs #1324, #1325, #1338 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md) |
+| ✅ | Scanner rules for service and type names: unique case-insensitively, and no type named as its service. The parameter and enumeration value name rules by #1338; the C++ client keeps its helpers apart in place of a helper key rule | [clientgen-qualified-names.md](issues/clientgen-qualified-names.md), done by PRs #1324, #1325, #1338 | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md) |
 | ✅ | RealChute: `test_deploy_and_cut` timed out waiting for the cut state. A race in the test between RC_stack's two canopies, not a regression | [realchute-cut-regression.md](issues/realchute-cut-regression.md), done by PR #1344 | — |
 | ✅ | Testing tools: `--load-craft` launches with the craft's default crew, in place of none | [testing-tools-load-craft-crew.md](issues/testing-tools-load-craft-crew.md), done by PR #1340 | — |
 | ✅ | SpaceCenter: `Vessel.Name`, `EditorVessel.Name` and `EditorVessel.Description` return the display text, in place of a localization key for stock craft | [vessel-name-localization.md](issues/vessel-name-localization.md), done by PR #1343 | — |
@@ -423,7 +423,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Reject a string argument holding invalid UTF-8 in the KSP mod; measure the cost first | [invalid-utf8-arguments.md](issues/invalid-utf8-arguments.md) | — |
 | ⬜ | Find out what users see with a mismatched client, server or service, per client; document the symptoms in the docs | [client-server-mismatch.md](issues/client-server-mismatch.md) | [protocol-compatibility.md](design/protocol-compatibility.md) |
 | ⬜ | Compiled delegates for the KSA control inputs; waits on a `KRPC.Core` release with `Accessor` | [ksa-control-inputs-delegates.md](issues/ksa-control-inputs-delegates.md) | — |
-| ⬜ | Scanner rule for C++ helper keys; no bundled service breaks it | [clientgen-qualified-names.md](issues/clientgen-qualified-names.md) | [protocol/service-definition-rules.md](design/protocol/service-definition-rules.md) |
 
 #### Client spec and conformance
 
@@ -457,7 +456,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | C-nano: follow-ups to server side functions: generated functions, heap use, header opt-out, examples, testee cleanups | [cnano-functions-follow-ups.md](issues/cnano-functions-follow-ups.md) | — |
 | ⬜ | Websockets testee: defects found writing the design doc | [client-websockets-defects.md](issues/client-websockets-defects.md) | — |
 | ⬜ | Clients: calls that cannot go in a server side function | [calls-a-function-cannot-make.md](issues/calls-a-function-cannot-make.md) | — |
-| 🚧 | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes as a follow-up; both implemented, not yet submitted | [client-name-escapes.md](issues/client-name-escapes.md) | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
+| 🚧 | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes as a follow-up; both in PR #1413 | [client-name-escapes.md](issues/client-name-escapes.md) | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 
 #### Services
 
