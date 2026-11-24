@@ -67,7 +67,7 @@ holds up the ones behind it, as today.
 | --- | --- | --- | --- |
 | 1, ids | 0.8, with the single connection | The fields above. Server echoes the id. Clients match by id through the reader in [single-connection.md](single-connection.md). | No, part of version 2 |
 | 2, pipelining | Later, additive | Per-client FIFO queue on the server, bounded by a negotiated depth. | Yes |
-| 3, out-of-order completion | Later, additive, may never be built | A per-call flag lets a yielding call step out of the head of the line. | Yes |
+| 3, out-of-order completion | 1.0, with operations | `Request.overtakeable`, per request: a request waiting on an operation lets later requests past, and responds when it completes. Designed in [operations.md](../synchronization/scheduling/operations.md#overtakeable-requests) | No: a 0.8 server runs the request in line |
 
 ### Phase 1
 
@@ -117,8 +117,10 @@ marked call that yields leaves the head of the line, later calls proceed past it
 arrives when it completes. This is the one place two calls' effects can interleave in an order the
 client did not write.
 
-Evaluate it against telling users to open a second connection for long-running calls, which costs
-nothing and already works.
+Settled for 1.0 in [operations.md](../synchronization/scheduling/operations.md#overtakeable-requests),
+with the flag per request rather than per call. An operation's action runs when its call is reached,
+so only the wait is overtaken, and the effects keep the client's order. A second connection was the
+alternative, and gives no completion tick and no `Cancel`.
 
 ## Relationship to batching
 

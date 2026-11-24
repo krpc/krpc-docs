@@ -49,8 +49,9 @@ set, the game then stays at that phase until the client's next `WaitForPhase` or
 * **A yield that returns a value** is new to the core. `NextTick` is void because
   `CheckReturnValue` rejects the null a `YieldException<Action>` resumes with, so the continuation
   has to carry the result.
-* **Other yielding calls follow D32 to D34**: a request stops at them, their steps resume at their
-  own phase, and a hold ends for the caller.
+* **Operations follow D32, D33 and D36 to D38** ([operations.md](operations.md)): a request stops at
+  a plain call to one, its steps run at the call's place, and the hold ends for the caller.
+  An overtakeable request keeps the hold.
 
 ### A Lockstep Loop
 

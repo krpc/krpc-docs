@@ -297,7 +297,7 @@ on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | Protocol improvements (meta issue) | [#906](https://github.com/krpc/krpc/issues/906) | [protocol/improvements.md](design/protocol/improvements.md) |
 | 🚧 | Inheritance for remote objects; additive, flattened copies kept, UI and Drawing first, then robotics and #900 modules. In 1.0 as it changes the shape of every client's generated code. Phases 1 and 2 built, verified in game through Python; not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
 | ⬜ | Python: a lambda of one call compiles to a procedure call, so `add_stream(lambda: flight.mean_altitude)` costs what the `getattr` form does; the docs drop the `getattr` form. Before tick control and reverse streams, which add `submit` and `add_reverse_stream` | [python-lambda-calls.md](issues/python-lambda-calls.md) | |
-| 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, with yielding calls declared and run in request order. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 2 | [#251](https://github.com/krpc/krpc/issues/251), **add milestone** | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D35; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [analysis/yielding-calls.md](analysis/yielding-calls.md) |
+| 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, with operations in place of yielding calls. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 2 | [#251](https://github.com/krpc/krpc/issues/251), **add milestone** | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D41; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
 | ⬜ | Reverse streams: client to server streams, of a call or of a server side function, with the `KRPC` RPCs; they run at phases in the tick, as streams do | [#903](https://github.com/krpc/krpc/issues/903), **add milestone** | [synchronization/scheduling/reverse-streams.md](design/synchronization/scheduling/reverse-streams.md) |
 | ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen**, **add milestone** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
 | ⬜ | Clients: the breaking fixes to generated names, the runtime API and relied-on behavior, done in 1.0 or ruled out | [client-breaking-fixes-before-1-0.md](issues/client-breaking-fixes-before-1-0.md) | — |
@@ -306,7 +306,7 @@ on protocol version 2, so 0.8 clients keep working: see
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
+| ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | Transports outside `core` on public API: registered protocols, procedure kinds, error categories, a shared call stream for one-shot transports; the KSA gRPC server drops `(Protocol)100` and its friend assembly | — | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 
 ### Merged
@@ -357,7 +357,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Shared nodes compiled once, removing the `MaxNodes` bound | KSP and KSA | — | [server-side-functions/shared-nodes.md](design/server-side-functions/shared-nodes.md) |
 | ⬜ | Batched tree construction, gated on measuring real tree sizes | Each client | — | [server-side-functions/batched-tree-construction.md](design/server-side-functions/batched-tree-construction.md) |
 | ⬜ | C# functions with statements | C# | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
-| ⬜ | Yielding procedures: deferred calls and resumable functions | KSP and KSA, then each client | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
+| ⬜ | Yielding procedures: resumable functions. Deferred calls land in 1.0 as `Expression.Start`, with operations | KSP and KSA, then each client | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 | ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | KSP and KSA, then each client | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
 | ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | KSP and KSA | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
 
@@ -371,7 +371,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | --- | --- | --- | --- |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
-| ⬜ | Call cancellation and deadlines, after request ids | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
+| ⬜ | Call cancellation and deadlines, after request ids. `Cancel` for an overtakeable request lands in 1.0 with operations (PR 5 of tick control) | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 
 #### Clients
 

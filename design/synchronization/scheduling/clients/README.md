@@ -27,7 +27,7 @@ To come: C#, Java, JavaScript, C++, Lua and C-nano. Go joins when its client lan
 | 4 | A lockstep loop: `WaitForPhase`, holds, `ReleaseTick` | 1.0 generated. The loop helper later |
 | 5 | Reverse streams of a procedure and of a function | 1.0 |
 | 6 | Calls while paused, and the auto-pilot at a phase | 1.0, generated |
-| 7 | `submit` and futures | After the split |
+| 7 | `submit` and futures, operations included | 1.0, PR 10 |
 | 8 | Batches, and a batch at a phase | After the split |
 | 9 | Fire-and-forget | After the split |
 | 10 | Async integration | After the split |

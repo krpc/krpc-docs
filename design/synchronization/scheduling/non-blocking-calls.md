@@ -1,6 +1,7 @@
 # Non-blocking calls and batching (issue #903)
 
-**Status:** proposal (2026-10-25), not started. Planned for after the 1.0 split. Client APIs only, with no
+**Status:** proposal (2026-10-25), not started. `submit` is planned for 1.0, with operations (D40
+in the [index](README.md#decisions)). Batches are planned for after the 1.0 split. Client APIs only, with no
 protocol or server change. Builds on the request-ids reader that shipped in 0.8
 ([#1219](https://github.com/krpc/krpc/pull/1219)). The first of the three #903 designs, see the
 [index](README.md).
@@ -53,7 +54,18 @@ alt = f.result()
   earlier submitted call has run.
 * **Errors** are set on the future as the same exception the blocking call raises. A failed future
   never retrieved is logged when discarded, as asyncio does.
-* **Blocking calls wrap `submit`.** `_invoke` becomes a submit followed by `result()`. This is the
+* **Every request is overtakeable** (D40, [operations.md](operations.md#overtakeable-requests)). A
+  submitted operation's action runs in order with the other calls, and later calls run past it
+  while it waits. Its response, and so its future, comes when it completes. `cancel()` sends
+  `Cancel { id }`, which stops a waiting operation. A plain call has already run, and its cancel
+  returns `False`.
+* **A fence orders starts, not completions.** A blocking call's result means every earlier
+  submitted operation has started. Its future says when it completed.
+* **`sample()` on every future** gives the value with its tick and phase. An operation's are where
+  it completed, and a plain call's the tick it ran in, from `Response.tick` and `phase`. `None`
+  when unknown, as from an older server.
+* **Blocking calls wrap `submit`.** A blocking call to an operation still sends the plain call, which
+  waits on the server, so it keeps the 0.8 behavior. `_invoke` becomes a submit followed by `result()`. This is the
   "one core, the sync API wraps it" answer to the open question in
   [request-ids.md](../../protocol/request-ids.md).
 
@@ -76,7 +88,7 @@ and needs no client API change.
 ## Batches
 
 A batch puts several calls in one `Request`, so they run in order in one update, unless a call
-yields (D32). It uses the same signature:
+waits for an operation (D32). It uses the same signature:
 
 ```python
 batch = conn.batch()
@@ -91,9 +103,9 @@ with conn.batch() as batch:                       # sends on exit
 * `batch.submit` sends nothing. Its future completes after `send()`.
 * A batch is single use. A repeated group of calls is a server side function or a stream.
 * Server semantics are unchanged: calls run in order, each call's error is isolated in its
-  `ProcedureResult`. A yielding call stops the request until it returns, and the later calls run
-  after it (D32), so a batch can span updates. Keep yielding calls out of latency-sensitive
-  batches.
+  `ProcedureResult`. A plain call to an operation stops the request until it completes, and the later
+  calls run after it (D32), so a batch can span updates. Keep such calls out of latency-sensitive
+  batches, or start them ([operations.md](operations.md)).
 * **A batch at a phase.** `conn.batch(phase=TickPhase.after_input)` puts a
   `KRPC.WaitForPhase (phase, false)` call at the head of the request, so the batch runs at the next
   occurrence of that phase. See [tick-control.md](tick-control.md#one-batch-per-tick). A batch

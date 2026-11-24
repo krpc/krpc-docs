@@ -236,13 +236,30 @@ for tick in conn.ticks(TickPhase.after_input, hold=True):
 
 ## 7. `submit` and Futures
 
-After the split. Designed in [non-blocking-calls.md](../non-blocking-calls.md#submit):
+1.0 (D40). Designed in [non-blocking-calls.md](../non-blocking-calls.md#submit):
 
 ```python
 f = conn.submit(getattr, flight, "mean_altitude")
 conn.submit(setattr, vessel.control, "pitch", 0.1)
 alt = f.result()
 ```
+
+`submit` of an operation starts it ([operations.md](../operations.md)), so a lockstep loop can
+stage and keep its tick:
+
+```python
+staged = conn.submit(vessel.control.activate_next_stage)
+for tick in conn.ticks(TickPhase.after_input, hold=True):
+    steer()
+    if staged.done():
+        new_vessels = staged.result()
+        break
+```
+
+* The future is the same for both. `cancel()` stops an operation, and returns `False` for a plain
+  call. `sample()` gives the value with the tick and phase where the call completed, or `None`
+  for both from an older server.
+* A blocking call to an operation, `vessel.control.activate_next_stage()`, waits as in 0.8.
 
 `submit` returns a `concurrent.futures.Future`. It is the one construct a server side function also
 goes through: `conn.submit(steer, 0.1, -0.2)` runs it once, as `conn.run` does, without waiting.
@@ -262,7 +279,7 @@ print(alt.result())
   next occurrence of that phase. Without it the batch runs where its context does: at the held
   phase inside a hold, otherwise at `BeforeInput`.
 * `phase` takes one phase. `hold` is not offered: a batch that holds is the lockstep loop.
-* A call that yields, such as `activate_next_stage`, stops the batch until it returns. The calls
+* A call to an operation, such as `activate_next_stage`, stops the batch until it completes. The calls
   after it run later, so they see its effect (D32).
 
 A loop of batches at a phase needs pacing. `send` returns at once, so the loop waits on a future

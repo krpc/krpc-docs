@@ -4,7 +4,9 @@ A running call such as `WarpTo` or a yielding wait ends only by completing or by
 
 Proposal, as a follow-up to request ids (#1175):
 
-* `Cancel { id }` names a request by its id, and the server drops it, queued or yielding.
+* `Cancel { id }` names a request by its id, and the server drops it, queued or yielding. The
+  overtakeable case lands in 1.0 with
+  [operations](../design/synchronization/scheduling/operations.md#overtakeable-requests).
 * A deadline on `ProcedureCall`. The server skips a call whose deadline has passed.
 
 Both are the same check in the server core, so they are built together.

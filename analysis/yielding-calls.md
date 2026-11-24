@@ -2,7 +2,8 @@
 
 **Status:** survey, 2026-11-23. Adopted 2026-11-24 into the
 [scheduling design](../design/synchronization/scheduling/README.md#decisions) as D32 to D35, which
-refine the recommendation below and are the record. Also feeds the server side function follow-ups
+refine the recommendation below. D36 to D39 then replace `YieldException` with operations
+([operations.md](../design/synchronization/scheduling/operations.md)). Also feeds the server side function follow-ups
 ([yielding-procedures.md](../design/server-side-functions/yielding-procedures.md)).
 
 A yielding call is a procedure that cannot finish in the update it is called in. This survey covers

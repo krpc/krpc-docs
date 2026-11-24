@@ -11,7 +11,12 @@ holds a game resource leaks it.
 * The other yielding procedures hold nothing that needs releasing: the `Debug` teleport waits, the
   `AutoPilot` wait, staging, the EVA ladder and boarding waits, the editor and scene loads.
 
-Proposal:
+**Operations in 1.0 solve this** ([operations.md](../design/synchronization/scheduling/operations.md)):
+a cancel or a disconnect disposes the operation's iterator, which runs its `finally` blocks.
+`ScanSat.Map` moves to an operation and destroys its map in a `finally`. What remains here is the
+test of the drop, which moves to PR 0 of the scheduling work. The earlier proposal follows.
+
+Earlier proposal:
 
 * A continuation that holds a resource is wrapped with a release action, such as
   `YieldException<T> (continuation, release)`. `Core` runs the action when it drops the
