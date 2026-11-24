@@ -96,6 +96,8 @@ is built into every client and cannot change per train. Design detail is in
 | [`AddReverseStream`](#addreversestream) | `KRPC` procedure, internal | 1.0 | New |
 | [`RemoveStream`](#removestream) | `KRPC` procedure, internal | Existing | Now also removes reverse streams |
 | [`ServerStatistics.ReverseStreams`](#serverstatisticsreversestreams) | `KRPC` structure field | 1.0 | New |
+| [Yielding calls, `Procedure.yields`](#yielding-calls) | Service attribute, definition field, server behavior | 1.0 | New |
+| [Procedure phases, `Procedure.phases`](#procedure-phases) | Service attribute, definition field | 1.0 | New |
 | [`AutoPilot.Phase`](#autopilotphase) | SpaceCenter property | 1.0 | New, replaces `UpdateMode` |
 | [`PilotInput`](#pilotinput) | SpaceCenter class | 1.0 | New |
 | [`AutoPilot.Update`](#autopilotupdate) | SpaceCenter procedure | Existing | Kept, for `Phase` `None` |
@@ -159,7 +161,8 @@ Waits until the game next reaches `phase`, and returns the number of the tick at
 
 * The next occurrence is the first one after the phase the call runs at. From `BeforeInput`,
   `AfterInput` and `AfterPhysics` are in the same tick, and `BeforeInput` in the next tick.
-* The call yields. The calls after it in the same request run at `phase`, so a request headed by
+* The call yields, and the request stops there until it returns (D32). The calls after it in the
+  same request run at `phase`, so a request headed by
   `WaitForPhase` runs at that phase. The client's later requests wait behind it, in FIFO order.
 * While the game is paused, the tick phases do not come, and the call waits for the game to
   unpause. `Paused` comes only while it is paused, so `WaitForPhase (Paused)` waits for a pause. The
@@ -184,8 +187,9 @@ Waits until the game next reaches `phase`, and returns the number of the tick at
   again waits for its next occurrence.
 * One `TickHoldTimeout` per held occurrence, from the start of the phase. When it fires, the hold
   ends for every holder still in it. A hold also ends for a client on disconnect, and when it calls
-  a procedure that takes more than one tick, such as staging. A hold that ends early is not
-  reported.
+  a procedure that yields, such as staging. That client's share ends, and the other holders keep
+  theirs. A hold that ends early is not reported.
+* `WaitForPhase` is the one yielding call that keeps a hold, as it moves the hold.
 * A program that needs every tick checks that each returned tick number is one more than the last.
   This catches a hold lost to the timeout, and a `ReleaseTick` followed by a late `WaitForPhase`.
 * Reverse streams of the phase that received an update during the hold apply when the last holder
@@ -281,6 +285,10 @@ more optional parameter.
 * An event has no `changesOnly`. It sends only when its condition becomes true, and sending every
   evaluation would fire its callbacks every tick while the condition holds.
 * `changesOnly` is fixed for the stream's life, as nothing needs to change it while it runs.
+* A stream of a procedure that yields resumes the call at its next phase, and sends no update
+  until the call returns, whatever `changesOnly` says. Its value lags, which suits a readout the
+  game computes over several ticks. `AddEvent` and `AddFunctionStream` refuse a function that calls
+  a yielding procedure.
 
 **In the clients.** The settings are optional parameters after the call. Python and Java take a
 procedure and its arguments in one list, so their settings are keyword-only or lead the list:
@@ -329,8 +337,9 @@ arguments with updates, in [`Message.reverse_stream_update`](#messagereverse_str
 * After an update, the call runs once, at the start of the next of its phases, with the latest
   arguments. An update that arrives during a hold of one of its phases also runs when the hold ends.
 * An exception from the call ends the reverse stream. The server sends the error once, in a
-  `StreamResult` of a `StreamUpdate`, as it does for a stream. A call that yields ends it the same
-  way.
+  `StreamResult` of a `StreamUpdate`, as it does for a stream.
+* Registering a procedure declared to yield throws, such as the `ActiveVessel` setter. Control
+  inputs never yield.
 * It is removed by `RemoveStream`, and when the client disconnects.
 
 Throws an exception if the procedure does not exist, or if a given argument does not decode.
@@ -406,8 +415,8 @@ kRPC's control inputs or the auto-pilot are added. Each value is between -1 and 
   adds to the pilot's input in place of replacing it.
 * On EVA and while paused the game reads no input, and the values are 0.
 
-Throws an exception if there is no active vessel, on a write at a phase other than `AfterInput`,
-where the game rereads the input from the bindings later in the tick, and on a write while the
+Throws an exception if there is no active vessel, on a write at a phase other than `AfterInput`
+(declared as `SetterPhases`, D35), where the game rereads the input from the bindings later in the tick, and on a write while the
 active vessel is a kerbal on EVA, where the game zeroes the input.
 
 ### `AutoPilot.UpdateMode`
@@ -443,8 +452,8 @@ makes, computed on the server in one tick.
   update, again when a hold on the phase ends, latest update wins, and its phases set by
   `SetStreamPhase`.
 * The function's value is discarded.
-* An exception from the function, a function that yields, or an update that does not decode ends the
-  reverse stream, with the error sent once.
+* An exception from the function, or an update that does not decode, ends the reverse stream, with
+  the error sent once. Registering a function that calls a yielding procedure throws.
 * It is removed by `RemoveStream`, and when the client disconnects. Removing it leaves the function
   itself alone, as removing a function stream does.
 
@@ -504,6 +513,76 @@ A client sends updates only for an id that `AddReverseStream` or `AddReverseFunc
 0.8 server those procedures do not exist, so the client never sends an update that server would skip.
 No handshake feature is needed (D10).
 
+### Yielding Calls
+
+A procedure that can take more than one update declares it, and the server enforces the
+declaration (D34):
+
+```csharp
+[KRPCMethod (Yields = true)]
+public IList<Vessel> ActivateNextStage ()
+
+[KRPCProperty (SetterYields = true)]
+public static Vessel ActiveVessel { get; set; }
+```
+
+```proto
+message Procedure {
+  ...
+  bool yields = 11;
+}
+```
+
+* **An undeclared yield is an error.** The call fails with an error naming the procedure, so a
+  service test that reaches the yielding path catches a missing flag. The flag cannot be checked
+  from the code, as yields are thrown in helpers shared by several procedures.
+* `GetServices` reports the flag. The docs mark such procedures as taking several ticks, and
+  clientgen puts the note in the stubs.
+* `WaitForPhase` and `HoldTick` are declared.
+
+Where a yielding call can run:
+
+| Context | Behavior |
+| --- | --- |
+| A request | The request stops at the call, and its later calls run once it returns (D32) |
+| A step of a plain call | Runs where the connection's next plain call would: `BeforeInput`, `Paused` while paused with `CallsWhilePaused` set, or `Update`. With `CallsWhilePaused` off it waits out a pause (D33) |
+| A step of a call placed by a batch phase or a hold | Runs at the next occurrence of the phase it yielded at, so at a tick phase it waits out a pause (D33) |
+| A hold | Ends the caller's share of the hold, except `WaitForPhase` |
+| A procedure stream | Resumes at the stream's next phase. No update until it returns |
+| A reverse stream, a function stream, an event, `RunFunction` | Refused when added or built. `RunFunction` waits on [yielding-procedures.md](../server-side-functions/yielding-procedures.md) |
+
+The survey behind these rules is [analysis/yielding-calls.md](../../analysis/yielding-calls.md).
+
+### Procedure Phases
+
+A procedure whose meaning depends on the phase declares the phases it supports, as it declares its
+game scenes (D35):
+
+```csharp
+// PilotInput.Pitch, Yaw, Roll, ...
+[KRPCProperty (SetterPhases = TickPhase.AfterInput)]
+public float Pitch { get; set; }
+```
+
+```proto
+message Procedure {
+  ...
+  uint32 phases = 12;    // TickPhase flags, 0 for every phase
+}
+```
+
+* The default is every phase. A call at another phase throws an unsupported phase exception,
+  checked beside the scene check, in a function too.
+* `AddStream` and `AddReverseStream` throw if the stream's phases include one the procedure does
+  not support, as do `SetStreamPhase` and the function stream procedures.
+* `GetServices` reports the phases. The docs list them beside the game scenes.
+* A game action that must run at a place no phase gives is deferred by its service instead, and
+  the call works at every phase. `Services.RunInUpdate (action)` queues the action for Unity's
+  next `Update`, where the game's own buttons act, and the call yields until it has run. Scene
+  loads and EVA spawns use it.
+* Phases are restricted only on evidence. An in-game sweep runs each act-then-wait procedure at
+  every phase, on KSP and KSA.
+
 ### `Request.no_response`
 
 ```proto
@@ -533,6 +612,10 @@ Choices this reference made that the design docs had left open, all settled 2026
   exception from the call. An update has no response, so a dropped update would go unseen.
 * `ServerStatistics.ReverseStreams` lands in 1.0 with reverse streams, so reading it needs no later
   client release.
+* Procedures that depend on the phase declare their phases, and other game actions defer to
+  `Update` in their service (D35).
+* Yielding procedures are declared, and an undeclared yield is an error (D34). A request stops at a
+  yield (D32), and a yielded step resumes where its call was placed, or where the connection's plain calls run (D33).
 
 ## Index
 

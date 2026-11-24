@@ -1,8 +1,9 @@
 # Yielding calls
 
-**Status:** survey, 2026-11-23. Decided 2026-11-24: procedures declare `Yields` (see Declared Yields). Feeds the 1.0 scheduling design
-([synchronization/scheduling/](../design/synchronization/scheduling/README.md)) and the server
-side function follow-ups ([yielding-procedures.md](../design/server-side-functions/yielding-procedures.md)).
+**Status:** survey, 2026-11-23. Adopted 2026-11-24 into the
+[scheduling design](../design/synchronization/scheduling/README.md#decisions) as D32 to D35, which
+refine the recommendation below and are the record. Also feeds the server side function follow-ups
+([yielding-procedures.md](../design/server-side-functions/yielding-procedures.md)).
 
 A yielding call is a procedure that cannot finish in the update it is called in. This survey covers
 how yielding works today, which procedures yield, and how each calling context treats a yield. It
@@ -108,8 +109,9 @@ A is the only option that serves the scheduling design, since `WaitForPhase` is 
 | **A. At the phase it yielded at**, next occurrence | Act-then-wait procedures settle at a fixed place in the tick. A batch placed at a phase stays there | Parked work per phase, which the scheduling design already has for `WaitForPhase` |
 | B. At `BeforeInput`, as today | No change to the core | A batch at `AfterInput` that stages finishes at `BeforeInput` |
 
-While paused, a step resumes at `Paused`. Procedures that count updates could count ticks instead,
-through `KRPC.CurrentTick`, so a pause does not shorten a settle wait.
+D33 refines A: a step of a plain call runs where the connection's plain calls run, so it waits out
+a pause unless the connection set `CallsWhilePaused`. Procedures that count updates count ticks
+instead, through `KRPC.CurrentTick`, so a pause does not shorten a settle wait.
 
 ### Streams
 
@@ -163,7 +165,7 @@ yields.
 | A request of one call | Supported |
 | A batch | Supported, stopping at the first yield (Batches A) |
 | A call in a hold | Ends the hold (Holds A) |
-| A step's next update | Its own phase (Resume A) |
+| A step's next update | Its own phase for a placed call, where plain calls run for a plain call (Resume A, refined by D33) |
 | A procedure stream | Supported, resuming (Streams A) |
 | A reverse stream, a function stream, `AddEvent` | An error, ending it. A declared procedure is refused when the stream is added or the function built |
 | `RunFunction` | An error until [yielding-procedures.md](../design/server-side-functions/yielding-procedures.md) |
@@ -171,4 +173,5 @@ yields.
 | Disconnect and cancellation | A release hook on the continuation ([yielded-call-cleanup.md](../issues/yielded-call-cleanup.md)) |
 
 The batch and resume answers are 1.0 work, inside the tick control PRs, since `WaitForPhase`
-depends on both. The rest is today's behavior, written down and tested.
+depends on both. The rest is today's behavior, written down and tested. D35 adds procedure
+phases, and moves the services' own deferral to `Update` onto one core queue.

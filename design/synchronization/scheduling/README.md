@@ -1,6 +1,6 @@
 # Scheduling: when the server runs a client's work
 
-**Status:** design settled (2026-11-23), D1 to D31, not started. One design for
+**Status:** design settled (2026-11-23), D1 to D35, not started. One design for
 [#251](https://github.com/krpc/krpc/issues/251) (tick control) and the timing side of
 [#903](https://github.com/krpc/krpc/issues/903) (reverse streams, fire-and-forget, non-blocking
 calls). 1.0 fixes the `KRPC` procedures and the wire additions. Client conveniences follow on each
@@ -75,8 +75,9 @@ next share a hook, before the frame's input is polled. [tick-phases.md](tick-pha
 1. **Inputs.** Reverse streams of the phase that received an update since their last run.
 2. **Outputs.** Streams and events of the phase, in the order each client added them, clients in
    the order they connected. Their updates are sent before step 3 runs.
-3. **Actions.** Continuations parked for the phase, yielded calls and `WaitForPhase` returns
-   included, then requests. New requests run at `BeforeInput`, or at `Paused` while paused, under
+3. **Actions.** Continuations parked for the phase, then requests. A yielded call's next step is
+   parked as D33 gives, and a `WaitForPhase` return at its phase. A request
+   stopped at a yield runs its later calls once the call returns (D32). New requests run at `BeforeInput`, or at `Paused` while paused, under
    the wait policy and the frame budget, as today. At any phase, the requests of a client holding
    it, with no budget. Work a program placed at a phase, by a hold, a batch or a stream, runs with
    no budget (D25).
@@ -146,6 +147,10 @@ All settled 2026-11-23. Ids are for reference.
 | D26 | `SpaceCenter.PilotInput`, in 1.0: the pilot's raw input for the active vessel, read at any phase, written only at `AfterInput`, where a write replaces the input for the tick | `AfterInput`'s motivating case, fly-by-wire in #1245, needs this tick's pilot input and a way to replace it. `Control` returns the applied input and adds to the pilot's. The game rereads the bindings each tick, so a write elsewhere would be lost |
 | D27 | In 1.0, the clients with streams ship stream settings when adding, stream tick and phase, reverse streams and the reader rule, with conformance tests. A lockstep loop helper, batches and fire-and-forget follow on each train | Without these a client cannot use the 1.0 server's features correctly. The helper is a convenience over `WaitForPhase` and `ReleaseTick` |
 | D31 | Holds are shared. Every client waiting to hold a phase holds its next occurrence together, and the game moves on when the last holder does. A holder's `WaitForPhase` releases and registers for the next phase in one step. Holders' calls run round robin. One `TickHoldTimeout` per occurrence ends the hold for all | Two lockstep loops on their own connections, such as attitude and throttle, each run every tick as though the other were not there, at one phase or at different ones. One holder at a time made them take turns, each getting every other tick. A slow holder slows the tick for the others, which lockstep implies. The freeze stays bounded by one timeout per held phase |
+| D32 | A request stops at its first call that yields. The later calls run once it returns, in the update and phase where it does. Each call's result stays in its own `ProcedureResult` | Calls run in order, so a read after staging sees the new vessels. `WaitForPhase` at the head of a batch places the rest of the batch, which D3 relies on. A batch then spans updates when a call in it yields, so a latency-sensitive batch leaves yielding calls out |
+| D33 | A yielded step of a plain call, one with no batch phase or hold, runs where the connection's next plain call would: `BeforeInput` while the simulation runs, `Paused` while paused if the connection set `CallsWhilePaused`, `Update` in a scene with no simulation. A step of a call placed by a batch phase or a hold runs at the next occurrence of the phase it yielded at, so a tick phase waits out a pause. A procedure that waits for the game to settle counts ticks, through `CurrentTick`, not updates | A yielded call never runs where its connection's calls would not: with `CallsWhilePaused` off, a pause holds its steps as it holds new calls. A plain call that yields across a pause or unpause carries on where the connection's calls run. A placed call keeps its place in the tick, and an act-then-wait procedure settles there. Counting ticks keeps a step run at `Paused` waiting until ticks advance. Today every step resumes at `BeforeInput`, the only phase |
+| D34 | A procedure that can yield declares it: `Yields` on `KRPCMethod` and `KRPCProcedure`, `GetterYields` and `SetterYields` on `KRPCProperty`, reported as `Procedure.yields`. An undeclared yield is an error. Reverse streams, function streams, events and functions refuse a declared procedure when added or built. A procedure stream resumes the call, and a yield in a hold ends the caller's share | The docs and stubs mark which calls take several ticks. Tests catch a missing flag, as a static check would need a call graph over helpers shared by several procedures. Since undeclared yields fail, the refusal at add time is complete. A stream of a readout the game computes over several ticks is the one stream use of a yield. Third-party services that yield add the flag, which 1.0 may require (D19) |
+| D35 | A procedure whose meaning depends on the phase declares the phases it supports: `Phases` on `KRPCMethod` and `KRPCProcedure`, `GetterPhases` and `SetterPhases` on `KRPCProperty`, default every phase, reported as `Procedure.phases`. A call elsewhere fails with an unsupported phase error, checked beside the scene check. A stream or reverse stream whose phases include an unsupported one is refused when added. A game action that must run at a place no phase gives, such as Unity's `Update`, is deferred by its service through `Services.RunInUpdate`, one core queue run from `Addon.Update`, and yields until done. Restrictions are added only on evidence, from an in-game sweep of the act-then-wait procedures at every phase | `PilotInput` writes mean something only at `AfterInput` (D26). Scene loads and EVA spawns misbehave from the physics step (#1117), so their services already defer them to `Update` with their own queues, which the core queue replaces. Deferral keeps such a call usable at any phase, so a placed batch does not fail on it. The program sets a stream's phases, so a mismatch is reported at once, where an unavailable scene holds a stream |
 
 ## Open Questions
 
@@ -165,6 +170,7 @@ removed procedure gets "procedure not found" (D19).
 | `StreamUpdate.tick`, `StreamUpdate.phase` | Fields | No, a client ignores them | Unaffected |
 | `AddReverseStream`, `AddReverseFunctionStream` | `KRPC` procedures | No, `GetServices` lists them | Unaffected, never calls them |
 | `Message.reverse_stream_update` | Client to server message | No, sent only to an id a reverse stream procedure returned | Unaffected, never sends it |
+| `Procedure.yields`, `Procedure.phases` | Fields | No, a client ignores them | Unaffected |
 | `Request.no_response`, after the split | Field | Decided with fire-and-forget | Unaffected, never sets it |
 
 No item needs protocol version 3.
@@ -176,13 +182,15 @@ no deprecation.
 
 | PR | Work | Needs |
 | --- | --- | --- |
+| 0 | Yielding calls declared: the `Yields` flags, `Procedure.yields`, the undeclared-yield error, the flag on every yielding procedure with a test that yields, docgen and clientgen notes. `Services.RunInUpdate`, with the scene loads and EVA moved onto it | — |
 | 1 | Tick numbers and the enum: `TickPhase`, the tick counter from game start, `CurrentTick`, `CurrentPhase`, `StreamUpdate.tick` and `.phase` | — |
-| 2 | Phases in core and KSP: the scheduler run per phase, the KSP hooks, ticks only in simulation scenes, `Paused` and `Update`, the order within a phase (streams before calls), budgets and waits only at `BeforeInput` and `Paused`, connection handling at the start, `CallsWhilePaused` and the exemption flag, `PauseServerWithGame` removed | 1 |
+| 2 | Phases in core and KSP: the scheduler run per phase, a request stopping at a yield (D32), yielded steps parked as D33 gives, settle waits counting ticks, the KSP hooks, ticks only in simulation scenes, `Paused` and `Update`, the order within a phase (streams before calls), budgets and waits only at `BeforeInput` and `Paused`, connection handling at the start, `CallsWhilePaused` and the exemption flag, `PauseServerWithGame` removed | 1 |
 | 3 | Phases in KSA: the new hooks on `ApplyClothSolvers` and `PrepareVehicleWorkers`, `Update` for the editor and menu | 2 |
+| 3b | Procedure phases (D35): the `Phases` flags, `Procedure.phases`, the unsupported phase error, streams and reverse streams refusing a mismatch, docgen and clientgen notes, `PilotInput` declared. The in-game sweep of the act-then-wait procedures at every phase, on KSP and KSA, with a restriction or a deferral for each failure | 2, 3 |
 | 4 | Stream settings: `phases` and `rate` on the add procedures, `SetStreamPhase`, streams at several phases | 2 |
 | 5 | `WaitForPhase` and holds at a phase. `HoldTick` and `NextTick` removed, their docs, examples and tests moved | 2 |
 | 6 | SpaceCenter: `AutoPilot.Phase` in place of `UpdateMode`, and `PilotInput` | 2 |
-| 7 | Reverse streams on the server: the message, `AddReverseStream`, `AddReverseFunctionStream`, `ServerStatistics.ReverseStreams` | 4 |
+| 7 | Reverse streams on the server: the message, `AddReverseStream`, `AddReverseFunctionStream`, `ServerStatistics.ReverseStreams`, refusing yielding procedures | 0, 4 |
 | 8 | Clients with streams (Python, C#, Java, JavaScript, C++): stream settings as D24 gives them, `tick` and `phase` beside each value, and the reader rule. Conformance tests | 1, 4 |
 | 9 | Clients: reverse streams of a call and of a function, with `update`, `remove` and the error raised on the next update. Conformance tests | 7, 8 |
 | Later | Each train after the split: a lockstep loop helper, `submit` and batches, a batch at a phase, fire-and-forget, asyncio | — |

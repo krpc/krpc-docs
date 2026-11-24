@@ -17,6 +17,13 @@ Proposal:
   `YieldException<T> (continuation, release)`. `Core` runs the action when it drops the
   continuation on client disconnect, and on any other path that drops it.
 * Test the drop in `//core:test` with a continuation that counts its releases.
+* An action queued by `Services.RunInUpdate` (D35 in the
+  [scheduling design](../design/synchronization/scheduling/README.md#decisions)) belongs to its
+  call, and is dropped with it. Today a queued scene load or EVA spawn runs after its client has
+  gone.
+* The same hook serves call cancellation
+  ([call-cancellation-and-deadlines.md](call-cancellation-and-deadlines.md)), which drops a
+  yielding call.
 * Move `ScanSat.Map` to it.
 
 Until then, a service can track its yielded state in a `ClientOwnedObjects` collection with a

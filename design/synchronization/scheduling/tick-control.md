@@ -26,8 +26,8 @@ set, the game then stays at that phase until the client's next `WaitForPhase` or
 * **One phase.** `phase` names exactly one phase, though `TickPhase` is a flags enumeration.
 * **Next means after the caller's place.** From `BeforeInput`, `WaitForPhase (AfterInput)` returns in the same
   tick, and `WaitForPhase (BeforeInput)` in the next one.
-* **It yields.** The request's continuation parks for the phase, as a yielding call does today. The
-  calls after it in the same request run at that phase. A client's later requests wait behind it,
+* **It yields.** The request's continuation parks for the phase, and the request stops there
+  (D32). The calls after it in the same request run at that phase. A client's later requests wait behind it,
   as FIFO order already requires.
 * **Called while holding, it moves the hold.** The current hold ends, and the hold at the next
   phase is taken by the same yield. `WaitForPhase (BeforeInput, true)` in a loop is today's `NextTick`.
@@ -49,6 +49,8 @@ set, the game then stays at that phase until the client's next `WaitForPhase` or
 * **A yield that returns a value** is new to the core. `NextTick` is void because
   `CheckReturnValue` rejects the null a `YieldException<Action>` resumes with, so the continuation
   has to carry the result.
+* **Other yielding calls follow D32 to D34**: a request stops at them, their steps resume at their
+  own phase, and a hold ends for the caller.
 
 ### A Lockstep Loop
 

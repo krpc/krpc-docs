@@ -6,6 +6,19 @@ resumable functions. Server side functions merged in #1124 to #1130. Planned for
 [`server-side-functions.md`](server-side-functions.md) describes the problem under "Yielding
 procedures inside a function". This doc holds the design of both follow-ups.
 
+**Declared yields in 1.0** (D34 in the
+[scheduling design](../synchronization/scheduling/README.md#decisions), surveyed in
+[analysis/yielding-calls.md](../../analysis/yielding-calls.md)) change the starting point:
+
+* A procedure that can yield declares `Yields`, and an undeclared yield is an error. So the
+  function builder refuses a yielding procedure when the function is built, which
+  `server-side-functions.md` found impossible without the flag.
+* `Expression.YieldedMessage` becomes unreachable, as no declared procedure gets into a function.
+* These follow-ups lift the refusal: a deferred call accepts a declared procedure in `RunFunction`,
+  and a resumable function accepts one in `RunFunction` alone. Function streams and events keep it.
+* A resumed function's steps run where D33 places yielded steps: at the phase of a placed call,
+  or where the connection's plain calls run.
+
 ## The problem
 
 `KRPC.RunFunction` reports an error when a procedure inside the function pauses execution. The

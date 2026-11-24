@@ -262,6 +262,8 @@ print(alt.result())
   next occurrence of that phase. Without it the batch runs where its context does: at the held
   phase inside a hold, otherwise at `BeforeInput`.
 * `phase` takes one phase. `hold` is not offered: a batch that holds is the lockstep loop.
+* A call that yields, such as `activate_next_stage`, stops the batch until it returns. The calls
+  after it run later, so they see its effect (D32).
 
 A loop of batches at a phase needs pacing. `send` returns at once, so the loop waits on a future
 before building the next batch, or batches queue faster than the server runs them:

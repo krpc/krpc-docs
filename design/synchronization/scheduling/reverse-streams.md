@@ -89,9 +89,10 @@ never does.
 - When a hold on its phase ends, a reverse stream updated since the start of the phase applies
   again, after the holder's calls and before the phase's streams (D15 in the
   [scheduling index](README.md#decisions)). A lockstep loop's updates therefore land in their tick.
+- **Yielding procedures are refused** when the reverse stream is added, by their declaration
+  (D34). Control setters never yield.
 - **Errors invalidate**: an exception from the stored call (via
-  `Services.HandleException`), or a `YieldException` (reverse-stream calls must not
-  yield — control setters never do), removes the reverse stream and sends a
+  `Services.HandleException`) removes the reverse stream and sends a
   `StreamResult { id, result.error }` in a **`StreamUpdate` exactly once** —
   reusing the [#877 invalidation convention](../../protocol/stream-invalidation.md) verbatim; client
   stream managers route errors for reverse ids to the reverse-stream wrapper. A client

@@ -75,7 +75,8 @@ and needs no client API change.
 
 ## Batches
 
-A batch puts several calls in one `Request`, so they run in one update. It uses the same signature:
+A batch puts several calls in one `Request`, so they run in order in one update, unless a call
+yields (D32). It uses the same signature:
 
 ```python
 batch = conn.batch()
@@ -90,8 +91,9 @@ with conn.batch() as batch:                       # sends on exit
 * `batch.submit` sends nothing. Its future completes after `send()`.
 * A batch is single use. A repeated group of calls is a server side function or a stream.
 * Server semantics are unchanged: calls run in order, each call's error is isolated in its
-  `ProcedureResult`, and a yielding call delays the whole request. Keep long-running calls out of
-  latency-sensitive batches.
+  `ProcedureResult`. A yielding call stops the request until it returns, and the later calls run
+  after it (D32), so a batch can span updates. Keep yielding calls out of latency-sensitive
+  batches.
 * **A batch at a phase.** `conn.batch(phase=TickPhase.after_input)` puts a
   `KRPC.WaitForPhase (phase, false)` call at the head of the request, so the batch runs at the next
   occurrence of that phase. See [tick-control.md](tick-control.md#one-batch-per-tick). A batch
