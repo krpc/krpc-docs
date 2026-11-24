@@ -1,8 +1,9 @@
 # Inheritance for remote objects (issue #905)
 
 **Status:** in progress. Phase 1 is built for the server, the schema, every client and the HTTP
-gateway's docs, with phase 2 on top. The UI and Drawing in-game tests passed on 2026-11-05,
-through the Python client. No pull request yet. Written against `krpc` at
+gateway's docs, with phase 2 on top. A review on 2026-11-24 ruled on the points below, and its
+fixes are being folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
+Python client, and are due again before the pull request. Written against `krpc` at
 version 0.8.0. Targets 1.0, as no part of it breaks a client (ruled 2026-11-11).
 
 [Issue #905](https://github.com/krpc/krpc/issues/905) asks for service class hierarchies to reach
@@ -45,7 +46,9 @@ module discovery (`Part.modules_of_type`).
 | Override of a KRPC member | Scanner error, with or without the attribute on the override. Ruled 2026-11-05 | Keeps inheritance simple. A subclass varies a base member through a protected member that is not exposed, as UI `Control` does with `Selectable`. No use case needs an override |
 | `[KRPCMethod]` in an unexposed class whose subclass is exposed | Copied onto each exposed subclass, as before | An error would break UI `Control`, Drawing `Drawable<T>` and any mod built that way. Ruled 2026-11-05 |
 | Member that hides a base member with `new` | Scanner error | A client calls the base procedure, which would not reach it |
-| Game scenes of a base member called on a subclass | Those of the instance's own class | A base procedure would otherwise bypass a subclass's narrower scenes. Ruled 2026-11-05 |
+| Game scenes and required mod of a base member called on a subclass | Those of the instance's own class | A base procedure would otherwise bypass a subclass's narrower scenes, or the mod a subclass needs. Ruled 2026-11-05, the mod 2026-11-24 |
+| Extension member of a base class | Belongs to the base alone, and is not copied onto subclasses. A name clash with a member of an exposed subclass is a scanner error, reported against the extension's mod. Ruled 2026-11-24 | Copying would make a class's procedures depend on the installed mods. The error keeps a matching name a copy, so the client filter stays correct |
+| Object returned as its base class | At least the class it was returned as. A client may know a more derived class, as the JavaScript object cache does. Ruled 2026-11-24 as an interim. To revisit, see the open points | Every client but JavaScript builds the proxy from the static type. The real class needs the server to report it |
 | Generic base class | Scanner error if `[KRPCClass]` | Clients have no generics for classes. Drawing drops its type parameter |
 | Base in another service | Allowed. `base` is a service-qualified name | The #900 case: `TestFlight.FailureModule : SpaceCenter.Module` |
 | Abstract base class | Exposed like any other class | The server never returns an instance whose runtime type is abstract |
@@ -106,7 +109,7 @@ rare, and the RPC is additive. Revisit B if a polymorphic collection turns out t
 | Python | `class Button(Control)` in stubs and in the dynamic client | The dynamic client builds classes in dependency order |
 | C# | `class Button : Control` | Checked: no generated C# name is an unqualified `Object`. `Bind` and `Bound` take `new` where a base has them too |
 | C++ | `class Button : public Control` | `RemoteObject<T>` takes the root class of a hierarchy as `T`, so equality, ordering and hashing work within one hierarchy. A derived constructor sets the printed name. The conformance testee converts a held object to its base with a thrown pointer |
-| Java | `class Button extends Control` | `Bound` extends the nearest base's `Bound`, as a hiding static `bind` must return a subtype. `equals` compares ids alone |
+| Java | `class Button extends Control` | `Bound` extends the nearest base's `Bound`, as a hiding static `bind` must return a subtype. `equals` compares ids alone. C# and C++ hide the base's `Bound`, so it holds the class's own static methods, as a static method belongs to its declaring class. Documented, not aligned (ruled 2026-11-24) |
 | Lua | `_base` set, and the base's instance members copied | Dynamic, so no clientgen. Penlight copies members when it creates a class, so the client derives each class once every service has its members |
 | JavaScript | `interface Circle extends DerivedObject<Shape, "TestService.Circle">`. Each connection links the prototype of `Circle` to that of `Shape` | A brand maps the class's own name to `boolean` and each base's name to `true`, so a `Circle` passes as a `Shape` and not the reverse. The object cache moves an object of a base class to a derived class when one arrives as that |
 | cnano | No change | Objects are `typedef krpc_object_t`, so base functions already accept a derived handle. Keeps the flattened functions, as C has no classes to hang the base functions on |
@@ -153,10 +156,16 @@ Each phase is mergeable on its own.
      false, as the test does on the client. Any other value of an unrelated class is a compile
      error.
    * Narrowing (ruled 2026-11-23): Python and JavaScript type a name as the tested class where an
-     `isinstance` or `instanceof` test of it is true, as their type checkers do, by casting each
-     read. It covers `if`, `while`, conditional expressions, `and`/`&&`, and the false side of
-     `not`/`!` and `or`/`||`. A name the region assigns is not narrowed. C# has no narrowing to
-     follow, as an expression tree holds no pattern variables.
+     `isinstance` or `instanceof` test of it is true, by casting each read. It covers `if`,
+     `while`, conditional expressions, `and`/`&&`, and the false side of `not`/`!` and `or`/`||`.
+     A name the test, the region or a local function assigns is not narrowed, and a local
+     function's body is never narrowed by its call site. Early exits and `assert` do not narrow,
+     though a type checker narrows after them (ruled 2026-11-24): that needs the rest of a block
+     compiled as the false branch. C# has no narrowing to follow, as an expression tree holds no
+     pattern variables. C# compiles `as` to a test and a checked cast, giving null for an object
+     of another class.
+   * `Cast` downcasts a single object. A collection of a base class does not downcast element by
+     element (ruled 2026-11-24), as no API needs it.
    * Conformance tests for inherited members, a derived object passed as its base, calling the
      declaring class's procedure, an unknown base, a base in another service, and equality with an
      object returned as its base. The third test needs the `inheritance` profile, which cnano does
@@ -208,14 +217,11 @@ Inheritance needs no constructor support. A C# constructor is not inherited.
   `interfaces` field, flattened copies for each implementing class, and a mapping in every client.
   cnano and Lua have no interfaces, and a class can implement several, so the client forms differ
   more than for a single base.
-* Extension members of a base class. A mod can add a member to another service's class, such
-  as `SpaceCenter.Module`. The scanner adds the procedure to that class alone, and copies nothing
-  onto its subclasses, as C# reflection does not see an extension method as a member of a
-  derived class. Copying would make the procedures of a class in one service depend on which other
-  mods are installed. Proposed: keep it so. A client that derives its classes reaches the member
-  through the base class, and cnano and HTTP call the base's procedure with a derived object. A
-  conformance test of a TestServer extension member on `Shape`, called on a `Circle`, would pin
-  this down.
+* The class of an object returned as its base class. The interim rule, at least the returned
+  class, leaves a program unable to rely on the derived class, and lets JavaScript differ from
+  the other clients by cache history. The user wants a better long-term answer (2026-11-24). The
+  candidates are option B's class tag, option A's `GetObjectClass` with an automatic cast, or a
+  rule that a client always uses the static type. Revisit with phase 4.
 * Class patterns in Python `match`. A `case Circle():` needs a run-time type test, which
   [switch.md](../server-side-functions/switch.md) left to this work. `IsInstance` now gives it,
   but the compiler still rejects class patterns. Not scheduled.
