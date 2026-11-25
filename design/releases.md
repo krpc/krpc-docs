@@ -2,9 +2,11 @@
 
 **Status:** in progress. Proposal 2026-10-26, revised 2026-10-31 (stub packages, labels, `core`
 changelog, CKAN and KSP-AVC, version strings), 2026-11-05 (a train per client, one `krpctools`
-train, no latest release, release workflows, a docs site per train) and 2026-11-24 (the JavaScript
+train, no latest release, release workflows, a docs site per train), 2026-11-24 (the JavaScript
 client, stub package names, KSA's own release tooling, milestones dropped now, each release
-marked latest). Covers every component. Started for [kRPC for KSA](ksa/README.md).
+marked latest, labels as on GitHub, `core` entries per game, trusted publishers per workflow) and
+2026-11-25 (a docs section per train, redirects, mod channels, Borea picking the archive by its
+full tag). Covers every component. Started for [kRPC for KSA](ksa/README.md).
 
 | Landed | Where |
 | --- | --- |
@@ -105,7 +107,7 @@ number stays bare: `1.2.3`.
 | --- | --- |
 | `v1.2.3` | Tags (after the train prefix), release titles, changelog headers, archive and file names we choose, docs URL paths and switcher labels, in-game window titles and messages, the CKAN version |
 | `1.2.3-14-gabc1234` | A dev build: the commits since the train's last tag, then the commit |
-| `1.2.3` | `config.bzl` and `tools/krpc-version.sh`, assembly versions, the KSP-AVC `VERSION` fields, the version the server reports to clients, and package versions on PyPI, NuGet, Maven, vcpkg, LuaRocks, Arduino and npm |
+| `1.2.3` | `config.bzl` and `tools/krpc-version.sh`, assembly versions, the KSP-AVC `VERSION` fields, the SpaceDock version, the version the server reports to clients, and package versions on PyPI, NuGet, Maven, vcpkg, LuaRocks, Arduino and npm |
 | Not ours | Borea reads `ksa-v0.2.0` through `tag_prefix = "ksa-v"` and shows `0.2.0` |
 
 Package files keep their ecosystem's name: `krpc-1.2.3.tar.gz`, `KRPC.Client.1.2.3.nupkg`,
@@ -426,8 +428,9 @@ publishes.
 | `tools/release/github-changes.tmpl` | Each train's release notes link its own package, in place of one list of every client |
 | `client/lua/rockspec.tmpl`, `64-release-lua.py` | The rockspec's source URL is the Lua release's GitHub asset, in place of `s3://krpc/lua/`. The S3 upload and the AWS keys go |
 | `experimental/ksa/BUILD.bazel` | The KSA archive gains `krpc.proto` |
-| `client/*/BUILD.bazel` | A stub package target per game, and per game a C++ and C-nano stub archive for the release |
-| `68-release-ckan.py` | Waits for `kRPC-v1.0.0.ckan`, named for the CKAN version (see below), not the tag |
+| `client/*/BUILD.bazel` | A stub package target per game, and per game a C++ and C-nano stub archive for the release, as a zip ([Borea](#borea)) |
+| `68-release-ckan.py` | Waits for `kRPC-v1.0.0.ckan`, named for the CKAN version ([CKAN](#ckan)), not the tag |
+| `71-release-spacedock.py`, KSA's `61-release-spacedock.py` | The changelog link goes to the game's frozen docs snapshot ([SpaceDock](#spacedock)) |
 | `tools/release/release-credentials.toml.template` | Loses the AWS keys with the S3 upload. Each channel's credentials leave it as that channel moves into a workflow, and the file goes with the local scripts |
 
 Releases before the split keep their `v*` tags.
@@ -521,7 +524,35 @@ client versions its stubs require.
 shows the game version, and its client pages a newer client version. Each client release would have
 to rewrite every game snapshot, or leave the older ones stale.
 
-## CKAN and KSP-AVC
+## Mod channels
+
+Each game's mod archive is attached to its GitHub release, and other channels take it from there:
+
+| Game | Channel | How it gets a release | Keyed on |
+| --- | --- | --- | --- |
+| KSP | SpaceDock, [mod 69](https://spacedock.info/mod/69/kRPC) | `71-release-spacedock.py` uploads the archive | the upload |
+| KSP | CKAN | The NetKAN bot indexes the GitHub release. `68-release-ckan.py` waits for it | the tag and an asset pattern |
+| KSP | KSP-AVC | The in-game checker reads `kRPC.version` from the archive and from KSP-AVC online | `VERSION` in the file |
+| KSA | SpaceDock, [mod 4747](https://spacedock.info/mod/4747/kRPC) | `61-release-spacedock.py` uploads the archive | the upload |
+| KSA | Borea | The content-index watcher stamps the GitHub release ([borea.md](ksa/borea.md)). `62-check-borea.py` waits for it | the tag prefix and the archive's name |
+
+CKAN and Borea read the GitHub releases of `krpc/krpc`, which after the split carry every train's
+tags. Each needs a filter that picks its game's releases, and its mod archive among the assets.
+SpaceDock keeps one mod per game, so it needs neither.
+
+### SpaceDock
+
+* **Both games upload the bare version**, `1.0.0`, as today, so each mod page keeps one style.
+  CKAN indexes from GitHub, so it does not read this version.
+* **The changelog link moves with the docs.** KSP links
+  `https://krpc.github.io/krpc/<version>/changelog.html`, and KSA `/experimental/ksa/changelog.html`.
+  They become `/ksp/v1.0.0/changelog.html` and `/ksa/v0.4.0/changelog.html`, the frozen snapshot of
+  the release. Each step checks the page exists before uploading, so a release whose docs failed to
+  publish stops there.
+* **The upload stays a manual step**, with the account's username and password
+  ([Releasing](#releasing)). Its email to followers cannot be recalled, so the step asks first.
+
+### CKAN
 
 The KSP train's new tag and archive names break the CKAN indexing. The
 [NetKAN entry](https://github.com/KSP-CKAN/NetKAN/blob/master/NetKAN/kRPC.netkan) needs a pull
@@ -542,16 +573,49 @@ request to KSP-CKAN/NetKAN, merged before the first `ksp-v` release:
   Debian-style, and `ksp-v1.0.0` sorts below `v0.7.0`, so CKAN would never offer the upgrade. The
   edit keeps the series going as `v1.0.0`.
 * **`version_from_asset` does not help.** It gives `1.0.0`, which also sorts below `v0.7.0`.
+* **Rejected: indexing from SpaceDock**, `#/ckan/spacedock/69`. Mod 69 holds only KSP releases, so
+  no asset pattern is needed. The bare SpaceDock version `1.0.0` sorts below `v0.7.0`, so it still
+  needs a version edit. CKAN would then wait on the SpaceDock upload, the last manual step.
 
-KSP-AVC (`kRPC.version`, generated in `BUILD.bazel`):
+### KSP-AVC
+
+`kRPC.version`, generated in `BUILD.bazel`:
 
 * **`VERSION` and the `ksp-avc.cybutek.net` URL do not depend on the tag.** The manual bump on
   KSP-AVC online stays.
 * **`DOWNLOAD` becomes the SpaceDock page**, `https://spacedock.info/mod/69/kRPC`, which always
   shows the newest KSP release. `releases/latest` resolved to `v0.7.0`, and after the split it
-  can be any train's release. The fix needs no change at the split.
+  can be any train's release. The fix needs no change at the split, and ships with 1.0.
 * **KSP-AVC online needs the same link.** The version file KSP-AVC fetches from `URL` has its
   own `DOWNLOAD`. The entry there was updated by hand on 2026-11-24.
+
+### Borea
+
+The [listing](https://github.com/KSAModding/content-index/blob/main/listings/kRPC.toml) already
+filters with `tag_prefix = "ksa-v"`, so the KSP and client tags never reach the watcher. The
+watcher stamps each `ksa-v*` release with the bounds the listing has at the time.
+
+* **The watcher picks the archive by name only when a release has several zips.** With one zip it
+  takes that one. With several, it takes `krpc.zip`, `krpc-0.4.0.zip` or `krpc_0.4.0.zip`, named
+  after the listing id, and otherwise stamps nothing (`_universal` in content-index-releases
+  `tools/hosts.py`). Zips named `<archive>-<platform>.zip` are left out of the pick, as platform
+  archives.
+* **The plan assumes the watcher also picks `<id>-<tag>.zip`**, the tag in full, prefix
+  included. That is `krpc-ksa-v0.4.0.zip`, which no candidate today matches. The proposal is
+  [content-manager-design#133](https://github.com/KSAModding/content-manager-design/discussions/133).
+  It adds one candidate to `_universal`, and needs no listing change. If it is refused, or
+  accepted in another form such as an authored asset key, this section and the archive names
+  follow the outcome.
+* **The C++ and C-nano stub archives stay zips.** A KSA release attaches them for the vcpkg
+  ports. With the full-tag candidate the mod archive is the one match, so the extra zips leave
+  the pick unambiguous. Without it, they would have to ship as `.tar.gz`, which the watcher
+  ignores when a release has zips.
+* **The bounds update before each release stays.** `20-borea-listing.py` opens a content-index
+  pull request that sets `game_min` and the StarMap `min`. It runs from a fork on the account of
+  `GITHUB_TOKEN`, and merges itself.
+* **The listing's docs links move with the docs.** `homepage` and the description link
+  `/experimental/ksa/`, and become `/ksa/latest/`. A pull request to content-index makes the
+  change once `/ksa/latest/` is live, and the redirect covers the links until then.
 
 ## Before the split
 
@@ -687,6 +751,8 @@ Several pull requests:
 * `/clients/http/`, a snapshot per game release.
 * A `latest/` alias and a `dev/` build in each section.
 * The existing snapshots moved into `/ksp/`, and a redirect page at each current path.
+* Once `/ksa/latest/` is live, a pull request to content-index pointing the Borea listing's
+  `homepage` and description links at it. It is public, so it waits for approval.
 * `docs.yml` triggers per tag prefix, and stops on bare `v*`. It takes the subpath from the
   trigger, as a dev build no longer has one `version` to read the suffix from. `/latest/` stays at the last
   pre-split release.
@@ -700,3 +766,7 @@ Several pull requests:
 * The client packages stop bundling the KSP stubs, and `ksp-v1.0.0` publishes the stub packages.
 * `krpc-arduino-ksp` registered with the Arduino Library Manager, a public step that waits for
   approval.
+* The first KSA release that attaches the C++ and C-nano stub zips waits for the full-tag
+  candidate in the Borea watcher ([Borea](#borea)), or ships them as `.tar.gz`. The
+  `krpc-ksa-v` archive name can come first, as the one zip on a release is taken whatever its
+  name. `62-check-borea.py` confirms the stamp.
