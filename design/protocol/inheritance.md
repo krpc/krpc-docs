@@ -48,9 +48,11 @@ module discovery (`Part.modules_of_type`).
 | `[KRPCMethod]` in an unexposed class whose subclass is exposed | Copied onto each exposed subclass, as before | An error would break UI `Control`, Drawing `Drawable<T>` and any mod built that way. Ruled 2026-11-05 |
 | Member that hides a base member with `new` | Scanner error | A client calls the base procedure, which would not reach it |
 | Static method named as a static method of a base class | Scanner error. Ruled 2026-11-25 | A Java `Bound` extends its base's, and C# warns on a hidden static, so some signatures fail to compile in a client. No service needs one |
-| Game scenes and required mod of a base member called on a subclass | Those of the instance's own class | A base procedure would otherwise bypass a subclass's narrower scenes, or the mod a subclass needs. Ruled 2026-11-05, the mod 2026-11-24 |
-| Extension member of a base class | Belongs to the base alone, and is not copied onto subclasses. A name clash with a member of an exposed subclass is a scanner error, reported against the extension's mod. Ruled 2026-11-24 | Copying would make a class's procedures depend on the installed mods. The error keeps a matching name a copy, so the client filter stays correct |
+| Game scenes and required mods of a member | The first setting found in one walk: the member, then the classes from the object's own, then their services. Ruled 2026-11-25, see [Availability](#availability) | One rule for scenes and mods, for base procedures, flattened copies and extension members alike |
+| Extension member of a base class | Belongs to the base alone, and is not copied onto subclasses. A name clash with a member of an exposed subclass or base class is a scanner error, reported against the extension's mod. Ruled 2026-11-24, the base class 2026-11-25, which makes the check independent of the scan order | Copying would make a class's procedures depend on the installed mods. The error keeps a matching name a copy, so the client filter stays correct |
 | Object returned as its base class | An object of its own class, which the server sends with the object. Ruled 2026-11-24, see [Runtime class](#runtime-class) | A polymorphic list, such as `Part.modules`, needs each element's own class |
+| Object of a class unrelated to the declared class | An encoding error in the client. Ruled 2026-11-25 | A server never sends one, so it shows a bug, which fails loudly. A class the client does not have still gives the declared class |
+| Unknown field in an `Object` message | Clients skip it, as protobuf does. The server rejects it. Ruled 2026-11-25 | A later server can add a field without breaking older clients. A client sends the id alone |
 | Member a deprecated class inherits | Deprecated as a member of that class. Python, Lua and JavaScript wrap it in the derived class. C#, C++ and Java warn only at the class's name, an expected failure for now | A dynamic client calls the base's member, which carries no deprecation |
 | Generic base class | Scanner error if `[KRPCClass]` | Clients have no generics for classes. Drawing drops its type parameter |
 | Base in another service | Allowed. `base` is a service-qualified name | The #900 case: `TestFlight.FailureModule : SpaceCenter.Module` |
@@ -148,6 +150,67 @@ id. The OpenAPI schema of a class becomes an object. This breaks HTTP results, i
 | `KRPC.GetObjectClass(object)` plus an explicit client cast | A round trip per object, and the elements of a list stay their base class |
 | The class id in the high 32 bits of the `uint64` id | A class id is unique only within its service, so 32 bits cannot name the service too. A value above 2^53 loses precision in Lua 5.1, LuaJIT and JSON. A global class id would be another id space |
 | A class tag under a handshake flag | The message gives the same information with no flag, as 1.0 may break the wire |
+
+## Availability
+
+A procedure is available in a set of game scenes, and requires a set of mod integrations. Both
+come from attributes: `GameScene` on `[KRPCService]`, `[KRPCClass]`, `[KRPCMethod]` and
+`[KRPCProperty]`, and `[RequiresMod]` on any of those. Inheritance raises the question of whose
+attributes apply when a member of a base class runs on an object of a derived class. Ruled
+2026-11-25, after a review found that the first rule let a derived class drop its base's limits.
+
+### The walk
+
+Scenes and mods resolve the same way, independently of each other. The first setting found wins:
+
+1. The member's own attribute, on the method or property.
+2. For an extension member, the static class that declares it.
+3. The object's class, then each base class up the hierarchy, unexposed classes included, while
+   they belong to the same service.
+4. That service's attribute.
+5. If the hierarchy continues into a class of another service, steps 3 and 4 again from there,
+   and so on up.
+6. Nothing found: every game scene, and no mods.
+
+"The object's class" is its nearest exposed class: the class whose ids the server sends with
+it. A call with no object, a static method or a service procedure, starts at the class or
+service that declares it. A flattened copy, such as `Flag_get_Label`, starts at the class it is a
+copy for, so it always agrees with `Marker_get_Label` called on a `Flag`. The scanner resolves
+each pair of a member and an exposed class once. A call looks the result up.
+
+`[KRPCService]` leaves `GameScene` unset by default, as `[KRPCClass]` does, so that an unset
+service lets the walk continue into a base class's service. Step 6 keeps a service with no base
+classes in every scene, as before.
+
+A `[RequiresMod]` the walk never reads is a scanner error, on a class or on a member. On a class
+it takes effect only on a service, a `[KRPCClass]`, a base class of a `[KRPCClass]`, or a static
+class that declares extension members. On a member it takes effect only on an RPC.
+
+### Why
+
+* **First setting found, not all of them.** A derived class's setting overrides its base's.
+  `TestFlightDerivedClass3` makes the members it inherits from an Editor-only base available in
+  Flight, which the 2026-11-05 ruling allows. Checking the base's settings as well would make
+  them available in no scene.
+* **Unset inherits.** A derived class that says nothing keeps its base's limits. Under the first
+  rule a `Flag` with no scene of its own made `Marker`'s Flight-only members available
+  everywhere, and a base's `[RequiresMod]` was skipped.
+* **The member first.** The walk stops at the first setting, so the most specific comes first. A
+  service's default would otherwise override every member's own scene.
+* **Grouped by service.** A class's own service comes before a base class in another service. A
+  member of `Flag` in a mod's service runs that mod's code, so it needs the service's
+  `[RequiresMod]`, whatever `Marker` in another service sets. For #900, `Module` members on a
+  `TestFlight.FailureModule` take the TestFlight service's mod.
+* **One mechanism for scenes and mods.** If `Marker` requires mod M and `Flag` requires mod N, a
+  call of `Marker`'s member on a `Flag` checks N alone, while it runs M's code. Accepted: N almost
+  always depends on M, which the mod manager (CKAN, Borea) installs. `Flag` can also list both.
+* **Starting at the nearest exposed class.** It is the class the client sees and the API pages
+  document. Starting at the runtime class would read a `[RequiresMod]` on an unexposed subclass,
+  which no page can show, at a lookup per runtime type. Starting at the class that declares the
+  procedure is the behavior before inheritance, which bypasses a derived class's limits.
+* **A `[RequiresMod]` with no effect is an error.** The walk never reads one on an unexposed
+  subclass below an exposed class, or on a member that is not an RPC. An error tells the author
+  at the first load, where a warning is easy to miss.
 
 ## Clients
 
