@@ -121,8 +121,10 @@ call syntax for members without optional arguments.
 - A client guide `doc/src/rust.rst`, a design page `doc/src/client-design/rust.rst` and a row in
   the table on `doc/src/client-design.rst`.
 - docs.rs renders the API from the doc comments `clientgen` writes into the stubs.
-- A Rust tab on the docs site's API reference needs a Sphinx domain, as Go's did. It is a later
-  phase, so the first release links docs.rs.
+- The services' API reference is on the docs site, from a `docgen` target over a local Sphinx
+  domain in `doc/sphinx_rust`, as Go's is. sphinxcontrib-rust was ruled out: its directives are
+  the unstable output of its own generator, and it installs by compiling with `cargo`. The
+  client's own types are documented in the guide, as for the other clients.
 
 ## Phases
 
@@ -138,7 +140,7 @@ Each phase ends at a milestone: its conformance profiles pass, and the two gates
 | ✅ | 5 | Server side functions with the `KRPC.Expression` API | `functions`, `function-types` |
 | ✅ | 6 | Blocking API, revised to blocking first: see [Revision: blocking first](#revision-blocking-first) | the phase 1 to 5 profiles, through both APIs |
 | ⬜ | later | 7: release: publish step, Windows and macOS CI | — |
-| 🟨 | later | Docs: client guide, design page, doc examples, API reference with `docgen`. The guide, the design page, the table rows and compiled examples are done; running the examples in game and the API reference are not | — |
+| 🟨 | later | Docs: client guide, design page, doc examples, API reference with `docgen`. The guide, the design page, the table rows, compiled examples and the API reference with an example per page are done; running the examples in game is not | — |
 | ⬜ | later | WebSockets; Serial IO; benchmarks | `websockets`, `serialio` |
 
 ✅ implemented, not yet submitted · ⬜ not started
@@ -333,7 +335,10 @@ Where the code, as of phase 5, diverged from or added to this plan.
 
 ## Open items
 
-- Local sockets on Windows: tokio has no `AF_UNIX` there. Phase 1 builds them on Unix only.
+Local sockets on Windows are done: tokio has no `AF_UNIX` there, so the client connects a socket
+with `socket2` and hands it to tokio as a TCP stream. They were verified on Windows, where the
+conformance targets pass.
+
 - Collect rustc's deprecation warnings in the testee, as the C++ testee does.
 - An offline `cargo build` of the assembled crate in `//:test`.
 - Windows and macOS CI runs.
