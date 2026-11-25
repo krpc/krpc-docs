@@ -45,24 +45,32 @@ in parallel to that work.
   `Cargo.toml` as `rust-version`.
 - `krpc` commits no generated code. Bazel builds the stubs. `//client/rust:crate` assembles the
   publishable crate: runtime, generated protobuf code, stubs, `Cargo.toml`, `LICENSE`, `README.md`.
+- **MIT license**, decided 2026-11-25, as for the C++ and C-nano clients: Rust links every crate
+  statically, so the LGPL's relinking requirement would bind every program that ships a binary.
 - **No separate repository.** crates.io takes a packaged `.crate` file, unlike a Go module, which
   is a repository path. `cargo package` on the assembled tree builds it.
 
 ### Crate and modules
 
-- One crate, `krpc-rust`, free on crates.io on 2026-11-25. The library is `krpc_rust`, and the
-  runtime is its root: `krpc_rust::Client` and friends.
-- Each service is a module named in snake case: `krpc_rust::space_center`, `krpc_rust::drawing`.
+- One crate, `krpc-rust`, free on crates.io on 2026-11-25. The library is `krpc`, through
+  `[lib] name`, and the runtime is its root: `krpc::Client` and friends. The package name is
+  forced by crates.io, where `krpc` is taken; the maintainer chose the short library name on
+  2026-11-25, as the other `krpc` crates are unlikely in the same build. The `KRPC` service is
+  then `krpc::krpc`.
+- Each service is a module named in snake case: `krpc::space_center`, `krpc::drawing`.
   `KRPC` and `StdLib` live in the runtime, as for every client.
 - Each KSP service module sits behind a cargo feature, on by default, so a user who needs one
   service compiles only that one. After the train split the KSP stubs become their own crate.
 
 ### API
 
+> **Superseded on 2026-11-25** by [Revision: blocking first](#revision-blocking-first). The
+> builder API below is the design phases 1 to 6 were built with.
+
 Every generated member returns a call builder, which is awaited for its value:
 
 ```rust
-let client = krpc_rust::connect(Options::new().name("Example")).await?;
+let client = krpc::connect(Options::new().name("Example")).await?;
 let sc = SpaceCenter::new(&client);
 let vessel = sc.active_vessel().await?.expect("no active vessel");
 let name = vessel.name().await?;
@@ -78,7 +86,7 @@ let altitude = flight.mean_altitude().stream().await?;
   stay positional. An unset argument is left out of the request, and the server fills in the
   default. Adding a defaulted parameter breaks no code. This gives the `defaults` and
   `skipped-arguments` profiles, apart from skipping a required argument.
-- **Errors are `Result<T, krpc_rust::Error>`**, one enum: connection, protocol, decode, and a server
+- **Errors are `Result<T, krpc::Error>`**, one enum: connection, protocol, decode, and a server
   error carrying the service, name, description and stack trace. Each service exception is a
   generated type, matched with `e.is::<InvalidOperationException>()` or `e.downcast()`.
 - **A dropped future abandons the wait.** The server still runs the call.
@@ -128,9 +136,9 @@ Each phase ends at a milestone: its conformance profiles pass, and the two gates
 | ✅ | 3 | Stubs for every bundled service, the assembled crate | — |
 | ✅ | 4 | Error types | `error-types` |
 | ✅ | 5 | Server side functions with the `KRPC.Expression` API | `functions`, `function-types` |
-| ✅ | 6 | Blocking API: `wait` on each call builder, over the tokio transport | the phase 1 to 5 profiles, through the blocking API |
+| ✅ | 6 | Blocking API, revised to blocking first: see [Revision: blocking first](#revision-blocking-first) | the phase 1 to 5 profiles, through both APIs |
 | ⬜ | later | 7: release: publish step, Windows and macOS CI | — |
-| ⬜ | later | Docs: client guide, design page, doc examples, API reference with `docgen` | — |
+| 🟨 | later | Docs: client guide, design page, doc examples, API reference with `docgen`. The guide, the design page, the table rows and compiled examples are done; running the examples in game and the API reference are not | — |
 | ⬜ | later | WebSockets; Serial IO; benchmarks | `websockets`, `serialio` |
 
 ✅ implemented, not yet submitted · ⬜ not started
@@ -233,7 +241,7 @@ Milestone: the blocking conformance target passes the profiles of phases 1 to 5.
 
 #### Alternatives considered
 
-- **A blocking stub module, `krpc_rust::blocking`**, as in `reqwest::blocking`, and `postgres`
+- **A blocking stub module, `krpc::blocking`**, as in `reqwest::blocking`, and `postgres`
   over `tokio-postgres`. It gives the shortest calls, `vessel.name()?`. It doubles the generated
   code, duplicates every class type, and needs conversions between the two. `.wait()?` is as
   short as `.await?`, and removes what makes async costly in a script. Ruled out.
@@ -251,6 +259,32 @@ Milestone: the blocking conformance target passes the profiles of phases 1 to 5.
   mutually exclusive cargo features, which breaks when two crates in one build pick different
   ones. `clientgen` can emit both forms itself if a later phase needs them. Ruled out.
 
+### Revision: blocking first
+
+Decided by the maintainer on 2026-11-25, after phase 6. Scripts are the common case, and
+`.wait()?` on every call of a script is noise. The popular third-party `krpc-client` blocks
+first. Its source (0.7.0) was read to compare: protocol 1 on two ports, so a 0.8 server refuses
+it; a `tokio` feature that swaps every function for an async one with `cfg`; one call at a time
+under a mutex; waits on a `Condvar` with no predicate.
+
+- **Each member makes its call and blocks:** `vessel.name()?`, `vessel.set_name("x")?`.
+  Getters are plain `name()`, the Rust convention, not `krpc-client`'s `get_name()`.
+- **Each member has three more forms**, in the C++ shape: `name_stream(...)` adds a stream,
+  `name_call(...)` returns the `Call<T>`, which async code awaits and a server side function takes
+  the message of, and `name_call_template()`, named as in C++ and C-nano.
+- **An argument with a default is a positional `Option`**, and `None` leaves it out, so the
+  server applies the default: `vessel.flight(None)`, `control.add_node(ut, Some(100.0), None,
+  None)`. 95 of 3,208 procedures have defaults, 144 arguments in all. Adding a defaulted
+  parameter is then a breaking change to the stubs, as in C#, Java and C++. A `_with` builder per
+  member with defaults was ruled out as a second API style.
+- **The client's methods block, with `_async` forms:** `connect` and `connect_async`,
+  `Stream::get` and `get_async`, `changed_timeout`, `Event::wait`, `Expression::run` and
+  `run_async`, `Client::close` and `close_async`. `connect` runs the connection on a runtime
+  thread, as `connect_blocking` did.
+- **No cargo feature switches the API**, as features unify across a build.
+- **The testee blocks by default**, and its `async` feature gives `conformance-async`. The
+  conformance lists swap names to match.
+
 ## Implementation notes
 
 Where the code, as of phase 5, diverged from or added to this plan.
@@ -259,18 +293,19 @@ Where the code, as of phase 5, diverged from or added to this plan.
 
 | Area | As built |
 | --- | --- |
-| Calls | A member returns `krpc_rust::Call<T>`. A member with options returns a builder named after it, such as `VesselFlightCall`, which wraps the `Call`. A member that returns an event returns an `EventCall`, as awaiting it registers the event's stream |
+| Calls | A member returns `krpc::Call<T>`. A member with options returns a builder named after it, such as `VesselFlightCall`, which wraps the `Call`. A member that returns an event returns an `EventCall`, as awaiting it registers the event's stream |
 | Options | An option whose default is null takes a value, `.reference_frame(&frame)`, since passing null is the same as leaving it out. One with another default takes an `Option` |
-| Modules | The stubs are in `src/services/`, re-exported at the root: `krpc_rust::space_center` |
+| Modules | The stubs are in `src/services/`, re-exported at the root: `krpc::space_center` |
 | Object equality | By id, whichever connection returned the object, so `test_equality_across_connections` passes. Go's fails it |
 | Streams | `get().await`, `changed().await`, iteration as a `futures_core::Stream`, `rate`, `set_rate`, `remove`. A value that fails to decode is dropped, and the stream keeps its last value |
 | Removal on drop | Dropping the last handle queues a `RemoveStream` request at once, so it reaches the server before any later call |
 | Deprecation | Deprecated members carry `#[deprecated]`, which rustc reports at each use. The testee does not yet collect the compiler's warnings, so the deprecation tests are expected failures. The C++ testee compiles a file of uses for this |
 | Timeouts | A zero timeout is the argument error. A `Duration` cannot be negative or NaN, so those tests are unsupported, as for Go |
 | Errors | A service exception is a newtype over `ServerError` implementing the `Exception` trait, with its service and name as constants. A call still returns `Error::Server`, and `is` and `downcast` compare the service and name, so no registry builds the error. The message leaves out `Service.Name:` for an exception with a type. Each module lists its exceptions for this, and the testee registers those of the test services, which build outside the crate |
-| Remote error | Every error is a `krpc_rust::Error`, the one error a `Result` carries, so the enum cannot be the remote error type. `Error::is_remote` stands for it, true for every variant but `Argument`, and the conventions file names it. `test_get_object_id` passes null for an object, which Rust cannot express, so it is unsupported |
+| Remote error | Every error is a `krpc::Error`, the one error a `Result` carries, so the enum cannot be the remote error type. `Error::is_remote` stands for it, true for every variant but `Argument`, and the conventions file names it. `test_get_object_id` passes null for an object, which Rust cannot express, so it is unsupported |
 | Functions | The `function::Value` trait maps a Rust type to the server's: scalars, `Option`, `Vec`, `HashSet`, `HashMap`, tuples to six, and each generated class, enumeration and structure, by service and name. A top-level `Option` accepts any nullability, and one in a collection must match it. `()` is a function with no value. The arguments are a tuple, or a `Vec<Box<dyn Argument>>` for a count known at run time. The connection caches each function's types, as reading them is a call per property |
-| Call templates | An associated `<member>_template()` on the service or class, returning the `ProcedureCall`. A member that returns an event has none. A keyword name drops its escape, as in `type_template` |
+| Stubs outside the crate | The stubs name the client's crate as `krpc` by default, so a mod's stubs from `krpc-clientgen rust` build in a program's crate. The shipped stubs pass `--client-module crate`. A mod's service can use the types of the shipped services only |
+| Call templates | An associated `<member>_call_template()` on the service or class, returning the `ProcedureCall`, named as in C++ and C-nano (`<member>_template()` until 2026-11-25). A member that returns an event has none. A keyword name drops its escape, as in `type_call_template` |
 | Local sockets | Unix only. `connect_local` and `default_socket_path` follow the rule of the other clients, with the user name from the account database |
 
 ### Build and tests
