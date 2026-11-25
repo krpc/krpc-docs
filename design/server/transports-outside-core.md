@@ -1,6 +1,8 @@
 # Transports Outside Core
 
-**Status:** proposal, for 1.0.
+**Status:** proposal. Phase 3 is in 1.0, as it settles what the HTTP gateway returns. The other
+phases follow the split. Rulings 2026-11-25: the gRPC server stays in KSA, protocols take an open
+id, and third-party transports are supported.
 
 Related: [ksa/grpc.md](../ksa/grpc.md) (the KSA gRPC server, the transport this is for),
 [protocol/http-gateway.md](../protocol/http-gateway.md) (the HTTP server, which has the same shape
@@ -24,23 +26,26 @@ reaches the server core through internals and stand-ins:
 
 A transport outside `core` builds against public `core` API only, and plugs into a game's server
 configuration as a protocol. The KSA gRPC server drops its friend assembly and the fake protocol.
-HTTP moves onto the same pieces, so the two transports share one path.
+HTTP moves onto the same pieces, so the two transports share one path. A third-party mod adds its
+own protocol the same way.
 
 ## Out of Scope
 
 * **The gRPC server in `core`.** ASP.NET Core runs on .NET 10 only, and
   [grpc-in-process.md](../protocol/grpc-in-process.md) rejected a hand-written HTTP/2 server.
+  `KRPC.Core.dll` loads into both games, so a flag cannot keep gRPC out of KSP. The server stays
+  in KSA until a second .NET 10 host needs it.
 * **`GrpcLoadContext`.** It isolates ASP.NET Core from the game's own `Microsoft.Extensions`
   assemblies, which is a KSA concern.
 * **The `KRPC` service over gRPC.** Its streams and events have no unary form. gRPC streams are
   the [Streams](../ksa/grpc.md#streams) part of the gRPC design, and the shared call stream in
   phase 4 carries their updates.
-* **Third-party transports as a supported extension point.** The API is public so the KSA mod can
-  use it. Documenting it for mod authors is a later decision.
 
 ## Phases
 
-Each phase merges on its own. Phases 1 to 3 are independent. Phase 5 needs phase 4.
+Each phase merges on its own. Phases 1 to 3 are independent. Phase 5 needs phase 4. Phase 3 is in
+1.0: after the split, a change to the HTTP statuses is a major release of both games. The other
+phases change only `core` API, and follow the split.
 
 | Phase | Change | Removes |
 | --- | --- | --- |
@@ -52,11 +57,12 @@ Each phase merges on its own. Phases 1 to 3 are independent. Phase 5 needs phase
 
 ### 1. Protocols as Registered Descriptors
 
-`Protocol` gains `GRPC`. `core` does not build a gRPC server. It holds a descriptor per protocol,
-and a game registers the descriptor for each protocol it adds:
+A protocol is named by an open id, a string, in place of the closed `Protocol` enum. `core` does
+not build a gRPC server. It holds a descriptor per protocol, and a game or mod registers the
+descriptor for each protocol it adds:
 
 ```csharp
-Configuration.RegisterProtocol (new ProtocolDescriptor (Protocol.GRPC) {
+Configuration.RegisterProtocol (new ProtocolDescriptor ("grpc") {
     Name = "gRPC",
     SettingsPrefix = "grpc_",
     DefaultPort = 50002,
@@ -68,12 +74,13 @@ Configuration.RegisterProtocol (new ProtocolDescriptor (Protocol.GRPC) {
   place of their switches. The built-in protocols register their own descriptors.
 * A protocol with no descriptor is not available. The KSP server window lists only the registered
   protocols, so it does not offer gRPC.
-* Settings files name the protocol by its enum name, as now. KSA's `gRPC` spelling stays as an
-  alias read by KSA's `ConfigurationFile`.
-
-**Decision to make:** a closed enum with a `GRPC` value, or an open protocol id (a string). The
-enum is the smaller change, and gRPC is the only protocol in sight. A string id lets a mod add a
-protocol without a `core` release.
+* Settings files name the protocol by its id. The ids of the built-in protocols are their enum
+  names today, so existing settings files still load. KSA's `gRPC` spelling stays as an alias read
+  by KSA's `ConfigurationFile`.
+* A mod registers its protocol before the server starts. A settings file that names an id no mod
+  registered keeps the entry, and the server window shows it as unavailable.
+* **Rejected: a closed enum with a `GRPC` value.** It is the smaller change, but each new protocol
+  would need a `core` change.
 
 ### 2. The Procedure Kind on `ProcedureSignature`
 
@@ -140,6 +147,11 @@ Phase 4 removes most internal uses. The rest become public, in a `KRPC.Server.Tr
 
 `InternalsVisibleTo("KRPC.KSA.Grpc")` goes. `//core:test` covers the API through a test transport
 built against it alone.
+
+* **The API is supported for third-party mods.** A page under `extending/` documents writing a
+  transport, with the test transport as its example.
+* **`core_version` carries its stability.** A breaking change to the transport API is a major bump
+  of `core_version`, which a mod checks through the assembly version.
 
 ## Testing
 

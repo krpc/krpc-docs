@@ -633,6 +633,7 @@ two kinds of change cost a release of most trains:
 | --- | --- |
 | A protocol version bump, or a break in the `KRPC` or `StdLib` service | A major release of every client and both games |
 | A change to the interface between generated stubs and a client runtime | A major release of that client, and new stubs from both games |
+| A break in what the HTTP gateway returns | A major release of both games |
 
 So 1.0 holds the work that fixes these interfaces, and the work it depends on, such as cleanup
 before the synchronization work. An addition negotiated in the handshake, or work inside one train,
