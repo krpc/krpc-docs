@@ -1,7 +1,7 @@
 # Inheritance for remote objects (issue #905)
 
 **Status:** in progress. Phase 1, with the runtime class folded in, is built for the server, the
-schema, every client and the HTTP gateway. Phase 2 is built too, on top of it. A review on
+schema, every client and the HTTP gateway. Phases 2 and 3 are built too, on top of it. A review on
 2026-11-24 ruled on the points below, and its fixes are folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
 Python client, and are due again before the pull request. Written against `krpc` at
 version 0.8.0. Targets 1.0. Phase 1 changes how an object is encoded, a breaking change that 1.0
@@ -223,7 +223,7 @@ class that declares extension members. On a member it takes effect only on an RP
 | Lua | `_base` set, and the base's instance members copied | Dynamic, so no clientgen. Penlight copies members when it creates a class, so the client derives each class once every service has its members |
 | JavaScript | `interface Circle extends DerivedObject<Shape, "TestService.Circle">`. Each connection links the prototype of `Circle` to that of `Shape` | A brand maps the class's own name to `boolean` and each base's name to `true`, so a `Circle` passes as a `Shape` and not the reverse. The object cache moves an object of a base class to a derived class when one arrives as that |
 | cnano | No change | Objects are `typedef krpc_object_t`, so base functions already accept a derived handle. Keeps the flattened functions, as C has no classes to hang the base functions on |
-| docgen | Base class line plus "inherited from" links | Members are listed on the declaring class. Each language shows the base once its client derives its classes, as the docs then promise that a derived object goes where its base is expected. Python has a `Bases:` line and one "Inherited from" line per ancestor |
+| docgen | Base class and derived classes lines, plus an Inherited Members list | Members are listed on the declaring class. After its description, a class page has a "Base class:" line and a "Derived classes:" line naming the classes derived directly from it, in any service. An "Inherited Members" heading follows, with one bullet per base, nearest first, linking each member to its entry on that base (ruled 2026-11-25). Each language shows the base once its client derives its classes, as the docs then promise that a derived object goes where its base is expected |
 | HTTP gateway | No change: a path per procedure, flattened copies included | A base path takes a derived object's id. Ruled 2026-11-23, with cnano: the API pages list every function and path, and mark each one a class has for an inherited member, so a program knows the hierarchy is there |
 
 ## SpaceCenter audit
@@ -302,14 +302,17 @@ client commit changes its client once (ruled 2026-11-24).
    * Mark `UI.Object`, `Control` and `Container` as `[KRPCClass]`.
    * Drop the type parameter from Drawing's `Drawable<T>`. It names the GameObject and nothing
      else. Expose `Drawable`, `Path`, `FramedPath` and `SphereShape`.
-     `MapMarker` and `NavballMarker` implement `IDrawable` and do not derive from `Drawable<T>`,
-     so they stay outside the hierarchy unless they are rebased.
+     `Drawable` holds `Color`, which every drawable has. `MapMarker` and `NavballMarker` derive
+     from a `Marker` base, which derives from `Drawable` and holds `ReferenceFrame` and `Image`. A marker inherits `Drawable.Material`, and
+     throws on it, as the game draws a marker with its own material (ruled 2026-11-26).
    * Each base gets an API reference page. A derived class's page names its base and lists the
      members it inherits, linking to them on the base's page.
    * Each client guide shows the hierarchy through `UI.Button`, with an example. Phase 1 has no
      service hierarchy to show, so its guides gain only the server side function parts.
-3. **SpaceCenter robotics.** Add a `RoboticServo` base. The change is additive, as the flattened
-   copies stay.
+3. **SpaceCenter robotics.** A `RoboticServo` base holds `Part`, `Locked`, `MotorEngaged` and
+   `IsMoving`, and the rotor derives from it. An intermediate `RoboticPositionServo` holds
+   `Rate`, `Damping` and `MoveHome`, which the rotor lacks, and the hinge, piston and rotation
+   servo derive from it (ruled 2026-11-26). The change is additive, as the flattened copies stay.
 4. **Mod modules (#900).** A mod `[KRPCClass]` deriving from `SpaceCenter.Module`, and
    `Part.modules` returning it.
 
