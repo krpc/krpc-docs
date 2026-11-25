@@ -6,7 +6,8 @@ train, no latest release, release workflows, a docs site per train), 2026-11-24 
 client, stub package names, KSA's own release tooling, milestones dropped now, each release
 marked latest, labels as on GitHub, `core` entries per game, trusted publishers per workflow) and
 2026-11-25 (a docs section per train, redirects, mod channels, Borea picking the archive by its
-full tag). Covers every component. Started for [kRPC for KSA](ksa/README.md).
+full tag, the client guide examples left open). Covers every component. Started for
+[kRPC for KSA](ksa/README.md).
 
 | Landed | Where |
 | --- | --- |
@@ -495,14 +496,12 @@ next release.
 functions and object lifetime are explained there, with an example per language in the game's
 API. A game-agnostic guide has one source, built into both sections. Its examples are game
 specific, and the build swaps them in per game. A game-specific guide exists in that game's tree
-only. [docs-website.md](ksa/docs-website.md#mechanics) gives the mechanics. These
-pages take over the worked examples from today's client guides, which call `SpaceCenter` in 28 of
-32 Python examples.
+only. [docs-website.md](ksa/docs-website.md#mechanics) gives the mechanics.
 
 **A client section covers what does not depend on a game.** That is installing, connecting, the
 type mapping, and the client's own classes, such as `Connection`, `Stream` and `Event`, and its
-errors. Its examples call the `KRPC` service. A page that needs a real use links to the user guide
-of each game.
+errors. What its examples call is open, in [Client guide examples](#client-guide-examples). A
+page that needs a real use links to the user guide of each game.
 
 **The HTTP gateway is listed as a client**, as its users see it. It has no package or train: the
 gateway is in `core`, and ships in both mods. Its reference lists the path of each procedure,
@@ -517,7 +516,7 @@ client versions its stubs require.
 | --- | --- |
 | Getting started, tutorials, user guides | each game section |
 | Client guides: install, connect, the client's classes | `/clients/<language>/` |
-| Client guides: worked examples of streams, events and server-side functions | the user guides on each game section |
+| Client guides: worked examples of streams, events and server-side functions | `/clients/<language>/` in game tabs (option A), or the user guides on each game section (option B) |
 | HTTP guide | `/clients/http/` |
 | Service API reference | each game section |
 | Extending | each game section, as [docs-website.md](ksa/docs-website.md) plans |
@@ -529,6 +528,40 @@ client versions its stubs require.
 **Rejected: one site per game with client pages refreshed in place.** A game snapshot's switcher
 shows the game version, and its client pages a newer client version. Each client release would have
 to rewrite every game snapshot, or leave the older ones stale.
+
+### Client guide examples
+
+**Open: what the client guides' examples call.** The guides are written as game agnostic, but
+their examples are not. 29 of the 33 Python guide examples call `SpaceCenter`, nearly all through
+`active_vessel`, and the other clients match. Only the connecting examples call no game. A client
+section is versioned by the client, so a game API in it is frozen at the client's release.
+
+| | A) Per-game tabs | B) `KRPC` and `StdLib` only |
+| --- | --- | --- |
+| Examples | One per game, kept to equivalents: `SpaceCenter.ActiveVessel` beside `KSA.ActiveVehicle`, a vessel's parts, mass and position | Calls to the two core services, which every game ships |
+| Reads | A real use, in the reader's game | Correct in every game, but contrived. Few values change over time without a game |
+| Game agnostic | No. The client section shows each game's API | Yes |
+| Staleness | A game API break leaves older client snapshots wrong. The basic vessel API is unlikely to change | None. A break in `KRPC` or `StdLib` is a major release of every client |
+| Tested by | In-game runs of both games at each client release | `TestServer`, with no game |
+| Files | Game tabs inside the language tabs, about 460 example files for the current set | About 230, as today |
+| Worked examples | Stay in the client guides | Move to the user guides on each game section |
+
+**B covers most of each guide.** `StdLib` is the cleaner interface to show, but it has only static
+procedures and structs. `KRPC` adds the classes and the values that change.
+
+| Guide section | Under B |
+| --- | --- |
+| Calling remote procedures | `StdLib.Sqrt`, `KRPC.GetStatus` |
+| Handling errors | `StdLib.VectorNormalize` of a zero vector throws `ArgumentException` |
+| Values | Tuples through `StdLib.VectorAdd`, structs such as `KRPC.ClientInfo` and `StdLib.ColorRGB` |
+| Remote objects, calling methods | `KRPC.Expression`, built by its static methods, and `KRPC.Type` |
+| Streaming data | The statistics in `KRPC.GetStatus`, `KRPC.Paused`, `KRPC.Clients` |
+| Server-side functions | `StdLib` math over a `KRPC` value |
+| Events, threading | A change to `KRPC.Paused` or to the client count |
+
+**B has three gaps.** Neither service has a flags enumeration, a settable property on an object,
+or an instance method. Each gap takes an unrun `code-block`, a small real member in `KRPC`, or a
+link to the user guides.
 
 ## Mod channels
 
@@ -780,6 +813,8 @@ Several pull requests:
   has one source, and the build swaps in each game's examples. Each snapshot states the minimum
   client versions its stubs require.
 * `/clients/<language>/` and `/tools/`, a snapshot per release.
+* The client guide examples, as the option chosen in
+  [Client guide examples](#client-guide-examples).
 * `/clients/http/`, a snapshot per game release: `ksp-v1.0.0/`, `ksp-latest/`, `ksp-dev/`, and the
   same for KSA.
 * A `latest/` alias and a `dev/` build in each section, and a search per section. Links between
