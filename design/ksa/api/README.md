@@ -15,6 +15,7 @@ One row per KSA build the mod has targeted. A build with no doc needed only a po
 | 2026.10.25.5707 | — | Released in `ksa-v0.2.0` (PR #1205) | The radiation calls moved to `SievertsPerSecond` |
 | 2026.11.10.5801 | [v2026.11.10.md](v2026.11.10.md) | Done | Phases 1 to 4 done |
 | 2026.11.16.5901 | [v2026.11.16.md](v2026.11.16.md) | Done | Phases 1 to 7 done. KFS phases 1 and 2 done, in [kfs.md](../kfs.md) |
+| 2026.11.25.5949 | [v2026.11.25.md](v2026.11.25.md) | Done | Phase 1 done |
 
 ## Service Rules
 
@@ -58,11 +59,13 @@ item possible.
 | Radiation shielding: `Part.ShieldArealDensity`, `ShieldMass`, `TankCover` and `DoseRate`, as the game's part window | 5638 | [v2026.10.19.md](v2026.10.19.md) | Done |
 | A `KFS` service: program upload and control, shared globals | 5901 | [kfs.md](../kfs.md), phases 1 and 2 | Done |
 | A kFS launch tutorial | 5901 | [kfs.md](../kfs.md), phase 3 | Done |
+| Mission return time, engine cycle | 5949 | [v2026.11.25.md](v2026.11.25.md), phase 1 | Done |
 | kFS: `Control` against a program in game, `Headers`, the bench machine, profiling | 5901 | [kfs.md](../kfs.md), phases 3 and 4 | Open |
 | A linked habitat zone test with two zones | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 2 | Open. Needs a two-zone craft built in game |
 | Mission timing "from flight plan" | 5901 | [v2026.11.16.md](v2026.11.16.md), phase 7 | Left for later |
 | `Debug.AddForce` | 5638 | [v2026.11.16.md](v2026.11.16.md), phase 6 | Left for later. Needs a patch to the physics step |
 | `Debug.SetResourceAmount`, `Debug.VelocityArrows` as a property | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 5 | Left for later |
+| Loading a save from another star system | 5949 | [v2026.11.25.md](v2026.11.25.md) | Left for later. `KSA.Load` throws for one |
 | `Kitten.ReferenceFrame` on EVA, EVA movement controls | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 4 | Left for later |
 | Drawing: orbit paths, images, line thickness | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 6 | Left for later |
 | UI: scroll views, images, toggle groups, styles | 5638 | [v2026.10.19.md](v2026.10.19.md), phase 7 | Left for later |
@@ -70,7 +73,13 @@ item possible.
 
 ## Watched
 
-Game systems with no API and no design yet, checked again at each build. None as of 5901.
+Game systems with no API and no design yet, checked again at each build.
+
+| System | Since | Game types | Why watched |
+| --- | --- | --- | --- |
+| Destinations, arrivals, visit log, kitten firsts | 5949 | `DestinationRegistry`, `ArrivalService`, `VisitLog`, `KittenRosterEntryData.FirstVisits` | Shown only in a Debug window. The game plans science and missions on it |
+| Body knowledge tiers | 5949 | `KnowledgeTiers`, `Universe.GetKnowledge` | Every body starts fully known |
+| Minimum tank pressure | 5949 | `Rocket.InletPressureMins` | Used by nothing in game yet |
 
 ## Absent in KSA
 
