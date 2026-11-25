@@ -1,8 +1,10 @@
 # Rust client
 
-**Status:** in progress, 2026-11-25. Phases 0 to 5 are implemented and pass their conformance
-profiles. They are not yet submitted as PRs. [Implementation notes](#implementation-notes) lists
-where the code diverged from this plan.
+**Status:** parked, 2026-11-25. Phases 0 to 6 and the docs are implemented, and pass every
+conformance test the client supports. The work is on branch `rust-client` in `krpc`, not yet
+submitted as PRs. `krpc-rust` 0.1.0 was published to crates.io from it on 2026-11-25, at commit
+`9f744d91f`. [Implementation notes](#implementation-notes) lists where the code diverged from this
+plan, and [Open items](#open-items) what remains.
 
 ## Goal
 
@@ -121,6 +123,8 @@ call syntax for members without optional arguments.
 - A client guide `doc/src/rust.rst`, a design page `doc/src/client-design/rust.rst` and a row in
   the table on `doc/src/client-design.rst`.
 - docs.rs renders the API from the doc comments `clientgen` writes into the stubs.
+- The guide holds the client's own API reference, as the other clients' guides do, and links to
+  docs.rs as well.
 - The services' API reference is on the docs site, from a `docgen` target over a local Sphinx
   domain in `doc/sphinx_rust`, as Go's is. sphinxcontrib-rust was ruled out: its directives are
   the unstable output of its own generator, and it installs by compiling with `cargo`. The
@@ -139,11 +143,11 @@ Each phase ends at a milestone: its conformance profiles pass, and the two gates
 | ✅ | 4 | Error types | `error-types` |
 | ✅ | 5 | Server side functions with the `KRPC.Expression` API | `functions`, `function-types` |
 | ✅ | 6 | Blocking API, revised to blocking first: see [Revision: blocking first](#revision-blocking-first) | the phase 1 to 5 profiles, through both APIs |
-| ⬜ | later | 7: release: publish step, Windows and macOS CI | — |
-| 🟨 | later | Docs: client guide, design page, doc examples, API reference with `docgen`. The guide, the design page, the table rows, compiled examples and the API reference with an example per page are done; running the examples in game is not | — |
+| 🟨 | later | 7: release: publish step, Windows and macOS CI. 0.1.0 was published by hand; the publish step and the CI runs are not done | — |
+| 🟨 | later | Docs: client guide, design page, doc examples, API reference with `docgen`. The guide with its client API reference, the design page, the table rows, compiled examples and the services' API reference with an example per page are done; running the examples in game is not | — |
 | ⬜ | later | WebSockets; Serial IO; benchmarks | `websockets`, `serialio` |
 
-✅ implemented, not yet submitted · ⬜ not started
+✅ implemented, not yet submitted · 🟨 partly done · ⬜ not started
 
 ### Phase 0: toolchain
 
@@ -289,7 +293,7 @@ under a mutex; waits on a `Condvar` with no predicate.
 
 ## Implementation notes
 
-Where the code, as of phase 5, diverged from or added to this plan.
+Where the code, as of 2026-11-25, diverged from or added to this plan.
 
 ### Client API
 
@@ -301,14 +305,14 @@ Where the code, as of phase 5, diverged from or added to this plan.
 | Object equality | By id, whichever connection returned the object, so `test_equality_across_connections` passes. Go's fails it |
 | Streams | `get().await`, `changed().await`, iteration as a `futures_core::Stream`, `rate`, `set_rate`, `remove`. A value that fails to decode is dropped, and the stream keeps its last value |
 | Removal on drop | Dropping the last handle queues a `RemoveStream` request at once, so it reaches the server before any later call |
-| Deprecation | Deprecated members carry `#[deprecated]`, which rustc reports at each use. The testee does not yet collect the compiler's warnings, so the deprecation tests are expected failures. The C++ testee compiles a file of uses for this |
+| Deprecation | Deprecated members carry `#[deprecated]`, which rustc reports at each use. As for C++, the build compiles a file of uses with rustc (`rust_deprecation_signals`), and the testee reports the warnings it records. The deprecation tests pass |
 | Timeouts | A zero timeout is the argument error. A `Duration` cannot be negative or NaN, so those tests are unsupported, as for Go |
 | Errors | A service exception is a newtype over `ServerError` implementing the `Exception` trait, with its service and name as constants. A call still returns `Error::Server`, and `is` and `downcast` compare the service and name, so no registry builds the error. The message leaves out `Service.Name:` for an exception with a type. Each module lists its exceptions for this, and the testee registers those of the test services, which build outside the crate |
 | Remote error | Every error is a `krpc::Error`, the one error a `Result` carries, so the enum cannot be the remote error type. `Error::is_remote` stands for it, true for every variant but `Argument`, and the conventions file names it. `test_get_object_id` passes null for an object, which Rust cannot express, so it is unsupported |
 | Functions | The `function::Value` trait maps a Rust type to the server's: scalars, `Option`, `Vec`, `HashSet`, `HashMap`, tuples to six, and each generated class, enumeration and structure, by service and name. A top-level `Option` accepts any nullability, and one in a collection must match it. `()` is a function with no value. The arguments are a tuple, or a `Vec<Box<dyn Argument>>` for a count known at run time. The connection caches each function's types, as reading them is a call per property |
 | Stubs outside the crate | The stubs name the client's crate as `krpc` by default, so a mod's stubs from `krpc-clientgen rust` build in a program's crate. The shipped stubs pass `--client-module crate`. A mod's service can use the types of the shipped services only |
 | Call templates | An associated `<member>_call_template()` on the service or class, returning the `ProcedureCall`, named as in C++ and C-nano (`<member>_template()` until 2026-11-25). A member that returns an event has none. A keyword name drops its escape, as in `type_call_template` |
-| Local sockets | Unix only. `connect_local` and `default_socket_path` follow the rule of the other clients, with the user name from the account database |
+| Local sockets | On Unix through tokio. On Windows, tokio has no `AF_UNIX`, so the client connects a socket with `socket2` and hands it to tokio as a TCP stream; this needs Windows 10 1803 or later. `connect_local` and `default_socket_path` follow the rule of the other clients |
 
 ### Build and tests
 
@@ -325,6 +329,9 @@ Where the code, as of phase 5, diverged from or added to this plan.
   built with cargo with default features, with none, and with `ui` alone, and `cargo doc` and its
   doc tests ran clean. An offline cargo check is left to the release phase.
 - `rust_doc_test` compiles the doc examples, including the crate-level example of the API above.
+- **On Windows**, the two testees need their own crate names, and the Rust targets leave the debug
+  C runtime out of their links in dbg mode (`.bazelrc`). With both, the Windows build is clean and
+  the conformance targets pass, through both APIs and both transports.
 - No bundled procedure has a float set element, a float dictionary key, or a tuple over six items.
 
 ### Shared changes
@@ -335,10 +342,12 @@ Where the code, as of phase 5, diverged from or added to this plan.
 
 ## Open items
 
-Local sockets on Windows are done: tokio has no `AF_UNIX` there, so the client connects a socket
-with `socket2` and hands it to tokio as a TCP stream. They were verified on Windows, where the
-conformance targets pass.
-
-- Collect rustc's deprecation warnings in the testee, as the C++ testee does.
 - An offline `cargo build` of the assembled crate in `//:test`.
-- Windows and macOS CI runs.
+- Windows and macOS CI runs. `rust_deprecation_signals` is not yet tried on Windows.
+- A publish step in the release tooling, and a changelog entry and version bump for Windows local
+  sockets.
+- Running the doc examples in game.
+- WebSockets, Serial IO and benchmarks.
+- Splitting the branch into PRs, rebased onto `main`.
+- A `float` default of 10 renders as `1e+01` in the stubs and the API reference, a bug shared with
+  other clients: [float32-default-literals.md](../issues/float32-default-literals.md).
