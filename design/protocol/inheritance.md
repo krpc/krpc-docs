@@ -1,10 +1,10 @@
 # Inheritance for remote objects (issue #905)
 
-**Status:** in progress. Phase 1 is built for the server, the schema, every client and the HTTP
-gateway's docs. Phase 3 is built too, stacked on phase 2, which is next. A review on 2026-11-24
-ruled on the points below, and its fixes are folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
+**Status:** in progress. Phase 1, with the runtime class folded in, is built for the server, the
+schema, every client and the HTTP gateway. Phase 2 is built too, on top of it. A review on
+2026-11-24 ruled on the points below, and its fixes are folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
 Python client, and are due again before the pull request. Written against `krpc` at
-version 0.8.0. Targets 1.0. Phase 2 changes how an object is encoded, a breaking change that 1.0
+version 0.8.0. Targets 1.0. Phase 1 changes how an object is encoded, a breaking change that 1.0
 allows (ruled 2026-11-24). The other phases break no client (ruled 2026-11-11).
 
 [Issue #905](https://github.com/krpc/krpc/issues/905) asks for service class hierarchies to reach
@@ -49,7 +49,7 @@ module discovery (`Part.modules_of_type`).
 | Member that hides a base member with `new` | Scanner error | A client calls the base procedure, which would not reach it |
 | Game scenes and required mod of a base member called on a subclass | Those of the instance's own class | A base procedure would otherwise bypass a subclass's narrower scenes, or the mod a subclass needs. Ruled 2026-11-05, the mod 2026-11-24 |
 | Extension member of a base class | Belongs to the base alone, and is not copied onto subclasses. A name clash with a member of an exposed subclass is a scanner error, reported against the extension's mod. Ruled 2026-11-24 | Copying would make a class's procedures depend on the installed mods. The error keeps a matching name a copy, so the client filter stays correct |
-| Object returned as its base class | An object of its own class, which the server sends with the object from 1.0. Until then, at least the class it was returned as. Ruled 2026-11-24, see [Runtime class](#runtime-class) | A polymorphic list, such as `Part.modules`, needs each element's own class |
+| Object returned as its base class | An object of its own class, which the server sends with the object. Ruled 2026-11-24, see [Runtime class](#runtime-class) | A polymorphic list, such as `Part.modules`, needs each element's own class |
 | Generic base class | Scanner error if `[KRPCClass]` | Clients have no generics for classes. Drawing drops its type parameter |
 | Base in another service | Allowed. `base` is a service-qualified name | The #900 case: `TestFlight.FailureModule : SpaceCenter.Module` |
 | Abstract base class | Exposed like any other class | The server never returns an instance whose runtime type is abstract |
@@ -117,9 +117,11 @@ message Object {
 | Null | Unchanged: presence bits, or the out-of-band flag | An empty value is never null, as an empty collection encodes as empty |
 | Client to server | A client sends the id alone, never the class. The server ignores a class an argument carries | The server holds the object, so it knows its class |
 | Ids in the API | `get_object_id`, `Expression.ConstantObject` and stream values keep the `uint64` id | The class belongs to the encoding, not the identity. Equality compares ids |
-| A class the client does not know | Dynamic clients map the ids through `GetServices`, and walk `base` to the nearest class they know. Generated stubs embed the ids of their classes, and fall back to the declared type | A mod's class can postdate the stubs |
+| Finding the class | Python, Lua and JavaScript map the ids through `GetServices`. C# scans the loaded assemblies for `[KRPCClass]`, which each generated class carries with its ids. Java loads a `ClassIndex` per generated service through `ServiceLoader`, from a `META-INF/services` file the build writes. C++ fills a registry as each generated header is initialized. Ruled 2026-11-25 | The static clients need a table from the ids to their generated types, and each language has its own way to find one |
+| A class the client does not know | An object of the declared class | A mod's class can postdate the stubs |
+| C++ | An object is a value of its declared class, and keeps the ids of its own class. `krpc::is_a<Circle>(shape)` tests them, walking up the registered bases, and `krpc::cast<Circle>(shape)` converts, throwing `std::bad_cast` for another class. Ruled 2026-11-25 | A C++ value cannot change its type |
 | cnano | Parses the message, and ignores the class | C has no classes |
-| Compatibility | Breaking. An old decoder reads the bytes `08 05` as the varint 8. A protocol version bump, in 1.0 | 1.0 settles the protocol |
+| Compatibility | Breaking. An old decoder reads the bytes `08 05` as the varint 8. Protocol version 3, in 1.0 | 1.0 settles the protocol |
 
 **HTTP gateway.** A result is a JSON object, `{"id": 5, "class": "TestService.Circle"}`, with the
 class always present. The class is service-qualified, as in `base`, and named as the gateway
@@ -175,8 +177,8 @@ robotics.
 
 ## Phases
 
-Each phase is mergeable on its own, in order. The runtime class comes second, ahead of the
-services that adopt the hierarchy (ruled 2026-11-24).
+Each phase is mergeable on its own, in order. The runtime class is folded into phase 1, so each
+client commit changes its client once (ruled 2026-11-24).
 
 1. **Schema, scanner and clients.**
    * `Class.base` and the JSON key.
@@ -223,18 +225,13 @@ services that adopt the hierarchy (ruled 2026-11-24).
 
      | Commit | Holds |
      | --- | --- |
-     | Server | `Class.base`, the scanner and its errors, the game scene and mod checks |
+     | Server | `Class.base`, the scanner and its errors, the game scene and mod checks, the `Object` message and the HTTP gateway's object form |
      | Server side functions | `Expression.IsInstance` and the checked `Cast` |
      | Shared tooling | The clientgen and docgen code that finds bases and inherited members |
      | Tests | The TestServer hierarchy, every conformance test and the shared client design page |
-     | One per client | Python, C#, C++, Java, Lua and JavaScript, each followed by its function compiler where it has one |
-     | C-nano and HTTP | The marks on their API pages |
-2. **Runtime class, in 1.0.** The object message, each client's encoder and decoder, the HTTP
-   object form, and the tests under [Runtime class](#runtime-class). Proposed: fold it into
-   phase 1's commits, the server encoding into the server commit, the tests into the tests commit
-   and each client's encoder and decoder into its commit. Each client is then changed once, and
-   the interim rule is never written. That needs `main` to take a breaking wire change.
-3. **Adopt in UI and Drawing.**
+     | One per client | Python, C#, C++, Java, Lua and JavaScript, each with its encoding of an object, and followed by its function compiler where it has one |
+     | C-nano and HTTP | The C-nano encoding of an object, and the marks on their API pages |
+2. **Adopt in UI and Drawing.**
    * Mark `UI.Object`, `Control` and `Container` as `[KRPCClass]`.
    * Drop the type parameter from Drawing's `Drawable<T>`. It names the GameObject and nothing
      else. Expose `Drawable`, `Path`, `FramedPath` and `SphereShape`.
@@ -244,10 +241,10 @@ services that adopt the hierarchy (ruled 2026-11-24).
      members it inherits, linking to them on the base's page.
    * Each client guide shows the hierarchy through `UI.Button`, with an example. Phase 1 has no
      service hierarchy to show, so its guides gain only the server side function parts.
-4. **SpaceCenter robotics.** Add a `RoboticServo` base. The change is additive, as the flattened
+3. **SpaceCenter robotics.** Add a `RoboticServo` base. The change is additive, as the flattened
    copies stay.
-5. **Mod modules (#900).** A mod `[KRPCClass]` deriving from `SpaceCenter.Module`, and
-   `Part.modules` returning it, which needs phase 2.
+4. **Mod modules (#900).** A mod `[KRPCClass]` deriving from `SpaceCenter.Module`, and
+   `Part.modules` returning it.
 
 ## Constructors
 
