@@ -11,7 +11,7 @@ The game-agnostic pages are agnostic in prose only. Their examples call the KSP 
 
 | Pages | Examples using `space_center` |
 | --- | --- |
-| Python client guide | 18 of 20 |
+| Python client guide | 18 of 20 (28 of 32 on 2026-11-25) |
 | C++ client guide | 9 of 11 |
 | Extending | 9 of 35 |
 | Communication protocols | 0 of 7 |
@@ -62,13 +62,14 @@ One source tree, built once per game. Each game gets its own site:
 
 * **Snapshots follow the release trains** ([releases.md](../releases.md)): a `ksp-v*` tag freezes
   `/ksp/v<version>/`, a `ksa-v*` tag freezes `/ksa/v<version>/`. `main` updates both `dev/` builds.
-* **The client guides, the protocol pages and `krpctools` move to sites of their own**, versioned by
-  their own trains ([releases.md](../releases.md#docs)). The worked examples in today's client guides
-  move into the user guides above.
-* **The existing snapshots stay where they are** (`/0.5.4/`, `/0.7.0/`, ...). The version switcher
-  lists them under KSP. `/experimental/ksa/` redirects to `/ksa/`.
+* **The client guides and `krpctools` move to sections of their own**, versioned by their own
+  trains ([releases.md](../releases.md#docs)). The protocol pages are unversioned. The worked
+  examples in today's client guides move into the user guides above.
+* **The existing snapshots move into `/ksp/`** (`/ksp/v0.5.4/`, `/ksp/v0.7.0/`, ...), and every
+  current path redirects to its new place ([releases.md](../releases.md#docs)).
+  `/experimental/ksa/` redirects to `/ksa/latest/`.
 * **Paths and switcher labels carry the `v`**, as the tags do
-  ([releases.md](../releases.md#version-strings)). The existing bare snapshots keep their paths.
+  ([releases.md](../releases.md#version-strings)). The existing snapshots gain the `v` as they move.
 
 This extends [versioned-docs-website.md](../build-tools/versioned-docs-website.md), which built the
 current single-game switcher.

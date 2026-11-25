@@ -92,7 +92,7 @@ The tags are examples. Every train starts at the versions in
 * **A breaking protocol change bumps every client's major version and both games**, since every
   client and both servers move to the new version.
 * **The docs gain a compatibility table keyed on protocol version**, with one row per client: which
-  releases of each client, KSP and KSA speak each version.
+  releases of each client, KSP and KSA speak each version. It is on the unversioned site.
 * **Feature parity is tracked by the conformance results**, not by version numbers. The table can
   show the conformance profiles each client release passes.
 
@@ -130,7 +130,7 @@ Package files keep their ecosystem's name: `krpc-1.2.3.tar.gz`, `KRPC.Client.1.2
 | KSP mod archive (`BUILD.bazel`) | `krpc-0.8.0.zip` | `krpc-ksp-v1.0.0.zip` |
 | KSA mod archive (`experimental/ksa/tools/release/30-build.py`) | `krpc-ksa-0.3.0.zip` | `krpc-ksa-v0.3.0.zip` |
 | Other release assets | `krpc-cpp-0.8.0.zip`, `krpc-cnano-0.8.0.zip`, `krpc-lua-0.8.0.zip` | `krpc-cpp-v1.2.0.zip` and so on, on its own train's release |
-| Docs URL paths | `/0.5.4/` to `/0.8.0/`, and the `/latest/` alias | `/ksp/v1.0.0/`, `/ksa/v0.3.0/`, as [docs-website.md](ksa/docs-website.md) plans. Old snapshots stay |
+| Docs URL paths | `/0.5.4/` to `/0.8.0/`, and the `/latest/` alias | `/ksp/v1.0.0/`, `/ksa/v0.3.0/`, as [docs-website.md](ksa/docs-website.md) plans. Old snapshots move to `/ksp/v0.7.0/` and so on, behind redirects |
 | KSA release readme and docs (`@VERSION@`) | "kRPC for KSA 0.3.0" | "kRPC for KSA v0.3.0", as the release title |
 | KSA compatibility popup | "kRPC 0.3.0 was built for KSA ..." | "kRPC v0.3.0 ..." |
 
@@ -417,7 +417,7 @@ publishes.
 | `experimental/ksa/tools/release/*` | Its fold, tag and GitHub steps become the shared ones with the KSA train. Its Borea, SpaceDock and docs steps stay KSA's own |
 | `.github/workflows/` | A release workflow per train, triggered by its tag prefix |
 | `.github/actions/build-setup/action.yml` | Stamps every train's version, KSA's `mod_version` included, counting from that train's last tag in place of `v[0-9]*` |
-| `.github/workflows/docs.yml` | A game tag freezes that game's site. A client or `krpctools` tag rebuilds that site's current major (see [Docs](#docs)). It stops triggering on bare `v*`. The subpath comes from the trigger, with `/dev/` for `main`, in place of the version's suffix |
+| `.github/workflows/docs.yml` | Each tag builds its train's snapshot and moves its `latest/`. A game tag also builds that game's HTTP snapshot (see [Docs](#docs)). It stops triggering on bare `v*`. The subpath comes from the trigger, with `/dev/` for `main`, in place of the version's suffix |
 | `BUILD.bazel`, `40-build-assets.py`, `72-announcements.py` | Assets per train. The mod archives are `krpc-ksp-v1.0.0.zip` and `krpc-ksa-v0.4.0.zip`, replacing `krpc-0.8.0.zip` and `krpc-ksa-0.3.0.zip`. Announcements are for game releases |
 | `tools/release/lib.py` | `TAG = "v" + VERSION` becomes one tag per train |
 | `40-build-assets.py`, `doc/src/krpc-development/building.rst`, `doc/src/java.rst` | Drops `krpc-genfiles-<version>.zip`, the Java jar, and the GitHub assets of the PyPI, NuGet and npm packages. `building.rst` points at the genfiles CI artifact, and `java.rst` at the jar on Maven Central |
@@ -434,78 +434,88 @@ Releases before the split keep their `v*` tags.
 
 ## Docs
 
-**Each page belongs to one train, and each train's pages are versioned with it.** A version switcher
-then lists the releases of exactly one train. A single game switcher over client pages would show
-a client version that matches nothing in the dropdown.
+**Each train has its own section of the site, with a version switcher over that train's
+releases.** The trains with sections are the two games, each client and `krpctools`. Pages tied to
+no train are unversioned, and describe `main`.
 
-| Site | Switcher | Contents |
+| Section | Switcher | Contents |
 | --- | --- | --- |
-| `/` | none, built from `main` | Links to each game, client and the protocol, with their latest releases. kRPC development, third-party clients |
+| `/` | none, built from `main` | Links to each game, client and `krpctools`, with their latest releases. Third-party clients, kRPC development, the client design pages, the client spec and conformance results, the communication protocols, the compatibility table |
 | `/ksp/` | KSP releases | Getting started, tutorials, user guides, the service API reference in each language, extending, the KSP changelog |
 | `/ksa/` | KSA releases | The same for KSA |
-| `/clients/<language>/` | that client's major versions | Installing, connecting, the client's own classes, its changelog |
-| `/clients/krpctools/` | `krpctools` major versions | `clientgen`, `docgen`, `servicedefs`, the `TestServer`, the in-game test framework |
-| `/protocol/` | protocol versions | Communication protocols, the client spec, the compatibility table |
+| `/clients/<language>/` | that client's releases | Installing, connecting, the client's own classes, its changelog |
+| `/clients/http/` | KSP and KSA releases | The HTTP gateway guide, and the path of each procedure |
+| `/tools/` | `krpctools` releases | `clientgen`, `docgen`, `servicedefs`, the `TestServer`, the in-game test framework |
 
-Each site has its own search.
+Each section has its own search.
 
-**The top-level site is unversioned.** It holds the pages tied to no train, which always describe
-`main`. Every push to `main` rebuilds it, and so does every release, to update the latest versions
-it lists.
+**Each switcher has a snapshot per release, a `latest/` alias and a `dev/` build.** A
+`python-v1.4.2` tag builds `/clients/python/v1.4.2/`, and moves `/clients/python/latest/` to it.
+Every push to `main` rebuilds each section's `dev/`. `versionadded` and `versionchanged` mark
+features within a section. Patch releases get a snapshot too. Releases are infrequent, so a
+switcher lists a couple of dozen versions over several years.
 
-**The `/latest/` alias stops moving at the split.** It mirrors the newest `v*` snapshot today
-(`gen_docs_index.py`), and has no single meaning across trains. It is frozen at the last
-pre-split release, and the top-level site lists each train's latest release in its place.
+**The unversioned pages are for developers**, who need only the current state. Every push to
+`main` rebuilds them. Every release does too, to update the latest versions `/` lists. The
+conformance results show each client as it stands on `main`.
+
+**The protocol docs are unversioned.** The protocol ships with the servers, but its readers are
+client authors working against the latest version. After 1.0 the protocol mostly grows by
+addition, and the pages note the protocol version that introduced each part. A breaking change
+bumps the protocol version, and is rare after 1.0.
+
+**Every current path redirects to its new place.** The existing snapshots (`/0.5.4/` to
+`/0.8.0/`) move into `/ksp/` as `/ksp/v0.5.4/` and so on. `/latest/` and `/dev/` go to
+`/ksp/latest/` and `/ksp/dev/`, and `/experimental/ksa/` to `/ksa/latest/`.
+
+* **A page redirects to the page that replaces it**, or to its section's root when no page does.
+* **GitHub Pages has no server-side redirects.** Each old path is a stub page with a
+  `<meta http-equiv="refresh">` tag and a link to the new page.
 
 **The service API reference belongs to the game.** It is generated from the game's service
 definitions, the same source as the stub packages. `/ksp/v1.0.0/` documents exactly what each
 `ksp-v1.0.0` stub package contains. A later `docgen` change reaches the reference at the game's
 next release.
 
-**The user guides are written once and built per game**, as
-[docs-website.md](ksa/docs-website.md) plans. Streams, events, control loops, server-side functions
-and object lifetime are explained there, with an example per language in the game's API. These pages
-take over the worked examples from today's client guides, which call `SpaceCenter` in 18 of 20
-Python examples.
+* **The reference is written in each client's terms, but versioned by the game.** A client release
+  that changes how its stubs read can leave a game snapshot out of date. A matrix of client
+  against game versions is too complex, and the client APIs are settled at 1.0. The reference
+  leaves out client details that may change, which go on the client's section.
 
-**A client site covers what does not depend on a game.** That is installing, connecting, the type
-mapping, and the client's own classes, such as `Connection`, `Stream` and `Event`, and its errors.
-Its examples call the `KRPC` service. A page that needs a real use links to the user guide of each
-game.
+**The user guides are on each game's section.** Streams, events, control loops, server-side
+functions and object lifetime are explained there, with an example per language in the game's
+API. A game-agnostic guide has one source, built into both sections. Its examples are game
+specific, and the build swaps them in per game. A game-specific guide exists in that game's tree
+only. [docs-website.md](ksa/docs-website.md#mechanics) gives the mechanics. These
+pages take over the worked examples from today's client guides, which call `SpaceCenter` in 28 of
+32 Python examples.
 
-**A client site keeps one snapshot per major version.** A `python-v1.4.2` tag rebuilds
-`/clients/python/v1/` in place, and its footer states "Python client v1.4.2". `versionadded` and
-`versionchanged` mark features added within a major. A new major freezes the previous one. `main`
-builds `dev/` for each site.
+**A client section covers what does not depend on a game.** That is installing, connecting, the
+type mapping, and the client's own classes, such as `Connection`, `Stream` and `Event`, and its
+errors. Its examples call the `KRPC` service. A page that needs a real use links to the user guide
+of each game.
 
-**Links run from games to clients.** A game page links to `/clients/<language>/` for the latest
-release. Each game snapshot states the minimum client versions its stubs require. A client page
-never links into a game snapshot.
+**The HTTP gateway is listed as a client**, as its users see it. It has no package or train: the
+gateway is in `core`, and ships in both mods. Its reference lists the path of each procedure,
+generated from a game's services, so it is versioned by the game releases. The switcher lists
+both games: `/clients/http/ksp-v1.0.0/`, `ksp-latest/`, `ksp-dev/`, and the same for KSA.
 
-**The protocol site changes rarely.** A protocol version bump freezes `/protocol/v<n>/`. The
-compatibility table and the conformance results are rebuilt by every client and game release.
+**Links between sections go to `latest/`.** A game page links to `/clients/<language>/latest/`,
+and a client page to `/ksp/latest/` and `/ksa/latest/`. Each game snapshot states the minimum
+client versions its stubs require.
 
 | Today | Moves to |
 | --- | --- |
-| Getting started, tutorials, user guides | each game site |
+| Getting started, tutorials, user guides | each game section |
 | Client guides: install, connect, the client's classes | `/clients/<language>/` |
-| Client guides: worked examples of streams, events and server-side functions | the user guides on each game site |
-| Service API reference | each game site |
-| Communication protocols, client spec | `/protocol/` |
-| Extending | each game site, as [docs-website.md](ksa/docs-website.md) plans |
-| `krpctools` | `/clients/krpctools/` |
+| Client guides: worked examples of streams, events and server-side functions | the user guides on each game section |
+| HTTP guide | `/clients/http/` |
+| Service API reference | each game section |
+| Extending | each game section, as [docs-website.md](ksa/docs-website.md) plans |
+| `krpctools` | `/tools/` |
+| Communication protocols, client spec, client design | `/` |
 | Third-party clients | `/` |
 | kRPC development | `/` |
-
-Other projects split their docs along release trains in the same way, as far as we recall without
-checking the sites:
-
-* **MongoDB** versions the server manual, and each driver's docs on their own, with a compatibility
-  table of driver against server version.
-* **Temporal** and **OpenTelemetry** have an unversioned concept site and a reference per SDK
-  versioned by that SDK's releases. OpenTelemetry publishes a spec compliance matrix per language.
-* **Elastic** moved from versioned guides per product to one site with version badges, since a
-  snapshot per release across many products did not scale.
 
 **Rejected: one site per game with client pages refreshed in place.** A game snapshot's switcher
 shows the game version, and its client pages a newer client version. Each client release would have
@@ -670,10 +680,13 @@ a release.
 
 Several pull requests:
 
-* The top-level site, built from `main`, with links to each train's latest release.
-* `/ksp/` and `/ksa/`, versioned by game release, with the user guides built per game.
-* `/clients/<language>/` and `/clients/krpctools/`, one snapshot per major version.
-* `/protocol/`, with the compatibility table.
+* The unversioned site, built from `main`: links to each train's latest release, the developer
+  docs, the protocol and the compatibility table.
+* `/ksp/` and `/ksa/`, versioned by game release, with the user guides on each.
+* `/clients/<language>/` and `/tools/`, a snapshot per release.
+* `/clients/http/`, a snapshot per game release.
+* A `latest/` alias and a `dev/` build in each section.
+* The existing snapshots moved into `/ksp/`, and a redirect page at each current path.
 * `docs.yml` triggers per tag prefix, and stops on bare `v*`. It takes the subpath from the
   trigger, as a dev build no longer has one `version` to read the suffix from. `/latest/` stays at the last
   pre-split release.
