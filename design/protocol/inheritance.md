@@ -47,9 +47,11 @@ module discovery (`Part.modules_of_type`).
 | Override of a KRPC member | Scanner error, with or without the attribute on the override. Ruled 2026-11-05 | Keeps inheritance simple. A subclass varies a base member through a protected member that is not exposed, as UI `Control` does with `Selectable`. No use case needs an override |
 | `[KRPCMethod]` in an unexposed class whose subclass is exposed | Copied onto each exposed subclass, as before | An error would break UI `Control`, Drawing `Drawable<T>` and any mod built that way. Ruled 2026-11-05 |
 | Member that hides a base member with `new` | Scanner error | A client calls the base procedure, which would not reach it |
+| Static method named as a static method of a base class | Scanner error. Ruled 2026-11-25 | A Java `Bound` extends its base's, and C# warns on a hidden static, so some signatures fail to compile in a client. No service needs one |
 | Game scenes and required mod of a base member called on a subclass | Those of the instance's own class | A base procedure would otherwise bypass a subclass's narrower scenes, or the mod a subclass needs. Ruled 2026-11-05, the mod 2026-11-24 |
 | Extension member of a base class | Belongs to the base alone, and is not copied onto subclasses. A name clash with a member of an exposed subclass is a scanner error, reported against the extension's mod. Ruled 2026-11-24 | Copying would make a class's procedures depend on the installed mods. The error keeps a matching name a copy, so the client filter stays correct |
 | Object returned as its base class | An object of its own class, which the server sends with the object. Ruled 2026-11-24, see [Runtime class](#runtime-class) | A polymorphic list, such as `Part.modules`, needs each element's own class |
+| Member a deprecated class inherits | Deprecated as a member of that class. Python, Lua and JavaScript wrap it in the derived class. C#, C++ and Java warn only at the class's name, an expected failure for now | A dynamic client calls the base's member, which carries no deprecation |
 | Generic base class | Scanner error if `[KRPCClass]` | Clients have no generics for classes. Drawing drops its type parameter |
 | Base in another service | Allowed. `base` is a service-qualified name | The #900 case: `TestFlight.FailureModule : SpaceCenter.Module` |
 | Abstract base class | Exposed like any other class | The server never returns an instance whose runtime type is abstract |
@@ -154,7 +156,7 @@ id. The OpenAPI schema of a class becomes an object. This breaks HTTP results, i
 | Python | `class Button(Control)` in stubs and in the dynamic client | The dynamic client builds classes in dependency order |
 | C# | `class Button : Control` | Checked: no generated C# name is an unqualified `Object`. `Bind` and `Bound` take `new` where a base has them too |
 | C++ | `class Button : public Control` | `RemoteObject<T>` takes the root class of a hierarchy as `T`, so equality, ordering and hashing work within one hierarchy. A derived constructor sets the printed name. The conformance testee converts a held object to its base with a thrown pointer |
-| Java | `class Button extends Control` | `Bound` extends the nearest base's `Bound`, as a hiding static `bind` must return a subtype. `equals` compares ids alone. C# and C++ hide the base's `Bound`, so it holds the class's own static methods, as a static method belongs to its declaring class. Documented, not aligned (ruled 2026-11-24) |
+| Java | `class Button extends Control` | `Bound` extends the nearest base's `Bound`, as a hiding static `bind` must return a subtype. It is never final, as a class of a service generated later can derive from its class (ruled 2026-11-25). `equals` compares ids alone. C# and C++ hide the base's `Bound`, so it holds the class's own static methods, as a static method belongs to its declaring class. Documented, not aligned (ruled 2026-11-24) |
 | Lua | `_base` set, and the base's instance members copied | Dynamic, so no clientgen. Penlight copies members when it creates a class, so the client derives each class once every service has its members |
 | JavaScript | `interface Circle extends DerivedObject<Shape, "TestService.Circle">`. Each connection links the prototype of `Circle` to that of `Shape` | A brand maps the class's own name to `boolean` and each base's name to `true`, so a `Circle` passes as a `Shape` and not the reverse. The object cache moves an object of a base class to a derived class when one arrives as that |
 | cnano | No change | Objects are `typedef krpc_object_t`, so base functions already accept a derived handle. Keeps the flattened functions, as C has no classes to hang the base functions on |
@@ -206,6 +208,8 @@ client commit changes its client once (ruled 2026-11-24).
      compiled as the false branch. C# has no narrowing to follow, as an expression tree holds no
      pattern variables. C# compiles `as` to a test and a checked cast, giving null for an object
      of another class.
+   * A downcast is explicit, a test or a cast. JavaScript rejects an implicit one, as TypeScript
+     does (ruled 2026-11-25).
    * `Cast` downcasts a single object. A collection of a base class does not downcast element by
      element (ruled 2026-11-24), as no API needs it.
    * Conformance tests for inherited members, a derived object passed as its base, calling the
