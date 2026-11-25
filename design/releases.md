@@ -624,24 +624,28 @@ two kinds of change cost a release of most trains:
 
 | Change | Cost after the split |
 | --- | --- |
-| A protocol version bump, or a break in the `KRPC` service | A major release of every client and both games |
+| A protocol version bump, or a break in the `KRPC` or `StdLib` service | A major release of every client and both games |
 | A change to the interface between generated stubs and a client runtime | A major release of that client, and new stubs from both games |
 
-So 1.0 holds the work that fixes these interfaces: inheritance, which changes the generated code;
-tick control, whose design is settled with its wire changes additive on protocol version 2; reverse
-streams and function release, which change the `KRPC` service; and the breaking client fixes. It
-also holds transports outside `core`, which puts the KSA gRPC server on `core`'s public API
-([transports-outside-core.md](server/transports-outside-core.md)). An addition negotiated in
-the handshake, or work inside one train, follows the split on that train. The work for each is
-listed in [RELEASE_PLAN.md](../RELEASE_PLAN.md).
+So 1.0 holds the work that fixes these interfaces, and the work it depends on, such as cleanup
+before the synchronization work. An addition negotiated in the handshake, or work inside one train,
+follows the split on that train. [RELEASE_PLAN.md](../RELEASE_PLAN.md) lists the work.
 
 ## Versions at the split
 
 | Train | First version |
 | --- | --- |
-| Clients and tools | 1.0, with kRPC 1.0 |
-| KSP, and the KSP stub packages | 1.0, with kRPC 1.0 |
-| KSA, and the KSA stub packages | continues from the prototype's 0.x, after `ksa-v0.3.0` |
+| Each client, and `krpctools` | `1.0.0` |
+| KSP, and the KSP stub packages | `1.0.0` |
+| KSA, and the KSA stub packages | the next `0.x` after the last prototype release |
+
+* **kRPC 1.0 is the first release of the KSP train, each client and `krpctools`**, released
+  together from one commit.
+* **KSA keeps its own schedule.** It may release on the prototype tooling before the split, as KSA
+  updates often. Its first release after the split needs no kRPC 1.0 release beside it. The KSA
+  stub packages take client `1.0.0` or later.
+* **The split leaves `core_version` as it is.** It started at `1.0.0` in PR #1408, and bumps
+  with changes to `core`, as [Release trains](#release-trains) describes. It has no train or tag.
 
 ## Phases
 

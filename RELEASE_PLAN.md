@@ -271,8 +271,8 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 ## 1.0: stable interfaces, then the release trains split
 
 1.0 settles what would force several trains to release together once they split: the protocol
-version, the interface between generated stubs and each client runtime, and the `KRPC` service
-that ships in every runtime. Then the trains split. Additive work ships after the split, on its
+version, the interface between generated stubs and each client runtime, and the `KRPC` and
+`StdLib` services that ship in every runtime. Then the trains split. Additive work ships after the split, on its
 own train: see [After the split](#after-the-split) and "Before the split" in
 [releases.md](design/releases.md#before-the-split).
 
