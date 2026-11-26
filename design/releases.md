@@ -6,7 +6,8 @@ train, no latest release, release workflows, a docs site per train), 2026-11-24 
 client, stub package names, KSA's own release tooling, milestones dropped now, each release
 marked latest, labels as on GitHub, `core` entries per game, trusted publishers per workflow) and
 2026-11-25 (a docs section per train, redirects, mod channels, Borea picking the archive by its
-full tag, the client guide examples left open). Covers every component. Started for
+full tag, the client guide examples left open) and 2026-11-26 (the full-tag pick accepted).
+Covers every component. Started for
 [kRPC for KSA](ksa/README.md).
 
 | Landed | Where |
@@ -16,6 +17,7 @@ full tag, the client guide examples left open). Covers every component. Started 
 | The in-game test framework moved into `krpctools`, as `krpctools.game` | `tools/krpctools/krpctools/game/` |
 | KSA releases on its own tags and tooling, `ksa-v0.1.0` to `ksa-v0.3.0` | `experimental/ksa/tools/release/` |
 | Every GitHub milestone closed, the last on 2026-11-24 | [Planning without milestones](#planning-without-milestones) |
+| The Borea watcher and listing editor pick an archive named after its full tag, 2026-11-26 | [Borea](#borea) |
 
 Everything else is open. `main` is at 1.0.0 after the `v0.8.0` release on 2026-11-20, and the
 trains split at 1.0 (see [Before the split](#before-the-split)).
@@ -637,19 +639,17 @@ watcher stamps each `ksa-v*` release with the bounds the listing has at the time
 
 * **The watcher picks the archive by name only when a release has several zips.** With one zip it
   takes that one. With several, it takes `krpc.zip`, `krpc-0.4.0.zip` or `krpc_0.4.0.zip`, named
-  after the listing id, and otherwise stamps nothing (`_universal` in content-index-releases
+  after the listing id. With a tag prefix it also takes `<id>-<tag>.zip`, the tag in full, which
+  is `krpc-ksa-v0.4.0.zip`. Otherwise it stamps nothing (`_universal` in content-index-releases
   `tools/hosts.py`). Zips named `<archive>-<platform>.zip` are left out of the pick, as platform
   archives.
-* **The plan assumes the watcher also picks `<id>-<tag>.zip`**, the tag in full, prefix
-  included. That is `krpc-ksa-v0.4.0.zip`, which no candidate today matches. The proposal is
+* **The full-tag candidate was our proposal**,
   [content-manager-design#133](https://github.com/KSAModding/content-manager-design/discussions/133).
-  It adds one candidate to `_universal`, and needs no listing change. If it is refused, or
-  accepted in another form such as an authored asset key, this section and the archive names
-  follow the outcome.
+  It landed on 2026-11-26 in the watcher (content-index-releases #195) and in Borea's listing
+  editor (Borea #1311, released in Borea 0.7.2). It needs no listing change.
 * **The C++ and C-nano stub archives stay zips.** A KSA release attaches them for the vcpkg
-  ports. With the full-tag candidate the mod archive is the one match, so the extra zips leave
-  the pick unambiguous. Without it, they would have to ship as `.tar.gz`, which the watcher
-  ignores when a release has zips.
+  ports. The mod archive is the one full-tag match, so the extra zips leave the pick
+  unambiguous.
 * **The bounds update before each release stays.** `20-borea-listing.py` opens a content-index
   pull request that sets `game_min` and the StarMap `min`. It runs from a fork on the account of
   `GITHUB_TOKEN`, and merges itself.
@@ -842,7 +842,5 @@ Several pull requests:
   approval.
 * KSA's first release after the split, on its own schedule, at the next `0.x`. It comes after kRPC
   1.0, as its stub packages need client `1.0.0`. `krpc-arduino-ksa` is registered for it.
-* The first KSA release that attaches the C++ and C-nano stub zips waits for the full-tag
-  candidate in the Borea watcher ([Borea](#borea)), or ships them as `.tar.gz`. The
-  `krpc-ksa-v` archive name can come first, as the one zip on a release is taken whatever its
-  name. `62-check-borea.py` confirms the stamp.
+* The first KSA release with the `krpc-ksa-v` archive name, and the C++ and C-nano stub zips
+  beside it. `62-check-borea.py` confirms the watcher stamps the mod archive ([Borea](#borea)).
