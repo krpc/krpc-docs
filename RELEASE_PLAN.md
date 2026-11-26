@@ -307,6 +307,7 @@ on protocol version 2, so 0.8 clients keep working: see
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
+| ⬜ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md) | — |
 | ⬜ | Error categories on the server's `Error`, which HTTP and gRPC map to their statuses; HTTP gains 409 and 404. In 1.0 as it settles what the HTTP gateway returns | — | [server/transports-outside-core.md](design/server/transports-outside-core.md#3-error-categories-on-error) |
 
 ### Services
