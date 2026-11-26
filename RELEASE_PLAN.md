@@ -309,6 +309,12 @@ on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | Error categories on the server's `Error`, which HTTP and gRPC map to their statuses; HTTP gains 409 and 404. In 1.0 as it settles what the HTTP gateway returns | — | [server/transports-outside-core.md](design/server/transports-outside-core.md#3-error-categories-on-error) |
 
+### Services
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Takes over PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md) | — |
+
 ### Tests
 
 | | Feature | Issue | Design doc |
@@ -411,7 +417,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⛔ | MechJeb2 stage stats from MechJeb's fuel-flow simulation, once MechJeb can share it | [#311](https://github.com/krpc/krpc/issues/311) | [services/mechjeb.md](design/services/mechjeb.md#stage-stats) |
 | ⬜ | RP-1: pin it and its 11 dependencies for tests, then crew retirement and training, the build queue and its career systems; `LaunchVessel` bypasses the build queue | [rp1-integration.md](issues/rp1-integration.md) | — |
 | ⬜ | SCANsat phase 2: science experiments, background scanning, Breaking Ground surface features, survey waypoints | [mod-integrations-index.md](issues/mod-integrations-index.md) | [services/scansat.md](design/services/scansat.md) |
-| ⛔ | Per-thruster RCS control through IndividualRCS; a PR from an outside contributor | PR #1245 | — |
 | ⬜ | Images from more cameras: `SpaceCenter.Camera.Image` of the flight and IVA views, then Hullcam VDS and VesselView as candidates | [camera-images.md](issues/camera-images.md) | — |
 | ✅ | KSA API at game build 2026.11.16.5901: control and power state, avionics, crew forecasts, aerodynamics, solid boosters, space weather, KSP parity, mission planning | — | [ksa/api/v2026.11.16.md](design/ksa/api/v2026.11.16.md) |
 | 🚧 | A `KFS` service for kFS, the in-game flight software: program upload and control, shared globals as a two-way channel, and a launch tutorial | — | [ksa/kfs.md](design/ksa/kfs.md) |
