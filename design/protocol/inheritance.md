@@ -389,4 +389,5 @@ Inheritance needs no constructor support. A C# constructor is not inherited.
   `CelestialBody`, `Part`, `DockingPort`, `Node`) is a convenience, with no is-a relation.
 * Class patterns in Python `match`. A `case Circle():` needs a run-time type test, which
   [switch.md](../server-side-functions/switch.md) left to this work. `IsInstance` now gives it,
-  but the compiler still rejects class patterns. Not scheduled.
+  but the compiler still rejects class patterns. In 1.0:
+  [python-match-class-patterns.md](../../issues/python-match-class-patterns.md).
