@@ -1,7 +1,7 @@
 # Inheritance for remote objects (issue #905)
 
 **Status:** in progress. Phase 1, with the runtime class folded in, is built for the server, the
-schema, every client and the HTTP gateway. Phases 2 and 3 are built too, on top of it. A review on
+schema, every client and the HTTP gateway. Phases 2, 3 and 4 are built too, on top of it. A review on
 2026-11-24 ruled on the points below, and its fixes are folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
 Python client, and are due again before the pull request. Written against `krpc` at
 version 0.8.0. Targets 1.0. Phase 1 changes how an object is encoded, a breaking change that 1.0
@@ -42,7 +42,7 @@ module discovery (`Part.modules_of_type`).
 | --- | --- | --- |
 | Which classes are exposed | Only those marked `[KRPCClass]`, as today | The author controls the hierarchy, e.g. exposing `A`, `B`, `C` and hiding `D` |
 | Base of an exposed class | The nearest `[KRPCClass]` ancestor, or none | Skips internal helper classes |
-| Multiple inheritance | Single class inheritance only. Interfaces are out of scope | Every OOP client supports a single base. The interface cases below are weak |
+| Multiple inheritance | Single class inheritance only. Interfaces are out of scope | Every OOP client supports a single base. The cases found so far fit one abstract base, see [Open points](#open-points) |
 | Member placement | A member belongs to the class that declares it | One implementation per exposed member |
 | Override of a KRPC member | Scanner error, with or without the attribute on the override. Ruled 2026-11-05 | Keeps inheritance simple. A subclass varies a base member through a protected member that is not exposed, as UI `Control` does with `Selectable`. No use case needs an override |
 | `[KRPCMethod]` in an unexposed class whose subclass is exposed | Copied onto each exposed subclass, as before | An error would break UI `Control`, Drawing `Drawable<T>` and any mod built that way. Ruled 2026-11-05 |
@@ -231,14 +231,30 @@ class that declares extension members. On a member it takes effect only on an RP
 | Candidate | Fit | Reason |
 | --- | --- | --- |
 | `Part` → `Engine`, `Decoupler`, … | **No** | These are composition views, not subtypes. One part can be an engine, a decoupler and a docking port at once. [#63](https://github.com/krpc/krpc/issues/63)'s question, whether a part is a solar panel, is answered by the nullable `Part.solar_panel` |
-| `Module` → mod-defined module classes ([#900](https://github.com/krpc/krpc/issues/900)) | **Yes, strongest** | Gives a polymorphic `Part.modules` and `modules_of_type`. Needs a cross-service base and the runtime class |
+| `Module` → mod-defined module classes ([#900](https://github.com/krpc/krpc/issues/900)) | **Yes, strongest** | A mod's class inherits the `Module` members, and `Part.modules` returns it. See phase 4 |
 | `RoboticHinge`, `RoboticPiston`, `RoboticRotation`, `RoboticRotor` | **Yes** | All four share `Part`, `Locked`, `MotorEngaged` and `IsMoving`. All but the rotor also share `Damping`, `Rate` and `MoveHome`. A `RoboticServo` base fits |
-| `Antenna`, `Leg`, `Radiator`, `SolarPanel`, `Wheel` | Weak | They share `Deployable` and `Deployed`, but each `State` returns its own enum. This needs an interface |
+| `Antenna`, `Leg`, `Radiator`, `SolarPanel`, `Wheel` | **Yes** | They share `Part`, `Deployable` and `Deployed`, and none has another base. An abstract `DeployablePart` base holds them, named so as C# rejects a member named as its class. `State` returns its own enum on each, so it stays there. Revised 2026-11-26: an earlier reading took the enums to need an interface |
 | `Vessel`, `CelestialBody`, `Part`, `DockingPort`, `Node` | No | They share `Position`, `Rotation`, `Direction` and `ReferenceFrame`. This is an interface pattern for convenience, with no is-a relation |
 | The `Part` back-reference on 32 classes | Marginal | A `PartComponent` base allows a mixed list, but no API returns one |
 
 UI and Drawing hold the near-term value. In SpaceCenter the value is the #900 module story plus
 robotics.
+
+## Survey of the other services
+
+Done 2026-11-26, after phase 4, by comparing the members each class of a service shares with the
+others. Not scheduled.
+
+| Candidate | Fit | Reason |
+| --- | --- | --- |
+| MechJeb `Operation` → `TimedOperation` → the `Operation*` classes | **Yes** | The abstract bases exist and are not exposed. `Operation` holds `ErrorMessage` and `MakeNodes`, `TimedOperation` adds `TimeSelector`, and about 20 classes derive from them. Marking both `[KRPCClass]` is the UI `Object` and `Control` move |
+| MechJeb `ComputerModule` → `KRPCComputerModule` → `AutopilotModule` | **Yes** | The same shape over 23 classes. `KRPCComputerModule` holds `Enabled` and `AutopilotModule` adds `Status`, so a client can treat anything that can be switched on as one type |
+| SpaceCenter `DeployablePart` → `Antenna`, `Leg`, `Radiator`, `SolarPanel`, `Wheel` | **Yes** | See the SpaceCenter audit. `Parachute`, `Experiment`, `ControlSurface` and `ResourceHarvester` have `Deployed` without `Deployable`, with other meanings such as a parachute's one-way deploy, so they stay out. Check first that `Deployed` sets the same way on all five |
+| SpaceCenter `Leg` and `Wheel` | Medium | KSP's landing leg is a `ModuleWheelBase` of wheel type `LEG`. 12 of the leg's 14 members are shared with the wheel, among them `Deployable`, `Deployed`, `Load`, `ContactPosition`, `ImpactTolerance` and the suspension. `State` returns `LegState` on one and `WheelState` on the other, so it stays on each. The base sits under `DeployablePart` |
+| UI `Toggle`, `Slider`, `InputField` and `Dropdown` | Medium | Each holds its own `bool Changed`. An intermediate class under `Control` holds it, though one member is thin |
+| SpaceCenter `Vessel` and `EditorVessel`, `Flight` and `SimulatedFlight` | Weak | They share 24 and 9 members, as deliberate parallels. A base names a new concept, such as a vessel design across flight and the editor, which is a design question |
+| SpaceCenter `Engine` and `RCS` | Weak | They share the thrust and specific impulse members, which mean different things per thruster and per axis |
+| InfernalRobotics `ServoGroup` and `Servo` | No | They share the movement commands, but a group is not a servo |
 
 ## Phases
 
@@ -313,8 +329,25 @@ client commit changes its client once (ruled 2026-11-24).
    `IsMoving`, and the rotor derives from it. An intermediate `RoboticPositionServo` holds
    `Rate`, `Damping` and `MoveHome`, which the rotor lacks, and the hinge, piston and rotation
    servo derive from it (ruled 2026-11-26). The change is additive, as the flattened copies stay.
-4. **Mod modules (#900).** A mod `[KRPCClass]` deriving from `SpaceCenter.Module`, and
-   `Part.modules` returning it.
+4. **Mod modules (#900).** A mod `[KRPCClass]` derives from `SpaceCenter.Module`, through a
+   protected constructor taking the part and a `ModuleRef`. It inherits the members of `Module`,
+   and clients reach it through the mod's extension property. Ruled 2026-11-26:
+   * `Part.modules` returns a module as the mod's class (ruled 2026-11-26, later). A class
+     derives from `Module<T>` for part modules of type `T`, known when it compiles. A class for a
+     mod it does not reference, such as DockingCamera's, derives from `NamedModule<TNames>`, where
+     `TNames` lists module type names as a part's cfg names them. No attribute: the generic
+     intermediate base states the binding. SpaceCenter scans the loaded assemblies for these
+     classes on first use, and matches a module's type, then each base type, by type and by name.
+     Every `Module` is built through one factory, so `PartField.module` and the others agree. A
+     type two classes claim, or a class without a `(Part, ModuleRef)` constructor, logs an error
+     and gives a plain `Module`. Rejected: a registration attribute (module-specific), and a core
+     hook refining any returned object (a new concept with one use).
+   * `KRPC.Utils.Equatable` compares runtime types. Otherwise a `Module` and a `FailureModule` for
+     one part module are equal, and the object store hands back the first one's id for both.
+   * `DockingCamera.Camera`, `RemoteTech.Antenna` and `ScanSat.Scanner` derive from `NamedModule`, as
+     each stands for one part module. `InfernalRobotics.Servo` does not, as its `Name` clashes
+     with `Module.Name`, and `LiDAR.Laser` is deprecated.
+   * No `modules_of_type`. A client filters `part.modules` with its own type test.
 
 ## Constructors
 
@@ -334,13 +367,26 @@ Inheritance needs no constructor support. A C# constructor is not inherited.
 
 ## Open points
 
-* Interfaces: out of scope for now (ruled 2026-11-23). They would let unrelated classes share a
-  role, such as the deployable parts (`Antenna`, `Leg`, `Radiator`, `SolarPanel`, `Wheel`) or the
-  objects with a position and a reference frame (`Vessel`, `CelestialBody`, `Part`,
-  `DockingPort`, `Node`), so one function or list takes any of them. They would need a repeated
-  `interfaces` field, flattened copies for each implementing class, and a mapping in every client.
-  cnano and Lua have no interfaces, and a class can implement several, so the client forms differ
-  more than for a single base.
+* Interfaces: out of scope (ruled 2026-11-23, reasons recorded 2026-11-26). An interface lets
+  classes with other bases share a role, so one function or list takes any of them. Reasons:
+  * **A server-side interface gives clients nothing.** A client calls a shared member on "any
+    deployable" only through a type it has for one. Without that type it calls each class's
+    flattened copy, which is the API before inheritance.
+  * **A shared role with no state is already an abstract base class.** The base declares the
+    member and each subclass fills it in through a protected abstract member, as
+    `RoboticPositionServo` and `Drawable.Color` do. The interface cases in the audit fit one base:
+    the deployable parts share `DeployablePart`, and each `State` stays on its class.
+  * **An interface earns its cost only for a class with two roles**, such as a `Part` that is both
+    a positioned object and a deployable. No class in the KSP services needs one.
+  * **The cost is a second parent.** The schema takes a repeated `interfaces` field beside
+    `base`, and every implementing class flattened copies. C# and Java generate an interface and
+    its implementation, and Java's `Bound` cannot extend two. C++ takes multiple inheritance under
+    the `RemoteObject<T>` root. Lua and cnano have no interfaces. The type test, the checked
+    `Cast`, the runtime class lookup and the availability walk each follow one chain of bases, and
+    with several parents the walk needs an order.
+
+  Revisit when a class needs a second role. The position and reference frame group (`Vessel`,
+  `CelestialBody`, `Part`, `DockingPort`, `Node`) is a convenience, with no is-a relation.
 * Class patterns in Python `match`. A `case Circle():` needs a run-time type test, which
   [switch.md](../server-side-functions/switch.md) left to this work. `IsInstance` now gives it,
   but the compiler still rejects class patterns. Not scheduled.
