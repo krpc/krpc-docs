@@ -51,4 +51,8 @@ These are **design** docs — how a feature is meant to work, decided before it 
  * One thing per commit.
  * Short message: single-line summary, then one or two short paragraphs.
  * No "Authored by" / `Co-Authored-By` lines.
- * Push directly to main — no PRs required.
+ * No PRs. Push each commit to the private remote right away: `git push private main`. `origin`
+   is the public `krpc/krpc-docs`, so never run a bare `git push`, and push to `origin` only when
+   asked.
+ * Other sessions commit here at the same time. Stage explicit paths and check `git status` first,
+   never `git commit -a`. Never amend or reset; fix a mistake with a new commit.
