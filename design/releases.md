@@ -6,7 +6,10 @@ train, no latest release, release workflows, a docs site per train), 2026-11-24 
 client, stub package names, KSA's own release tooling, milestones dropped now, each release
 marked latest, labels as on GitHub, `core` entries per game, trusted publishers per workflow) and
 2026-11-25 (a docs section per train, redirects, mod channels, Borea picking the archive by its
-full tag, the client guide examples left open) and 2026-11-26 (the full-tag pick accepted).
+full tag, the client guide examples left open), 2026-11-26 (the full-tag pick accepted) and
+2026-11-27 (a dev marker per format, the commit in every package's `VERSION.txt`) and
+2026-11-28 (`core` at a fixed version with no tags, its changelog merged into the server's, and
+KSA's entries in fragments, in phase 1; no `buildenv` changelog).
 Covers every component. Started for
 [kRPC for KSA](ksa/README.md).
 
@@ -86,13 +89,11 @@ The tags are examples. Every train starts at the versions in
 * **`krpctools` is one package.** The `TestServer` and the in-game test framework are bundled in
   it. `clientgen` serves every client, so the tools cannot belong to one client's train.
 * **The old Lua tags stay.** `lua-client-v0.1.x` predate the trains, and differ from `lua-v`.
-* **`core` is not a train, but has a version.** Each mod builds in `core` as it stands on `main`
-  when that mod is released. `krpctools` ships `core` for third-party servers in the same way, as
-  it stands at the tools release. `core_version` in `config.bzl` is the assembly version of
-  `KRPC.Core.dll`, so the DLL shows which `core` it is. A release preparation that finds changes
-  to `core/src` since the last bump asks for a major, minor or patch bump, judged against the API
-  the server and service assemblies compile against. It has no tags or changelog of its own, and
-  started at 1.0.0 (PR #1408).
+* **`core` is not a train, and has no version of its own.** Each mod builds in `core` from the
+  mod's own commit, and `krpctools` ships it for third-party servers in the same way. The mod's
+  version and the commit in its `VERSION.txt` identify the `core` it ships. `KRPC.Core.dll` keeps
+  a fixed assembly version, `core_version = "1.0.0"` in `config.bzl` (PR #1408), so a service built
+  against one `core` binds to any other. It has no changelog and no tags.
 * **KSA already releases on its own.** `experimental/ksa/config.bzl` holds `mod_version`, and
   `client_version`, the client release the mod works with. `experimental/ksa/tools/release/` has
   its own steps, from prepare to the Borea listing. The split brings these steps into the shared
@@ -115,17 +116,12 @@ number stays bare: `1.2.3`.
 | Form | Where |
 | --- | --- |
 | `v1.2.3` | Tags (after the train prefix), release titles, changelog headers, archive and file names we choose, docs URL paths and switcher labels, in-game window titles and messages, the CKAN version |
-| `1.2.3-14-gabc1234` | A dev build: the commits since the train's last tag, then the commit |
-| `1.2.3` | `config.bzl` and `tools/krpc-version.sh`, assembly versions, the KSP-AVC `VERSION` fields, the SpaceDock version, the version the server reports to clients, and package versions on PyPI, NuGet, Maven, vcpkg, LuaRocks, Arduino and npm |
+| `1.2.3-dev` | A dev build, in readable places. Each package format takes its own form ([Dev builds](#dev-builds)) |
+| `1.2.3` | `config.bzl` and `tools/version.py`, and in a release: assembly versions, the KSP-AVC `VERSION` fields, the SpaceDock version, the version the server reports to clients, and package versions on PyPI, NuGet, Maven, vcpkg, LuaRocks, Arduino and npm |
 | Not ours | Borea reads `ksa-v0.2.0` through `tag_prefix = "ksa-v"` and shows `0.2.0` |
 
 Package files keep their ecosystem's name: `krpc-1.2.3.tar.gz`, `KRPC.Client.1.2.3.nupkg`,
 `krpc-java-1.2.3.jar`, `krpc-1.2.3-0.rockspec`.
-
-* **A dev build stamps every train's version**, each counted from that train's last tag. CI's
-  `build-setup` action does it, so each artifact of a CI run carries its own train's dev version.
-  The derived forms follow as today: Python `1.2.3.dev14+gabc1234`, NuGet `1.2.3-build14`, the
-  assembly version `1.2.3.14`. A train with no tag yet counts from `v0.8.0`.
 
 * **Release titles name the train**: "kRPC for KSP v1.0.3", "kRPC for KSA v0.2.0", "kRPC Python
   client v1.4.2", "krpctools v1.1.0".
@@ -133,6 +129,84 @@ Package files keep their ecosystem's name: `krpc-1.2.3.tar.gz`, `KRPC.Client.1.2
   release per repository, and with `--latest=false` it stays on the last release that set it,
   `v0.7.0` today. Nothing links to `releases/latest`, so it only labels the newest release. Links
   point at a train's tag.
+
+### Dev builds
+
+**The one requirement: a downloaded artifact shows whether it is a dev build or a release.** Dev
+builds are never released. They show up only in CI artifacts and local builds, so nothing needs to
+order one dev build against another, or against a release.
+
+**`config.bzl` holds one version per train**, the release it works towards. The tags record what
+was released.
+
+```starlark
+versions = {
+    "ksp": "1.0.0",
+    "python": "1.0.0",
+    ...
+    "ksa": "0.4.0",
+}
+```
+
+**A build is a dev build unless it is a release build.** A release build is one made by the
+release scripts, or by CI for a release tag. Every other build, a local one included, is marked.
+
+**The marker is `dev`, in each format's own spelling, on the same x.y.z.** A format that cannot
+spell a pre-release carries the plain version, and the package around it carries the marker:
+
+| Format | Release | Dev build |
+| --- | --- | --- |
+| Readable: `VERSION.txt`, archive names, the version the server reports, `AssemblyInformationalVersion` | `1.0.0` | `1.0.0-dev` |
+| Python (PyPI) | `1.0.0` | `1.0.0.dev0` |
+| NuGet, npm, Maven, Arduino | `1.0.0` | `1.0.0-dev` |
+| .NET `AssemblyVersion`, KSP-AVC `VERSION`, CMake, the LuaRocks rockspec | `1.0.0` | `1.0.0` |
+
+* **A version changes only with `config.bzl`.** A hundred commits that leave the Python client
+  alone leave it at `1.0.0.dev0`.
+* **Compiled outputs stay cacheable.** No version string changes from one commit to the next.
+* **A dev build and its release share an assembly version.** A service built against a dev
+  `KRPC.Core` loads with the released one.
+* **KSP-AVC sees a dev build as its release**, and offers no upgrade to it. Dev builds are for
+  testing.
+
+**The switch is read as Bazel loads the build files**, as it changes file names. A repository
+rule writes it into a generated `.bzl`, from `KRPC_RELEASE` in the environment. The release
+scripts set `KRPC_RELEASE=1` for every command they run, and the docs workflow does for a tag.
+
+**Every package carries a `VERSION.txt`**, release builds included: the version, then the full
+commit sha. The sha maps any archive to the exact commit, the only solid way to identify a dev
+build.
+
+| Package | Where |
+| --- | --- |
+| KSP mod archive | the archive root |
+| KSA mod archive | the `kRPC` mod folder, which Borea installs |
+| C++, C-nano and Lua source archives, which the vcpkg ports and Arduino library take | the archive's top folder |
+| Java jar | a resource |
+| Python and krpctools wheels | the package, beside `version.py` |
+| NuGet and npm packages | the package root |
+
+* **The sha comes from Bazel's workspace status**, `STABLE_GIT_COMMIT`, from a
+  `--workspace_status_command` in `.bazelrc`. Bazel writes it on every build, and only the rule
+  that writes `VERSION.txt` reads it. So a new commit reruns that rule and the packaging around
+  it, and no compile. `--stamp` stays off, which keeps the linkers and the Java rules from
+  stamping.
+
+**A release changes only the planned versions.** The fold commit holds the version being
+released, and the tag goes on it. `02-bump-version.py` then sets every train's version to the next
+one. KSA's `03-bump-version.py`, after `02-test.py`, does the same above its release commit, and
+`update-ksa.py` heads a new unreleased section with the version.
+
+**`core` stays at assembly version 1.0.0**, with the dev marker in its informational version
+like every assembly. No release step reads or changes it.
+
+| Alternative | Rejected because |
+| --- | --- |
+| A `core` version released with a mod when `core/src` changed, tagged `core-vx.y.z` | Bookkeeping in every mod release, a version and tag no user reads, and two release branches can take the same version |
+| The commit in `core`'s informational version | Recompiles `core` and everything built on it at every commit. The mod's `VERSION.txt` has the commit |
+
+`core-v1.0.0`, pushed on the `ksa-v0.3.0` commit while the tags were planned, was deleted from
+`origin` on 2026-11-28.
 
 ### Inconsistencies today
 
@@ -364,19 +438,20 @@ The per-component files stay. Each train releases the components it owns: a clie
 game, and each game publishes the entry at its next release.
 
 * **The KSP entry goes in the pull request's fragment**, under `## server`.
-* **The KSA entry goes under the "Mod" topic** of `experimental/ksa/CHANGELOG.md`. Until phase 6
-  this is a direct edit of that file, as KSA is not in `COMPONENTS`. From phase 6 it is a
-  `## experimental/ksa` section in the fragment.
+* **The KSA entry goes in the fragment**, under `## experimental/ksa`. The KSP fold leaves that
+  section in the fragment, and the KSA release preparation folds it (phase 1).
 * **KSA is one component**, `experimental/ksa`, with its server and services as topics. It splits
   into components if its services grow their own changelogs.
 * **A protocol change is logged under a "Protocol" topic** in each game's server changelog, as the
   server implements the protocol. A client's own changes go in its client changelog.
-* **`core/CHANGELOG.md` is removed.** `core` does not appear in the release notes. A KSP release
-  page lists Server, then each service. The published docs sites keep the Core entries of v0.8.0
-  and earlier, as each site's changelog is built into it.
+* **`core/CHANGELOG.md` is merged into `server/CHANGELOG.md`**, each version's entries into the
+  same version's section, as they shipped in the KSP mod. `core` does not appear in the release
+  notes. A KSP release page lists Server, then each service.
+* **`changelog-hints` has no hint for `core`.** A `core/` change counts as a `server` change for
+  the hint that asks whether an entry is under the wrong component.
 * **The root `CHANGELOG.md` groups its links by train.**
-* **`tools/buildenv/CHANGELOG.md` is in no train.** It stays outside the trains, as the
-  `experimental/` projects do.
+* **`tools/buildenv` has no changelog.** No user installs the CI image, and the git log of
+  `tools/buildenv/` records its changes. Its version is the image tag in the workflows alone.
 
 | Alternative | Rejected because |
 | --- | --- |
@@ -428,11 +503,11 @@ publishes.
 
 | Area | Change |
 | --- | --- |
-| `config.bzl`, `tools/krpc-version.sh` | One version per train. `krpc-version.sh` takes the train |
+| `config.bzl`, `tools/version.py` | One version per train. `version.py` takes the train |
 | `tools/release/*` | Split per train. The shared steps (fold, bump, tag) take the train, and each train has its own publish steps |
 | `experimental/ksa/tools/release/*` | Its fold, tag and GitHub steps become the shared ones with the KSA train. Its Borea, SpaceDock and docs steps stay KSA's own |
 | `.github/workflows/` | A release workflow per train, triggered by its tag prefix |
-| `.github/actions/build-setup/action.yml` | Stamps every train's version, KSA's `mod_version` included, counting from that train's last tag in place of `v[0-9]*` |
+| `.github/actions/build-setup/action.yml` | Stamps no version. Every build outside the release scripts and the docs workflow's tag builds is a dev build ([Dev builds](#dev-builds)) |
 | `.github/workflows/docs.yml` | Each tag builds its train's snapshot and moves its `latest/`. A game tag also builds that game's HTTP snapshot (see [Docs](#docs)). It stops triggering on bare `v*`. The subpath comes from the trigger, with `/dev/` for `main`, in place of the version's suffix |
 | `BUILD.bazel`, `40-build-assets.py`, `72-announcements.py` | Assets per train. The mod archives are `krpc-ksp-v1.0.0.zip` and `krpc-ksa-v0.4.0.zip`, replacing `krpc-0.8.0.zip` and `krpc-ksa-0.3.0.zip`. Announcements are for game releases |
 | `tools/release/lib.py` | `TAG = "v" + VERSION` becomes one tag per train |
@@ -691,8 +766,7 @@ follows the split on that train. [RELEASE_PLAN.md](../RELEASE_PLAN.md) lists the
 * **KSA keeps its own schedule.** It may release on the prototype tooling before the split, as KSA
   updates often. Its first release after the split needs no kRPC 1.0 release beside it. The KSA
   stub packages take client `1.0.0` or later.
-* **The split leaves `core_version` as it is.** It started at `1.0.0` in PR #1408, and bumps
-  with changes to `core`, as [Release trains](#release-trains) describes. It has no train or tag.
+* **The split leaves `core` as it is**, at assembly version 1.0.0, with no tags.
 
 ## Phases
 
@@ -701,7 +775,7 @@ the first train release, the `v*` release and KSA's prototype tooling keep worki
 
 | # | Phase | Needs | State |
 | --- | --- | --- | --- |
-| 1 | [One version per train](#1-one-version-per-train) | none | open |
+| 1 | [One version per train](#1-one-version-per-train) | none | built, unpushed |
 | 2 | [Changelogs per train](#2-changelogs-per-train) | 1 | open |
 | 3 | [Release tooling per train](#3-release-tooling-per-train) | 1, 2 | open |
 | 4 | [Release workflows](#4-release-workflows) | 3 | open |
@@ -719,27 +793,37 @@ time.
 
 ### 1. One version per train
 
-* `config.bzl` holds a version per train: `ksp_version`, one per client, `krpctools_version`. The
-  derived forms (`python_version`, `nuget_version`, `lua_version`, `npm_version`, ...) take the
-  train's version. KSA keeps `mod_version` in `experimental/ksa/config.bzl`.
-* `tools/krpc-version.sh` takes the train.
+* `config.bzl` holds one version per train, in a `versions` dict keyed by the tag prefix (`ksp`,
+  `python`, ..., `krpctools`, `ksa`), as in [Dev builds](#dev-builds). A flat
+  `ksp_version` would read as the game's version, beside `ksp_version_max`, and `python_version`
+  is the name of a derived form. The derived forms (`python_version`, `nuget_version`,
+  `lua_version`, `npm_version`, ...) are functions of a version. KSA's `mod_version` moves into
+  `versions`, and a `vx.y.z` release leaves it out. `core_version` stays, fixed at 1.0.0, and the
+  release steps that bumped it go.
+* `tools/version.py`, in place of `tools/krpc-version.sh`, takes the train.
 * Each build rule reads its own train's version: the client packages, the KSP mod archive and
   `kRPC.version`, `krpctools`, the assembly versions.
-* `build-setup` stamps every train's version for a dev build, KSA's `mod_version` included. Each
-  counts from that train's last tag (`--match "ksp-v[0-9]*"`, ...), or from `v0.8.0` before its
-  first.
-* Every train but KSA starts at the current `version`, 1.0.0, so no output changes. A check
-  compares the outputs, or the generated version fields, against `main`.
+* A repository rule gives the release switch, and `build-setup` stamps no version. Every package
+  gains a `VERSION.txt` with the commit, from the workspace status.
+* Every train but KSA starts at 1.0.0, and KSA at 0.4.0.
+* `core` leaves `COMPONENTS`, and `core/CHANGELOG.md` merges into `server/CHANGELOG.md`.
+  `changelog-hints` drops its `core` hint. The `krpc` `CLAUDE.md` changelog rules say where a
+  `core` entry goes, for each game.
+* KSA's entries move to fragments, under `## experimental/ksa`, a component outside `COMPONENTS`
+  that a fragment can name. The KSP fold takes its own sections out of each fragment, and deletes
+  a fragment once it is empty. KSA's `01-prepare.py` folds the KSA sections, and `update-ksa.py`
+  writes its "Support KSA" entry in a fragment. The hints count `experimental/ksa/server/` and
+  `service/` towards the component, and a fragment change that only removes lines as a fold.
+* `tools/buildenv` drops its changelog and `VERSION.txt`.
+* Until phase 3, a `vx.y.z` release takes every train at the version of the `ksp` train.
+  `02-bump-version.py` sets them, and `10-preflight.py` fails when they differ.
 
 ### 2. Changelogs per train
 
 * `changelog.py` maps each component to its train.
-* `01-fold-changelogs.py` takes the train, folds only that train's sections out of each fragment,
-  and deletes a fragment once it is empty.
+* `01-fold-changelogs.py` takes the train, and folds only that train's sections out of each
+  fragment. Phase 1 already leaves the KSA sections in place.
 * The release notes and the docs changelog page list one train's components.
-* `core` leaves `COMPONENTS`, and `core/CHANGELOG.md` is removed. Its unreleased entries move to
-  the KSP Server section and the KSA "Mod" topic, and its protocol entries to a "Protocol" topic
-  in each. The `krpc` `CLAUDE.md` changelog rules say where a `core` entry goes, for each game.
 * The root `CHANGELOG.md` groups its links by train.
 
 ### 3. Release tooling per train
@@ -804,7 +888,6 @@ three pull requests:
 * `client_version` in `experimental/ksa/config.bzl` goes. The KSA stub packages take their lower
   bounds as the KSP ones do.
 * The KSA release publishes the KSA stub packages. The KSA archive keeps `KSA.proto`.
-* `experimental/ksa` joins `COMPONENTS` as one component, and its entries move to fragments.
 * The version strings in [Inconsistencies today](#inconsistencies-today) gain their `v`.
 
 ### 7. Docs sections per train
