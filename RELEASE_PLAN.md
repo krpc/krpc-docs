@@ -473,6 +473,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | SpaceCenter: crew roster follow-ups to #1384: check the level-up event in game, no-game errors for the roster RPCs, a set `Experience` that lasts | [crew-roster-follow-ups.md](issues/crew-roster-follow-ups.md) | — |
+| ⬜ | SpaceCenter: `LaunchVessel` and vessel switches wait for the ease onto the surface, then Debug drops its own readiness wait | [launch-vessel-ease-in.md](issues/launch-vessel-ease-in.md) | — |
 
 #### Tests, build and CI
 
@@ -485,6 +486,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | In-game tests: keep each game's log in a folder per run, in place of the one `KSP.log` each launch overwrites | [ingame-test-saved-logs.md](issues/ingame-test-saved-logs.md) | — |
 | ⬜ | In-game tests: fewer scene loads per test class, as most classes reload the save and then launch, about 10 s each | [ingame-test-scene-loads.md](issues/ingame-test-scene-loads.md) | — |
 | ⬜ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md) | — |
+| ⬜ | In-game tests: reach a parallel game from the doc examples by `XDG_RUNTIME_DIR` and a network namespace or address override, in place of the `connect` shim and its Go copy | [doc-examples-redirect-shim.md](issues/doc-examples-redirect-shim.md) | — |
 | ⬜ | CI: install each client's release package and make one call, as only C++ and C-nano are installed today | [client-package-smoke-tests.md](issues/client-package-smoke-tests.md) | — |
 | ⬜ | CI: generate `ci.yml` from the Bazel build, with a test that it is current, as its hand-kept target lists drift from the build unchecked | [ci-yml-generated-from-bazel.md](issues/ci-yml-generated-from-bazel.md) | — |
 | ⬜ | Flaky tests: SCANsat `test_state_out_of_range`, the FAR wrench reference frames test and C++ conformance `test_wait_on_condition_object` each failed once and passed on rerun | [flaky-tests.md](issues/flaky-tests.md) | — |
