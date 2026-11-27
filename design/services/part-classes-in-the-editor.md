@@ -11,6 +11,9 @@ The evidence for each member is in
 the kRPC source, KSP 1.12.5's `Assembly-CSharp.dll`, and each mod's decompiled code at its pinned
 version. Nothing in it was checked in game.
 
+The defects the audit found that predate this work are in
+[issues/spacecenter-part-member-defects.md](../../issues/spacecenter-part-member-defects.md).
+
 ## Problem
 
 `Part.Engine`, `Part.Leg` and the other typed accessors work in the editor, but 30 of the classes
@@ -206,18 +209,6 @@ Each needs a check in game. Until it passes, the member stays Flight.
 | `Leg.Deployed`, `Wheel.Deployed` setters | In the VAB, `State` reads Deployed or Retracted after the move |
 | IR `Servo.Highlight` setter | In the VAB, set it, move the mouse off the part, and see whether the part stays lit |
 | LiDAR `Laser.Cloud` | In the VAB, read it on a LiDAR part. The class is deprecated, so leaving it Flight unchecked is fine |
-
-## Known defects left as they are
-
-Found by the audit. Each predates this work and behaves the same in both scenes.
-
- * `Thruster.InitialThrustPosition` and `InitialThrustDirection` throw on a thruster with no gimbal.
- * `Experiment.Title` throws when the game skips setting the experiment (`DeployEventDisabled`).
- * A velocity query against a part's reference frame throws in the editor, as the `Part` and
-   `Thrust` frames take velocity from `part.vessel`. `Part.ReferenceFrame` is already open.
- * `ControlSurface.AuthorityLimiter` leaves the part window's slider field stale.
- * `Fairing.Jettisoned` reads true in flight for a ProceduralFairings fairing with its decoupler
-   off.
 
 ## Docs and changelog
 

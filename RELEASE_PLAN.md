@@ -315,6 +315,7 @@ on protocol version 2, so 0.8 clients keep working: see
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
+| ⬜ | SpaceCenter part members: seven defects found by the editor audit, such as `Thruster.InitialThrustPosition` on a thruster with no gimbal and velocity against a part frame in the editor | [spacecenter-part-member-defects.md](issues/spacecenter-part-member-defects.md) | — |
 | ⬜ | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Takes over PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md) | — |
 
 ### Tests
