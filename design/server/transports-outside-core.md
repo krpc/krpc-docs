@@ -1,8 +1,8 @@
 # Transports Outside Core
 
-**Status:** proposal. Phase 3 is in 1.0, as it settles what the HTTP gateway returns. The other
-phases follow the split. Rulings 2026-11-25: the gRPC server stays in KSA, protocols take an open
-id, and third-party transports are supported.
+**Status:** proposal. Every phase lands on `main` before `release/0.8` is cut. Rulings
+2026-11-25: the gRPC server stays in KSA, protocols take an open id, and third-party transports
+are supported. Ruling 2026-11-28: all six phases go before the cut, in five pull requests.
 
 Related: [ksa/grpc.md](../ksa/grpc.md) (the KSA gRPC server, the transport this is for),
 [protocol/http-gateway.md](../protocol/http-gateway.md) (the HTTP server, which has the same shape
@@ -40,47 +40,121 @@ own protocol the same way.
 * **The `KRPC` service over gRPC.** Its streams and events have no unary form. gRPC streams are
   the [Streams](../ksa/grpc.md#streams) part of the gRPC design, and the shared call stream in
   phase 4 carries their updates.
+* **Client custom transports.** [client-custom-transports.md](../../issues/client-custom-transports.md)
+  is the client side: a program supplies the functions that send and receive. This doc is the
+  server side.
 
 ## Phases
 
-Each phase merges on its own. Phases 1 to 3 are independent. Phase 5 needs phase 4. Phase 3 is in
-1.0: after the split, a change to the HTTP statuses is a major release of both games. The other
-phases change only `core` API, and follow the split.
+Phases 1a, 2 and 3 are independent. Phase 1b needs phase 1a, and phase 5 needs phase 4.
+
+All six land on `main` before `release/0.8` is cut. KSA is the one consumer, and it releases
+from `release/0.8` until 1.0, with no releases off `main` in that time. The two lines merge back
+together for 1.0. A phase that lands after the cut reaches KSA only then, and the merge joins two
+diverging gRPC servers. No phase changes the wire protocol, so each fits on the 0.8 line.
 
 | Phase | Change | Removes |
 | --- | --- | --- |
-| 1 | Protocols as registered descriptors | `(Protocol)100` and its checks in KSA |
-| 2 | The procedure kind on `ProcedureSignature` | Name parsing in gRPC and HTTP |
+| 1a | Every protocol, built-in or not, as a registered descriptor | The `Protocol` enum, the protocol switches in `Configuration`, and `(Protocol)100` |
+| 1b | Server windows and edit forms drawn from the descriptors | The per-protocol forms and checks in both games' server windows |
+| 2 | The procedure kind on `ProcedureSignature` | Name parsing in gRPC, HTTP and the scanner's checks |
 | 3 | Error categories on `Error` | Exception name lists in gRPC and HTTP |
 | 4 | A shared call stream for one-shot transports | Most of `GrpcClient.cs`, and HTTP's `SessionStream` |
 | 5 | A public transport API | `InternalsVisibleTo("KRPC.KSA.Grpc")` and the hand-built struct lookup |
 
+### Pull Requests
+
+Five pull requests, built first as a local stack in this order, then submitted one at a time:
+
+| PR | Phases | Why this grouping and place |
+| --- | --- | --- |
+| 1 | 3 | The one user-visible change, new HTTP statuses and gRPC codes, with changelog entries for both games. First, to get it out early |
+| 2 | 2 | Small: the scanner and its checks, HTTP's `Routes` and gRPC's `GrpcName` |
+| 3 | 1a and 1b | One commit each. Phase 1a alone would key both windows' hand-written forms on the new ids, which 1b deletes. Needs in-game checks in both games |
+| 4 | 4 | HTTP's `Session` and `GrpcClient` move onto `CallStream` |
+| 5 | 5 | Needs the call stream. Adds the `extending/` page and the test transport |
+
+Only PR 5 depends on an earlier one. The stack order is the submission order, so each PR is
+based on `main` once the one before it merges.
+
 ### 1. Protocols as Registered Descriptors
 
-A protocol is named by an open id, a string, in place of the closed `Protocol` enum. `core` does
-not build a gRPC server. It holds a descriptor per protocol, and a game or mod registers the
-descriptor for each protocol it adds:
+A protocol is named by an open id, a string, in place of the closed `Protocol` enum. Every
+protocol is a descriptor, and a game registers each one it offers. The built-in protocols take
+the same path as gRPC or a mod's protocol, and none is special to `core` or the server windows.
+
+Today the protocol-specific logic sits in three places:
+
+| Where | Switches on the protocol for |
+| --- | --- |
+| `core` `Configuration` | The default name, settings prefix, port and settings, the allowed origins, and building the server |
+| Both games' `MainWindow` | Whether the server lists clients, whether it shows allowed origins, and the address summary |
+| Both games' `EditServer` | A hand-written form per protocol |
+
+#### 1a. Descriptors
+
+A descriptor carries every fact the switches decide:
 
 ```csharp
-Configuration.RegisterProtocol (new ProtocolDescriptor ("grpc") {
-    Name = "gRPC",
-    SettingsPrefix = "grpc_",
-    DefaultPort = 50002,
-    Create = server => GrpcServer.Create (server),
-});
+public abstract class ProtocolDescriptor {
+    public abstract string Id { get; }            // "ProtocolBuffersOverTCP"
+    public abstract string Name { get; }          // "TCP/IP Server", the default server name
+    public abstract IList<Setting> Settings { get; }
+    public virtual bool ListsClients => true;     // false for HTTP
+    public virtual bool HasAllowedOrigins => false;
+    public abstract IMessageServer Create (IDictionary<string, string> settings);
+    public abstract string Summary (IDictionary<string, string> settings);  // "127.0.0.1:50000"
+}
 ```
 
-* `SettingsPrefix`, `DefaultPort`, the default server name and `Create` read the descriptor in
-  place of their switches. The built-in protocols register their own descriptors.
-* A protocol with no descriptor is not available. The KSP server window lists only the registered
+* **A `Setting` is a key, a label, a kind, a default, a validator and its error text.** The
+  kinds are address, port, text, path, integer and a choice from a list. The serial settings, with
+  their port list and range checks, size the set. Labels, validators and error texts are
+  game-agnostic, so they live in `core`. Both games' forms hold copies of them today.
+* **Each built-in protocol is a descriptor class beside its server**: TCP/IP, WebSockets, HTTP,
+  serial IO and local socket. Each owns its setting keys and defaults.
+  `Configuration.Server.Create`, `SettingsPrefix`, `DefaultPort`, `DefaultAllowedOrigins` and `SerialDefaults` go.
+* **A game registers the protocols it offers**, with `Configuration.RegisterProtocol`. `core`
+  registers none itself, so a game may leave one out. KSP registers the five built-ins. KSA
+  registers them and gRPC:
+
+```csharp
+Configuration.RegisterProtocol (new GrpcProtocol (modDirectory));
+```
+
+* **The default servers are listed by id**, TCP/IP and WebSockets as today. An unregistered id is
+  skipped.
+* **A protocol with no descriptor is not available.** The KSP server window lists the registered
   protocols, so it does not offer gRPC.
-* Settings files name the protocol by its id. The ids of the built-in protocols are their enum
-  names today, so existing settings files still load. KSA's `gRPC` spelling stays as an alias read
-  by KSA's `ConfigurationFile`.
-* A mod registers its protocol before the server starts. A settings file that names an id no mod
-  registered keeps the entry, and the server window shows it as unavailable.
-* **Rejected: a closed enum with a `GRPC` value.** It is the smaller change, but each new protocol
-  would need a `core` change.
+* **Settings files name the protocol by its id.** The ids of the built-in protocols are the enum
+  names today, and gRPC's id is `gRPC`, the name KSA's settings files use. The setting keys are
+  unchanged, so existing settings files load with no code for older files.
+* **A game registers its protocols before the settings file loads**, as a descriptor's settings
+  give an entry's defaults. A settings file that names an id no game or mod registered keeps the
+  entry, and the server window shows it as unavailable. Saving writes it back unchanged. Today KSP
+  reads an unknown protocol as TCP/IP, and KSA drops the entry.
+* **KSA registers gRPC in `Addon.OnAllModsLoaded`, before `config.Load`.** Its `Create` builds the
+  `GrpcLoadContext` on first use, as `CreateGrpcServer` does today. Registering it does not load
+  ASP.NET Core.
+* **The `Protocol` enum goes.** `Configuration.Server.Protocol` and `Server.Protocol` become the
+  id string. Each descriptor class holds its id as a constant. Every user of the enum is in this
+  repository: `core`, the KSP server, the KSA server and `TestServer`. No message on the wire
+  carries it.
+* **Rejected: a closed enum with a `GRPC` value.** It is the smaller change, but the protocol set
+  is not known at compile time, and each new protocol would need a `core` change.
+
+In 1a the windows list the registered protocols, and keep their hand-written forms.
+
+#### 1b. Server Windows From the Descriptors
+
+* **Each game's edit form draws a field per `Setting`**, by its kind, and checks it with the
+  setting's validator. The KSP window is IMGUI and the KSA window ImGui, so each game has its own
+  renderer of the kinds.
+* **The main windows read `ListsClients`, `HasAllowedOrigins` and `Summary`** in place of their
+  protocol checks.
+* **The kind renderers are the only game-specific code.** They know no protocol. The address
+  kind's choices of localhost, any, an interface address or manual entry belong to its renderer.
+* A mod's protocol then gets an edit form with no UI code of its own.
 
 ### 2. The Procedure Kind on `ProcedureSignature`
 
@@ -92,7 +166,9 @@ The scanner already knows each procedure's kind when it encodes the name. It kee
 | `ClassName` | The class, or null for a service member |
 | `MemberName` | The procedure, method or property name |
 
-HTTP's `Routes.Build` and gRPC's `GrpcName` switch on `Kind`. `protogen.py` and the client
+HTTP's `Routes.Build` and gRPC's `GrpcName` switch on `Kind`. So do three parsers in `core`: the
+scanner's `CheckMemberNames` and `RemoveMembersOfMissingClasses`, and
+`BrokenProcedures.DisplayName`. `protogen.py` and the client
 generators parse names on their side of the service definitions, and are unchanged.
 
 ### 3. Error Categories on `Error`
@@ -102,15 +178,26 @@ generators parse names on their side of the service definitions, and are unchang
 | Category | From | gRPC | HTTP |
 | --- | --- | --- | --- |
 | `InvalidArgument` | `ArgumentException` and its subclasses | `INVALID_ARGUMENT` | 400 |
-| `FailedPrecondition` | `InvalidOperationException`, scene and mod availability errors | `FAILED_PRECONDITION` | 409 |
+| `FailedPrecondition` | `InvalidOperationException`, which mod availability errors throw, `UnsupportedSceneException` and `ObjectNotLoadedException` | `FAILED_PRECONDITION` | 409 |
 | `NotFound` | `ObjectDestroyedException` | `NOT_FOUND` | 404 |
 | `Internal` | Every other exception | `UNKNOWN` | 500 |
 
 The category stays on the server's `Error`, and is not part of the protocol. The core maps
 `System.ArgumentException` and the other common exceptions to `KRPC` service types, so HTTP's 400
 for a `KRPC` `Argument*` error and gRPC's name list agree today. gRPC matches the name alone, so a
-service exception named `ArgumentException` also maps to `INVALID_ARGUMENT`. HTTP's 409 and 404
-are new, and a change for HTTP callers that goes in the changelog.
+service exception named `ArgumentException` also maps to `INVALID_ARGUMENT`.
+
+* **`Internal` maps to gRPC `UNKNOWN` on purpose.** `UNKNOWN` is the gRPC server's code for these
+  errors today, so gRPC callers see no change. HTTP's 500 already means an internal error.
+* **Most game state errors become HTTP 409.** Services throw `InvalidOperationException` for a
+  call the current state does not allow, such as a maneuver node the game cannot add. gRPC maps
+  it to `FAILED_PRECONDITION`, and HTTP returns 500 for it today.
+* **HTTP's 409 and 404 change released behavior.** The HTTP gateway shipped in v0.8.0 and
+  ksa-v0.3.0. The change goes in both changelogs, and ships in KSA 0.4.0 and KSP 1.0.0.
+* **gRPC changes for three errors.** A scene error and an object not loaded become
+  `FAILED_PRECONDITION`, and a destroyed object `NOT_FOUND`, where each is `UNKNOWN` today. The
+  two `FAILED_PRECONDITION` errors are the ones that hold a stream, as `Services.IsHeld` gives. The gRPC server shipped in ksa-v0.3.0, so
+  the KSA changelog lists them.
 
 ### 4. A Shared Call Stream for One-Shot Transports
 
@@ -151,13 +238,16 @@ built against it alone.
 * **The API is supported for third-party mods.** A page under `extending/` documents writing a
   transport, with the test transport as its example.
 * **`core_version` carries its stability.** A breaking change to the transport API is a major bump
-  of `core_version`, which a mod checks through the assembly version.
+  of `core_version`, which a mod checks through the assembly version. The promise starts on the
+  0.8 line. Tick control in 1.0 reworks the scheduler under `CallStream`, and a break it forces is
+  such a major bump.
 
 ## Testing
 
 | Phase | Tests |
 | --- | --- |
-| 1 | `//core:test`: descriptor lookup and settings defaults. KSA in game: a gRPC server from the settings file and from the server window |
+| 1a | `//core:test`: registration, lookup, each built-in descriptor's defaults and `Create`, an unregistered id kept. KSP and KSA in game: settings files from 0.8 load unchanged. KSA in game: a gRPC server from the settings file and from the server window |
+| 1b | KSP and KSA in game: add and edit a server of each protocol through the form, including invalid values. A test descriptor with every setting kind |
 | 2 | `//core:test`: the kind of each name form in TestService. HTTP route tests unchanged |
 | 3 | `//core:test`: each category. `client/http` tests for the new statuses. KSA `test_grpc.py` for each code |
 | 4 | `//core:test`: order, decode failure, disconnect with calls queued and in flight. HTTP and KSA gRPC tests unchanged |

@@ -22,8 +22,8 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; the `krpc-cnano` vcpkg port is in review |
-| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: inheritance, tick control, reverse streams, function release, breaking client fixes, HTTP and gRPC error statuses | 1 of 9 done; tick control has a 0.7 stopgap |
-| ⬜ | [After the split](#after-the-split) | Each train on its own: the Go and Rust clients, custom transports, transports outside `core`, non-blocking calls, C-nano on more microcontrollers, server side function follow-ups | 0 of 18 done |
+| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: inheritance, tick control, reverse streams, function release, breaking client fixes, transports outside `core` | 1 of 9 done; tick control has a 0.7 stopgap |
+| ⬜ | [After the split](#after-the-split) | Each train on its own: the Go and Rust clients, custom transports, non-blocking calls, C-nano on more microcontrollers, server side function follow-ups | 0 of 17 done |
 
 ## 0.7: server-side functions, streams and events, service improvements
 
@@ -307,7 +307,7 @@ on protocol version 2, so 0.8 clients keep working: see
 | --- | --- | --- | --- |
 | ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md) | — |
-| ⬜ | Error categories on the server's `Error`, which HTTP and gRPC map to their statuses; HTTP gains 409 and 404. In 1.0 as it settles what the HTTP gateway returns | — | [server/transports-outside-core.md](design/server/transports-outside-core.md#3-error-categories-on-error) |
+| ⬜ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | — | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 
 ### Services
 
@@ -361,12 +361,6 @@ one train, so it ships on its own train's next release.
 | ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | C-nano | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
 | ⬜ | C-nano: streams and events on every transport, polled from the program's loop with no thread; TCP/IP first, serial IO once #1204 is in | C-nano | [cnano-streams-and-events.md](issues/cnano-streams-and-events.md) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
 | ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit (phases 1 and 2; the C-nano client API is the row above) | KSP, then each client for phase 2 | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
-
-### Server
-
-| | Feature | Train | Issue | Design doc |
-| --- | --- | --- | --- | --- |
-| ⬜ | Transports outside `core` on public API, supported for third-party mods: protocols registered by an open id, procedure kinds, a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly | KSP and KSA | — | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 
 ### Server side function follow-ups
 
