@@ -300,7 +300,6 @@ on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
 | ⬜ | Clients: the breaking fixes to generated names, the runtime API and relied-on behavior, done in 1.0 or ruled out | [client-breaking-fixes-before-1-0.md](issues/client-breaking-fixes-before-1-0.md) | — |
 | ⬜ | Python server side functions: class patterns in `match`, `case Circle():`, compiled to `IsInstance` with the subject narrowed. After inheritance | [python-match-class-patterns.md](issues/python-match-class-patterns.md) | [protocol/inheritance.md](design/protocol/inheritance.md) |
-| ⬜ | clientgen and docgen: `float` defaults written in plain form, `10.0` in place of `1e+01`, in the stubs and the API reference | [float32-default-literals.md](issues/float32-default-literals.md) | — |
 
 ### Server
 
@@ -328,11 +327,12 @@ on protocol version 2, so 0.8 clients keep working: see
 ### Merged
 
 <details>
-<summary>Done (1)</summary>
+<summary>Done (2)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
 | ✅ | C++: the CMake fetch build works without protobuf installed, and the CI fetch scenarios no longer see vcpkg's packages | #1396 | — |
+| ✅ | clientgen and docgen: `float` defaults written in plain form, `10.0` in place of `1e+01`, in the stubs and the API reference | [float32-default-literals.md](issues/float32-default-literals.md), done by PR #1426 | — |
 
 </details>
 
