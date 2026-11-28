@@ -34,7 +34,7 @@ the same with `krpc/krpc-go`.
 | Holds | `client/go/` sources, tests, testee, Bazel targets | the module tree only, one commit per release |
 | Generated code | built by Bazel, never committed | committed: `krpc.pb.go` and the service stubs |
 | Module path | none of its own; Bazel builds the package | `github.com/krpc/krpc-go` at the root |
-| Tag | `go-v0.8.0`, the client's train ([releases.md](releases.md)) | `v0.8.0`, the form the Go proxy reads |
+| Tag | `go-v1.0.0`, the client's train ([releases.md](releases.md)) | `v1.0.0`, the form the Go proxy reads |
 
 Why a separate repository:
 
@@ -55,9 +55,9 @@ Consequences:
   request, not at release time.
 - `pkg.go.dev` renders the API from the doc comments `clientgen` writes into the stubs. It is a
   second reference beside the docs site, at no cost.
-- **The client starts at `v0.8.0` and moves to `v1.0.0` with the other clients.** Go needs no
-  path suffix for `v0` and `v1`, so both releases keep `github.com/krpc/krpc-go`. `v0` makes no
-  compatibility promise, so a breaking change before `v1.0.0` needs no new path.
+- **The client starts at `v1.0.0`, with the other clients.** Its train is `go` in `config.bzl`,
+  and a `vx.y.z` release takes it until the trains split. Go needs no path suffix for `v1`, so
+  the module is `github.com/krpc/krpc-go`.
 - **A `v2` changes the module path** to `github.com/krpc/krpc-go/v2`, and every user edits their
   imports. A breaking protocol change bumps every client's major ([releases.md](releases.md)), so
   this comes only with the next protocol break after 1.0. The release script and the generated
