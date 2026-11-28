@@ -98,29 +98,32 @@ A descriptor carries every fact the switches decide:
 ```csharp
 public abstract class ProtocolDescriptor {
     public abstract string Id { get; }            // "ProtocolBuffersOverTCP"
+    public abstract string DisplayName { get; }   // "Protobuf over TCP/IP"
     public abstract string Name { get; }          // "TCP/IP Server", the default server name
     public abstract IList<Setting> Settings { get; }
     public virtual bool ListsClients => true;     // false for HTTP
-    public virtual bool HasAllowedOrigins => false;
+    public virtual string AllowedOriginsKey => null;  // "ws_allowed_origins"
+    public virtual string NoOriginsText => null;  // "Same origin only" for HTTP
     public abstract IMessageServer Create (IDictionary<string, string> settings);
-    public abstract string Summary (IDictionary<string, string> settings);  // "127.0.0.1:50000"
 }
 ```
 
-* **A `Setting` is a key, a label, a kind, a default, a validator and its error text.** The
-  kinds are address, port, text, path, integer and a choice from a list. The serial settings, with
-  their port list and range checks, size the set. Labels, validators and error texts are
+* **A `Setting` is a key, a label, a kind, a default, a validator and its error text.** It also
+  has a maximum length, and a choice its values and their display names, such as `RTS/CTS` for
+  `RequestToSend`. The kinds are address, integer, text and a choice from a list. A port is an
+  integer setting from 0 to 65535, and a path is a text setting. Labels, validators and error texts are
   game-agnostic, so they live in `core`. Both games' forms hold copies of them today.
 * **Each built-in protocol is a descriptor class beside its server**: TCP/IP, WebSockets, HTTP,
-  serial IO and local socket. Each owns its setting keys and defaults.
+  serial IO and local socket. Each owns its setting keys and defaults. The three that listen on a
+  TCP/IP port share a `PortProtocol` base, which gRPC also takes.
+  `ProtocolDescriptor.AllowedOriginsText` gives the origins as both windows show them.
   `Configuration.Server.Create`, `SettingsPrefix`, `DefaultPort`, `DefaultAllowedOrigins` and `SerialDefaults` go.
 * **A game registers the protocols it offers**, with `Configuration.RegisterProtocol`. `core`
-  registers none itself, so a game may leave one out. KSP registers the five built-ins. KSA
-  registers them and gRPC:
-
-```csharp
-Configuration.RegisterProtocol (new GrpcProtocol (modDirectory));
-```
+  registers none itself, so a game may leave one out. Both games register the five built-ins with
+  `Configuration.RegisterBuiltInProtocols`. KSA's gRPC protocol is marked `[KRPCProtocol]`, as a
+  mod's protocol is (phase 5).
+* **`Configuration.CreateServers`** creates the servers whose protocols are registered, and logs
+  the rest, for both games.
 
 * **The default servers are listed by id**, TCP/IP and WebSockets as today. An unregistered id is
   skipped.
@@ -143,17 +146,21 @@ Configuration.RegisterProtocol (new GrpcProtocol (modDirectory));
 * **Rejected: a closed enum with a `GRPC` value.** It is the smaller change, but the protocol set
   is not known at compile time, and each new protocol would need a `core` change.
 
-In 1a the windows list the registered protocols, and keep their hand-written forms.
+In 1a the windows list the registered protocols, and keep their hand-written forms with keys and
+defaults read from the descriptors. The display name moves into `core`, so KSA's "Protobuf over
+TCP" becomes "Protobuf over TCP/IP", as KSP shows it.
 
 #### 1b. Server Windows From the Descriptors
 
 * **Each game's edit form draws a field per `Setting`**, by its kind, and checks it with the
   setting's validator. The KSP window is IMGUI and the KSA window ImGui, so each game has its own
   renderer of the kinds.
-* **The main windows read `ListsClients`, `HasAllowedOrigins` and `Summary`** in place of their
-  protocol checks.
-* **The kind renderers are the only game-specific code.** They know no protocol. The address
-  kind's choices of localhost, any, an interface address or manual entry belong to its renderer.
+* **The main windows read `DisplayName`, `ListsClients` and `AllowedOriginsKey`** in place of
+  their protocol checks. The address is the running server's `Address`, as today.
+* **An entry whose protocol is unavailable** shows its name and protocol id, with a Remove button.
+* **The kind renderers are the only game-specific code.** They know no protocol. `core`'s
+  `AddressChoices` gives the address kind's entries of localhost, any, an interface address and
+  manual entry, and `ProtocolDescriptor.Errors` and `Values` check and save a form.
 * A mod's protocol then gets an edit form with no UI code of its own.
 
 ### 2. The Procedure Kind on `ProcedureSignature`
@@ -162,18 +169,26 @@ The scanner already knows each procedure's kind when it encodes the name. It kee
 
 | Property | Values |
 | --- | --- |
-| `Kind` | `Procedure`, `PropertyGetter`, `PropertySetter`, `ClassMethod`, `ClassStaticMethod`, `ClassPropertyGetter`, `ClassPropertySetter` |
+| `Kind` | `Method`, `StaticMethod`, `Getter`, `Setter` |
 | `ClassName` | The class, or null for a service member |
 | `MemberName` | The procedure, method or property name |
 
-HTTP's `Routes.Build` and gRPC's `GrpcName` switch on `Kind`. So do three parsers in `core`: the
+Built: the kind leaves out whether the member is on a class, which `ClassName` gives. A seven-value
+kind repeated it, and every reader paired the service and class values.
+
+`ProcedureSignature.EncodeName` builds the name from the three, in the one place names are
+encoded. HTTP's routes and gRPC's `GrpcName` switch on `Kind`. HTTP builds its routes from the
+`Services` message, so it looks up each procedure's signature by name. So do three parsers in `core`: the
 scanner's `CheckMemberNames` and `RemoveMembersOfMissingClasses`, and
 `BrokenProcedures.DisplayName`. `protogen.py` and the client
 generators parse names on their side of the service definitions, and are unchanged.
 
 ### 3. Error Categories on `Error`
 
-`Services.HandleException` classifies the exception once, into a category every transport maps:
+Each exception declares its category, which every transport maps. Built: the category is a
+parameter of `[KRPCException]`, so a service's own exception sets one. `Services.HandleException`
+reads it from the mapped exception type, so `System.ArgumentException` takes the category of
+`KRPC.ArgumentException`:
 
 | Category | From | gRPC | HTTP |
 | --- | --- | --- | --- |
@@ -205,42 +220,60 @@ gRPC and HTTP both turn single calls into the request stream the server core rea
 does that once:
 
 ```csharp
-public sealed class CallStream : IMessageStream {
-    // Any thread: queue a call, and wake the server's update
-    public void Enqueue (ProcedureSignature procedure, Func<Request> decode, Action<Response> complete);
-    // Game thread, through the server core: decode, read, write in request order
+public abstract class Call {
+    protected Call (long arrived);
+    public abstract Request Decode ();             // game thread; an exception fails the call
+    public abstract void Complete (Response response);
+    public abstract void Abort ();                 // the stream ended first
+}
+
+public abstract class CallStream : IMessageStream {
+    public void Enqueue (Call call);               // any thread: queue, and wake the update
+    public void End ();                            // abort the queued and in-flight calls
+    protected virtual void Poll ();                // read more calls when none is queued
 }
 ```
 
-* `decode` runs on the game thread, as the object store requires. A decode failure completes the
-  call with an error and never reaches the core.
-* The stream stamps the arrival time, and sets the arrival signal.
-* Responses complete their calls in request order. Ending the stream fails the queued and in-flight
-  calls with a `ClientDisconnected` error.
-* Stream updates go to an optional callback, which gRPC streams use later. HTTP passes none.
-
-`GrpcClient` keeps its connection state and approval. HTTP's `Session` holds one `CallStream`.
+* `Decode` runs on the game thread, as the object store requires. A decode failure completes the
+  call with an invalid argument error and never reaches the core.
+* Each response completes the call with its request's id, which the stream gives the request. `End` aborts the queued and in-flight calls,
+  and any queued after it. Each transport's `Abort` gives the failure: gRPC's
+  `PERMISSION_DENIED` for a denied client and `UNAVAILABLE` otherwise.
+* `Write (StreamUpdate)` sends nothing, as a call cannot add a stream. gRPC streams make it
+  overridable when they come.
+* A transport subclasses `CallStream` for its hooks: HTTP's `SessionStream` polls its connections,
+  and gRPC's `GrpcStream` closes its client and counts bytes. HTTP's request ids and its table of
+  running requests move into the stream.
 
 ### 5. A Public Transport API
 
-Phase 4 removes most internal uses. The rest become public, in a `KRPC.Server.Transport` namespace:
+Phase 4 removes most internal uses. The rest go through `KRPC.Server.Transport.ServerCore`, a static
+class that keeps `Services`, `ObjectStore` and `Arrivals` internal:
 
 | Need | API |
 | --- | --- |
-| The procedures and their types | `Services.Instance.Signatures`, `ProcedureSignature`, `TypeSpec`, read-only |
-| A call from a signature and decoded arguments | `ProcedureCall.For (ProcedureSignature, IList<Argument>)`, setting the cached signature |
-| Objects by id | `ObjectStore.Instance.AddInstance` and `GetInstance` |
-| Structs by type | `Services.Instance.Struct (Type)`, returning the `StructSignature` with its fields' getters |
+| The procedures and their types | `ServerCore.Services`, the `ServiceSignature`s, read-only |
+| A call from a signature | `new ProcedureCall (ProcedureSignature)`, setting the cached signature. `ProcedureSignature.Service` names its service |
+| Objects by id | `ServerCore.AddObject` and `GetObject` |
+| Structs by type | `ServerCore.Struct (Type)`, or null. The fields are read through the struct type's properties |
+| Waking the update | `ServerCore.Wake`, for a client that ended |
+| Client events | Public constructors of the generic client event arguments |
 
-`InternalsVisibleTo("KRPC.KSA.Grpc")` goes. `//core:test` covers the API through a test transport
-built against it alone.
+`InternalsVisibleTo("KRPC.KSA.Grpc")` goes, and the KSA build with it removed is the check that
+the API is enough.
 
-* **The API is supported for third-party mods.** A page under `extending/` documents writing a
-  transport, with the test transport as its example.
+* **The API is supported for third-party mods.** `extending/transports.rst` documents writing a
+  transport, with an in-process transport as its example. The docs build compiles the example
+  against `KRPC.Core`, which grants the docs no internals.
 * **`core_version` carries its stability.** A breaking change to the transport API is a major bump
   of `core_version`, which a mod checks through the assembly version. The promise starts on the
   0.8 line. Tick control in 1.0 reworks the scheduler under `CallStream`, and a break it forces is
   such a major bump.
+* **A mod marks its protocol with `KRPC.Server.KRPCProtocol`.** The class needs a public
+  parameterless constructor. KSA's gRPC protocol is the first user. Each game calls `Configuration.CompleteProtocolRegistration` just before it loads
+  its settings, which creates and registers the marked protocols, as the scanner finds services.
+  Ruling 2026-11-28: registration then ends, and `RegisterProtocol` throws, as a protocol
+  registered later would leave its servers unavailable.
 
 ## Testing
 
@@ -251,4 +284,4 @@ built against it alone.
 | 2 | `//core:test`: the kind of each name form in TestService. HTTP route tests unchanged |
 | 3 | `//core:test`: each category. `client/http` tests for the new statuses. KSA `test_grpc.py` for each code |
 | 4 | `//core:test`: order, decode failure, disconnect with calls queued and in flight. HTTP and KSA gRPC tests unchanged |
-| 5 | `//core:test`: the test transport. The KSA build with the friend assembly removed |
+| 5 | `//core:test`: `ServerCore` and the signature-based call. The docs build compiles the example transport. The KSA build with the friend assembly removed |
