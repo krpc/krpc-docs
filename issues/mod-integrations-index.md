@@ -27,7 +27,7 @@ The [mod integration framework](mod-integration-framework.md) (#1340, #1341, #13
 | RemoteTech, Kerbal Alarm Clock | 689k, 1.33M | [remotetech-kac-api](remotetech-kac-api.md) | Complete the existing services. In progress. |
 | IndividualRCS | - | PR #1245 | Per-thruster RCS control. Open, from an outside contributor. |
 | Infernal Robotics | - | [infernal-robotics-input-linking](infernal-robotics-input-linking.md) | Input linking and sun tracking. |
-| Principia | not on CKAN | #767 | Phase 1 shipped as a docs page. Phases 2 and 3 wait on upstream. |
+| Principia | not on CKAN | #767 | Docs page written, not merged. SpaceCenter fixes and a flight plan service proposed; upstream removed its API. |
 | [Kerbalism](https://github.com/Kerbalism/Kerbalism) | 684k | - | A service for radiation, crew health and background resource state, through its `API` class. Also a compatibility fix, below. |
 | Astrogator | - | - | Transfer windows to other bodies from the current orbit, their burns, and creating a transfer's maneuver node. Its model is internal, so the binding reads private members. |
 

@@ -1,311 +1,290 @@
 # Principia support
 
-**Status:** phase 1 implemented, for [krpc/krpc#767](https://github.com/krpc/krpc/issues/767).
-Phase 1 was verified in-game against Principia `2026071410-Leray` and shipped as the
-"Using kRPC with Principia" documentation page; its findings are recorded below, and one of them
-contradicts the premise this doc started from. Phases 2 and 3 remain proposals, and still depend on
-an upstream decision that has not been asked for.
+**Status:** proposal, for [krpc/krpc#767](https://github.com/krpc/krpc/issues/767). Phase 1, a
+"Using kRPC with Principia" docs page, was written and verified in game against Principia
+`2026071410-Leray`. It is not merged, and needs the corrections listed under
+[phase 1](#phase-1-the-docs-page). Phases 2 to 4 are proposals. The audit below was redone on
+2026-11-29 against Principia `2026110907-Lie` (the November 2026 release) and kRPC main.
 
-## What was asked for
+Related: [mod-integrations-index.md](../../issues/mod-integrations-index.md) lists Principia
+among the unscheduled integrations. The [mod integration framework](mod-integration-framework/README.md)
+is the binding machinery a service would use. [trajectories-service.md](trajectories-service.md)
+is the same shape of problem with a mod that has an API.
 
-Issue #767 asks for three things:
+## Answer
 
-| Ask | Principia's name for it |
-| --- | --- |
-| Read the predicted (purple) orbit | prediction |
-| Read the historical (yellow) orbit | psychohistory (yellow is the *target* vessel's; the active vessel's is lime) |
-| Read the planned (dotted) orbit | flight plan segments |
-| Create manœuvres | `FlightPlanInsert` / `FlightPlanReplace` |
-| Conduct manœuvres (burn, cut off on cue) | the guidance node, plus `FlightPlanGetGuidance` |
+**Principia needs both shapes: a small set of SpaceCenter changes, like FAR, and its own service,
+like MechJeb.** The two do different jobs.
 
-The stated benchmark is MechJeb, which "can already read Principia manœuvres and conduct
-manœuvres". That premise is worth correcting up front, because it decides how much of this issue is
-actually work.
+ * **SpaceCenter changes** cover the stock RPCs whose values Principia changes. Principia writes
+   its state back into the stock objects every frame, so most of SpaceCenter keeps working. The
+   gaps are few: the guidance node, the body rotation axis, and the predictive members of `Orbit`.
+   Most of them need a docs page. Two need code. Neither needs a call into Principia's native
+   library.
+ * **A `Principia` service** covers what has no stock equivalent: the flight plan, its maneuvers
+   and their guidance, and the predicted apsides, nodes, closest approaches and impact. The flight
+   plan is the part #767 asks for, and the part that makes a burn executable. Without it, a script
+   can point at a Principia burn but cannot end it (see [phase 1 findings](#what-phase-1-found)).
 
-## Principia has no API, and MechJeb does not use one
+**The service is the hard part, and its cost is a maintainer decision.** Principia removed its
+external API in December 2025 and has no supported replacement. Unless upstream adds one, a
+service has to bind to Principia's internal interface, which changes every month. The binding is safer than this doc first assumed (see
+[binding](#binding-to-principia)), but it will break with Principia releases and needs a test after
+each one.
 
-**Principia deliberately removed its external API.** The
-[wiki page for other mods](https://github.com/mockingbirdnest/Principia/wiki/Interface-for-other-KSP-mods)
-documents `principia.ksp_plugin_adapter.ExternalInterface`, obtained via a static `Get()`, offering
-`CelestialGetPosition`, `CelestialGetSurfacePosition`, `GeopotentialGetCoefficient`,
-`GeopotentialGetReferenceRadius` and `VesselGetPosition`. The same page ends with:
+## How Principia changes the stock game
 
-> Landau is the last version to support an external API for other KSP mods. Starting with November
-> version Laplace, API entry points return `unimplemented`. Starting with December version Laurent,
-> they are removed.
+Principia's `PrincipiaPluginAdapter` is a `ScenarioModule` that runs the native integrator and
+writes its results back into KSP. What it overwrites decides which SpaceCenter RPCs change meaning.
+Read from `ksp_plugin_adapter.cs` at `Lie`.
 
-There is no `external_interface.cs` in `ksp_plugin_adapter/` today. The API is gone, and nothing
-replaced it. [mockingbirdnest/Principia#1964](https://github.com/mockingbirdnest/Principia/issues/1964)
-(expose KSP manœuvre nodes as an API) and
-[#3458](https://github.com/mockingbirdnest/Principia/issues/3458) (MechJeb asking how to reach the
-plugin pointer from another assembly) are both still open.
+| Stock state | What Principia does | kRPC RPCs affected | Action |
+| --- | --- | --- | --- |
+| Vessel orbit | `UpdateFromStateVectors` from Principia's state every frame, for loaded and on-rails vessels | `Vessel.Orbit`: current elements are osculating and drift; `Period`, `TimeTo*`, `NextOrbit`, `TimeToSOIChange` and the `*At(ut)` methods extrapolate a conic the vessel is not on | Document. `Orbit` stays a conic |
+| Body orbits | Same, for every body, every frame | `CelestialBody.Orbit` and its predictive members, closest approaches against a body | Document |
+| Part motion | Sets each part's rigid-body position, velocity and rotation after the physics step | None found. The auto-pilot flew a burn in phase 1 | None |
+| Stock gravity | Applies stock gravity in the physics step, then corrects the state to its own integration | `Flight.GForce` (`vessel.geeForce`) is unverified | Measure in game |
+| Body rotation | Writes `body.rotation` and `BodyFrame` from its own model for every body. Writes `rotationPeriod` and `initialRotation` for the current main body only. `CBUpdate` still sets `angularVelocity` about the stock world axis | With a tilted body (Principia's RSS configs), `CelestialBody.AngularVelocity` and the angular velocity of `CelestialBody.ReferenceFrame` point along the wrong axis, while the frame's rotation is right | Code: derive the axis from the body's transform. Game-agnostic, stock unchanged |
+| Tidal locking | `tidallyLocked = false` on every body | None | None |
+| Maneuver nodes | While a flight plan has a future maneuver and *show maneuver on navball* is on, deletes every node and keeps one guidance node for the next maneuver. Otherwise leaves nodes alone and only hides them in map view | `Control.Nodes`, `Control.AddNode`, `Node.*`, see [phase 1](#what-phase-1-found) | Document. Code: a clear error for writes to the guidance node |
+| SAS target | In prograde, normal and radial modes, overrides the SAS target with Principia's Frenet trihedron, in the navball's plotting frame | `Control.SASMode` follows Principia's vectors. `Flight.Prograde` and the other `Flight` directions are kRPC's own, in the frame the caller passes, and can differ | Document |
+| Navball speed mode | Ties the navball mode to the plotting frame | `Control.SpeedMode` can change when the user changes Principia's frame | Document |
+| `ORBIT_WARP_DOWN_AT_SOI` | Forced false | Rails warp, including `SpaceCenter.WarpTo`, no longer drops out at an SOI change | Document |
+| Landed, splashed, pre-launch, or about to touch the ground | The vessel is "unmanageable", and stock physics runs | None | None |
+| Vessel hits a body on rails | `vessel.Die()` | None | None |
 
-**MechJeb does not talk to Principia at all.** The MechJeb2 checkout in this workspace contains no
-reference to Principia in any file. What MechJeb executes is a *stock* `ManeuverNode`, and Principia
-is the thing that puts it there.
+### SpaceCenter changes
 
-`ksp_plugin_adapter.cs` (`RenderGuidance`, around line 2000) does this every frame while "show
-manœuvre on navball" is ticked:
+The code changes bind the adapter in a new `SpaceCenter/src/ExternalAPI/Principia.cs`, a `ModAPI`
+like `FAR.cs`. They read only managed members and make no native calls.
 
- * find the first manœuvre whose `final_time` is in the future;
- * ask the plugin for `FlightPlanGetGuidance` (a world-space unit thrust direction) and the
-   manœuvre's `Burn`;
- * **delete every maneuver node on the active vessel** and add one of its own at `burn.initial_time`;
- * set its `DeltaV` by projecting `guidance * |burn.intensity.xyz|` into the *stock osculating*
-   patch's Frenet frame, then `solver.UpdateFlightPlan()`;
- * clear the node for one frame after each scheduled burnout so that followers "bail out instead of
-   guiding to the next burn with engines still firing" — the comment names stock SAS and MechJeb
-   explicitly.
-
-So the interop contract that MechJeb enjoys is: *Principia writes one stock maneuver node, autopilots
-read it*. kRPC already exposes stock maneuver nodes through `SpaceCenter.Control.Nodes`,
-`SpaceCenter.Node` and `Node.BurnVector`.
-
-**Half of the "conduct manœuvres" half of #767 therefore already works**, undocumented and
-unverified. That is phase 1. Verification showed the split is *pointing works, cutoff does not*:
-see [what phase 1 found](#what-phase-1-found).
-
-## Constraint: what is reachable, and at what cost
-
-Everything beyond the guidance node lives behind `PrincipiaPluginAdapter`'s private
-`IntPtr plugin_`, reached through the internal generated `Interface` class, which P/Invokes
-`principia__*` C entry points in the native `principia` library.
-
-| Path | Reachable | Notes |
+| Change | Binding | Notes |
 | --- | --- | --- |
-| Guidance node | Yes, no Principia dependency | Stock `patchedConicSolver.maneuverNodes`, already exposed |
-| `PluginRunning()` | Yes, `public` on the adapter | Clean availability check |
-| `Plugin()` → `IntPtr` | `internal` method on a `public` `ScenarioModule` | Reflection |
-| `Interface.*` entry points | `internal static extern` | Reflection, or re-declared `DllImport` |
-| `Burn`, `NavigationManoeuvre`, `XYZ`, … | `internal` generated types | `Activator.CreateInstance` plus field reflection |
+| Body angular velocity about the body's actual axis | None | Matches stock exactly for untilted bodies. Needs an in-game check with RSS and Principia's RSS config |
+| `Control.AddNode`, `Node.Remove` and the `Node` setters throw while Principia owns the nodes, naming Principia | `PrincipiaPluginAdapter.PluginRunning()` (public), the private `guidance_node_` field, and `FlightPlanner.show_guidance` (public property) | Today the call succeeds and the handle throws a frame later. Without guidance shown, nodes behave as stock and need no change |
+| `Node.UT`, `Node.RemainingDeltaV` | None | Leave them, and document. Changing `UT` to the burn midpoint, or integrating the applied delta-v, makes up a value from a node another mod rewrites. The service gives the real figures |
 
-**Do not re-declare the P/Invokes.** Principia's `ksp_plugin_adapter.dll.config` carries a Mono
-`dllmap`, and `.dll.config` applies to the declaring assembly only. Marshaling of the generated
-structs is also non-trivial (custom UTF-8/UTF-16, optional and ownership-transfer marshalers). A
-wrong signature is not a managed exception, it is a native crash of the whole game. Reflecting
-Principia's own declarations reuses Principia's own marshaling and is the only defensible variant.
+Two other changes were considered and rejected:
 
-### What the entry points can and cannot give us
+ * **Principia data behind `Orbit`**, such as `TimeToApoapsis` from the prediction. An `Orbit`
+   is a conic with consistent elements. Mixing in n-body values makes its members disagree with
+   each other.
+ * **`Control.AddNode` creating a Principia maneuver.** A stock node is an impulse. A Principia
+   maneuver is a finite burn with a thrust, a specific impulse, an actuator and a reference frame.
+   The mapping would guess four of those values.
 
-Derived from `serialization/journal.proto` (one message per interface method), `plotter.cs` and
-`flight_planner.cs`.
+## What the service would expose
 
-**Available in world coordinates:**
+The entry points are the `principia__*` functions declared from `serialization/journal.proto`.
+Each takes the plugin handle and, mostly, a vessel GUID.
 
- * Flight plan: `FlightPlanExists`, `FlightPlanCount`, `FlightPlanNumberOfManoeuvres`,
-   `FlightPlanNumberOfAnomalousManoeuvres`, `FlightPlanGetInitialTime`,
-   `FlightPlanGetDesiredFinalTime`, `FlightPlanGetActualFinalTime`, `FlightPlanGetAnomalousStatus`,
-   `FlightPlanGetManoeuvre`, `FlightPlanGetManoeuvreFrenetTrihedron`, `FlightPlanGetGuidance`.
- * Writes: `FlightPlanCreate`, `FlightPlanDelete`, `FlightPlanInsert`, `FlightPlanReplace`,
-   `FlightPlanRemove`, `FlightPlanRebase`, `FlightPlanSetDesiredFinalTime`, `FlightPlanSelect`,
-   `FlightPlanDuplicate`.
- * Summarized geometry: `RenderedPredictionApsides`, `RenderedPredictionNodes`,
-   `RenderedPredictionClosestApproaches`, and the `FlightPlanRendered*` equivalents. These return
-   `Iterator*` handles over world positions and times.
- * Flight plan curve: `FlightPlanRenderedSegment` yields a discrete-trajectory iterator
-   (`IteratorGetDiscreteTrajectoryQP` / `…Time` / `…XYZ`), in the current plotting frame.
- * Per-vessel: `VesselVelocity`, `VesselFromParent`, `VesselTangent` / `VesselNormal` /
-   `VesselBinormal` (the Frenet trihedron the Principia navball uses), `NavballOrientation`,
-   `CurrentTime`, `GetVersion`.
+| Area | Entry points | kRPC surface |
+| --- | --- | --- |
+| Availability | `PluginRunning()` on the adapter, `GetVersion`, `CurrentTime` | `Available`, `Version` |
+| Flight plan | `FlightPlanExists`, `FlightPlanCount`, `FlightPlanSelected`, `FlightPlanGetInitialTime`, `FlightPlanGetDesiredFinalTime`, `FlightPlanGetActualFinalTime`, `FlightPlanNumberOfManoeuvres`, `FlightPlanNumberOfAnomalousManoeuvres`, `FlightPlanGetAnomalousStatus` | `Principia.FlightPlan(vessel)`, null without one. A `FlightPlan` class |
+| Maneuvers | `FlightPlanGetManoeuvre` (`NavigationManoeuvre`, `Burn`), `FlightPlanGetManoeuvreFrenetTrihedron` | A `Maneuver` class: start, end, duration, time of half delta-v, delta-v, intensity in TNB, thrust, specific impulse, actuator, masses, mass flow, inertially fixed |
+| Guidance | `FlightPlanGetGuidance` | `Maneuver.Direction(ReferenceFrame)`. Works with the navball option off |
+| Prediction and plan events | `RenderedPrediction{Apsides,Nodes,ClosestApproaches}`, `FlightPlanRendered{Apsides,Nodes,ClosestApproaches}` | Lists of (time, position) |
+| Impact | The adapter's private `prediction_collision_` and `flight_plan_collision_`, or `CollisionNew*Executor` | Time and position of the first collision |
+| Orbit analysis | `VesselRequestAnalysis`, `VesselGetAnalysis`, `FlightPlanGetCoastAnalysis` | Mean elements, recurrence, ground track. Later |
+| Writes | `FlightPlanCreate`, `FlightPlanInsert`, `FlightPlanReplace`, `FlightPlanRemove`, `FlightPlanRebase`, `FlightPlanSetDesiredFinalTime`, `FlightPlanOptimizationDriver*` | Phase 4 |
 
-**Not available as data:** the prediction and psychohistory *curves* — the purple and yellow lines
-the issue names. They are drawn through `PlanetariumPlotPrediction` and
-`PlanetariumPlotPsychohistory`, which project straight into RP2 screen lines against a camera. There
-is no world-space accessor. The closest substitutes are `RenderedPrediction{Apsides,Nodes,
-ClosestApproaches}`, which give the events on those curves rather than the curves themselves.
+With the read surface, a script flies a Principia burn the way Principia's own guidance does. It
+points along `Maneuver.Direction`, starts at `Maneuver.StartTime` and cuts off at
+`Maneuver.EndTime`. Principia computes the end time from the thrust, the specific impulse and the
+masses.
 
-**This gap should be stated in the issue.** Two of the three "read the orbit" asks can only be
-answered with events, not point sets, unless upstream adds an accessor.
+**No trajectory curve is available.** The prediction, the history and the flight plan are drawn
+by `PlanetariumPlot*`, which projects straight to screen lines. `FlightPlanRenderedSegment`, which
+the first version of this doc cited, is gone. No entry point now returns a `DiscreteTrajectory`
+iterator. Only the events on a curve are readable.
 
-`Burn` and `NavigationManoeuvre` are the payload types:
+**Event times are robust and their positions are not.** The `Rendered*` functions place each point
+where the map draws it, in the plotting frame the user picked in Principia's UI. A position converts
+to a kRPC frame correctly only when that plotting frame is non-rotating and centered on the same
+body. The times do not depend on the frame.
 
-```
-Burn { thrust_in_kilonewtons, specific_impulse_in_seconds_g0, NavigationFrameParameters frame,
-       initial_time, Intensity intensity, is_inertially_fixed }
-NavigationManoeuvre { Burn burn, initial_mass_in_tonnes, final_mass_in_tonnes, mass_flow,
-                      duration, final_time, time_of_half_delta_v, time_to_half_delta_v }
-Intensity { CoordinateSystem coordinate_system, XYZ xyz, SphericalCoordinates spherical_coordinates }
-```
+**The prediction is fresh only in map view.** `UpdatePredictions` runs only while the map is open,
+for the active vessel and the target, and stops every other vessel's prognosticator. Outside map
+view, the prediction events go stale. The service either documents that, or calls
+`UpdatePrediction` itself, at a CPU cost.
 
-### Risks
+## Binding to Principia
 
- * **No stability guarantee, by upstream's explicit choice.** Principia releases monthly and the C
-   ABI is internal. Every kRPC release would be pinned to a window of Principia releases, and each
-   Principia release could silently break the shim. kRPC currently has no such relationship with any
-   mod.
- * **Failure mode is a native crash.** `APILoader`'s soft-fail model does not apply.
- * **Not CI-testable.** Principia is a large native mod with per-platform binaries and its own KSP
-   version matrix; the `MODS` table in `tools/krpctest/krpctest/install.py` pins mod archives per
-   platform and could not carry it usefully. Coverage would be manual, on this machine.
- * **Re-entrancy.** kRPC dispatches RPCs from `FixedUpdate` (`server/src/Addon.cs:365`), and
-   Principia advances the plugin from its own `FixedUpdate` coroutine. Read-only queries mid-frame
-   are fine; flight-plan mutations race against Principia's own use and would need to be deferred to
-   a known point in the frame.
+The first version of this doc assumed `DllImport` declarations and a native crash on any signature
+mismatch. Principia has since changed how its C# side reaches the native library, and kRPC has
+gained `Accessor` and `ModAPI`. The current picture:
 
-**Recommendation:** do not ship phases 2 or 3 against a reflected private ABI without first asking
-upstream. File an issue on `mockingbirdnest/Principia` asking for a supported read path for the
-flight plan (and ideally the prediction), referencing #1964 and #3458. Phase 1 stands on its own and
-depends on none of this.
+| Piece | Visibility | How kRPC reaches it |
+| --- | --- | --- |
+| `PrincipiaPluginAdapter` | `public` `ScenarioModule` | `ScenarioRunner` or `FindObjectOfType` |
+| `PluginRunning()` | `public` | `Accessor.Method` |
+| `Plugin()`, the native handle | `internal` method | `Accessor.Method<Func<object, IntPtr>>` |
+| `Interface.FlightPlanExists` and the rest | `internal static` wrappers in `principia.ksp_plugin_adapter.Interface`. Each calls a delegate that `Loader.LoadFunction` resolves from the loaded `principia` library | `Accessor.Method` with conversions |
+| `NavigationManoeuvre`, `Burn`, `QP`, `Status`, iterators | `internal` generated classes and structs, except the `public` `XYZ` | Boxed as `object`, fields read with `Accessor.Getter` |
 
-## Phase 1 — document and verify the interop that exists
+**kRPC calls Principia's own C# wrappers, so it uses Principia's own marshaling.** A change to an
+entry point changes its wrapper. The wrapper then fails to bind, and `ModAPI` turns that into a
+`ModMemberMissingException` from the RPCs that use it. A renamed field fails the same way. A change
+of meaning with the same signature, such as a unit, is the one change that binds and gives wrong
+values.
 
-No new service, no dependency on Principia, no reflection.
+**The crash risk that remains is in Principia's preconditions.** The native side checks with
+`CHECK` and `FindOrDie`, which abort the game. `GetVessel` on an unknown GUID, a maneuver index out
+of range, or a call before initialization all end the process. Every service call checks first,
+with `HasVessel`, `FlightPlanExists` and the counts, as Principia's own UI does.
 
-1. **Verify in-game** with Principia installed, on a flight-plan vessel with "show manœuvre on
-   navball" ticked:
-    * `Control.Nodes` reports Principia's guidance node, and only that node;
-    * `Node.BurnVector`, `Node.Prograde/Normal/Radial`, `Node.UT`, `Node.RemainingDeltaV` are
-      consistent with the Principia flight planner window;
-    * `Node.RemainingBurnVector` and the existing autopilot pointing at
-      `Node.ReferenceFrame` execute a burn correctly;
-    * the one-frame node clear at burnout does not make kRPC throw — `Control.Nodes` briefly
-      empties, and scripts polling it must tolerate that.
-2. **Determine what breaks.** Expected sharp edges, each to be confirmed and then either fixed or
-   documented:
-    * `Control.AddNode` and `Control.RemoveNodes` fight the adapter, which clears all nodes each
-      frame. Node creation through kRPC is effectively unusable under Principia.
-    * `Node.Orbit` wraps `node.nextPatch`, a stock patched-conic result that is meaningless under
-      n-body integration.
-    * `Vessel.Orbit` is the *osculating* orbit — Principia writes it via
-      `orbit.UpdateFromStateVectors` each frame. Instantaneous elements are right; anything
-      predictive (`TimeToApoapsis`, `Period`, `NextOrbit`, `Orbit.ReferencePlane*`) is not.
-    * Whether `Control.Nodes`' `OrderBy(UT)` and the node's identity are stable frame to frame,
-      given the adapter recreates the node whenever it loses track of it.
-3. **Write it down.** A "Using kRPC with Principia" section, either in `doc/src/third-party.rst` or
-   as a short page beside it: what works, what the guidance node is, which RPCs return values that
-   do not mean what they normally mean. This is the deliverable most likely to satisfy the majority
-   of #767's readers.
+**`Accessor` needs one extension.** It binds an `out` parameter only of the exact type, and several
+entry points return iterators and `TQP` through `out` parameters of internal types. The extension
+declares the local in the expression tree and hands it back as `object`. It goes in `core`, as the
+need is not Principia's alone.
 
-Phase 1 answers "conduct manœuvres" and closes the MechJeb-parity gap, since MechJeb has no more
-than this either.
+**Calls run in kRPC's `FixedUpdate`**, between Principia's `TimingManager` stages. Reads are safe
+there. A write recomputes the flight plan synchronously, as an edit in Principia's own window does.
+Writes wait for phase 4, and may need deferring to `Update`.
+
+**Some calls change Principia's UI state:** `SetPlottingFrame`, `FlightPlanSelect`,
+`VesselSetPredictionAdaptiveStepParameters`, and `VesselRequestAnalysis`, which clears every other
+vessel's analysis. The read surface uses none of them.
+
+### Churn
+
+Principia ships monthly. `serialization/journal.proto` had 68 commits between November 2025 and
+November 2026, including one titled "No compatibility in journal.proto". `Burn` gained `intensity`
+in `Levi-Civita` and `actuator` in `Lichnerowicz`. Each release needs the in-game tests run
+against it, and the tested version recorded through the `MODS` pin.
+
+## Upstream position
+
+| Item | State |
+| --- | --- |
+| External API (`ExternalInterface`) | Deprecated in `Landau` ([#4336](https://github.com/mockingbirdnest/Principia/issues/4336)), removed in `Laurent` ([#4354](https://github.com/mockingbirdnest/Principia/issues/4354), December 2025) |
+| [#1621](https://github.com/mockingbirdnest/Principia/issues/1621) "kRPC support" | A user's request from 2017. A contributor tried reflection in 2021 and moved to a fork. Closed as not planned on 2026-09-05, because the fork was "5746 commits behind" and the effort presumed dead |
+| [#1964](https://github.com/mockingbirdnest/Principia/issues/1964) stock nodes as an API | Closed in 2019. The maintainer judged a stock-node facade "a lot of work (and very brittle patching)" |
+| [#3458](https://github.com/mockingbirdnest/Principia/issues/3458) MechJeb compatibility | Closed as not planned, 2024 |
+
+The removal of the external API is the clear signal. Upstream removed the one API it had, and
+judged a stock-node facade too brittle. Until that changes, upstream should not receive bug reports
+caused by kRPC's binding. The docs page and the service's remarks say so.
+
+The closure of #1621 is not a ruling on kRPC. It closed a stale user request, and kRPC's
+maintainers have never asked. **Asking upstream remains an option before phase 3.** A narrow
+request has the best chance: a small, versioned read-only accessor for the flight plan and its
+guidance, which is the surface of phase 3 step 1. A yes replaces the internal binding with a
+supported one. A no, or no answer, leaves the plan as it stands.
+
+MechJeb still has no Principia code. It follows the guidance node, as kRPC does today.
+
+## Phases
+
+Each phase merges on its own.
+
+### Phase 1: the docs page
+
+Written on a branch, with `doc/src/principia.rst` and a changelog entry. Before it merges:
+
+ * Rebase onto main and move the changelog entry into a `changelog.d` fragment, trimmed to one
+   clause.
+ * Fix one claim. The page says Principia deletes kRPC's nodes every frame. That holds only while
+   a flight plan has a future maneuver and *show maneuver on navball* is on. Otherwise
+   `Control.AddNode` works as in stock, and so does `Node.RemainingDeltaV`, as nothing rewrites
+   the node.
+ * Add the SAS, speed mode, warp and body axis rows from the
+   [audit table](#how-principia-changes-the-stock-game).
+ * Say that Principia does not support access from other mods, so a problem goes to kRPC.
+
+### Phase 2: SpaceCenter changes
+
+The two code changes under [SpaceCenter changes](#spacecenter-changes), each with an in-game test
+where the harness can host Principia. The body axis change also needs a stock regression test, as
+it touches every body.
+
+### Phase 3: read-only `Principia` service
+
+`service/Principia/`, one `ksp_service` call and a `service/registry.bzl` entry, with service id 8.
+It depends on `//service/SpaceCenter` for `Vessel`, `CelestialBody` and `ReferenceFrame`, as
+`RemoteTech` does. The binding is one `ModAPI` subclass.
+
+Order inside the phase:
+
+1. `Available`, `Version`, `FlightPlan`, `Maneuver` and `Maneuver.Direction`. This is enough to fly
+   a flight plan without the guidance node, and answers the "conduct maneuvers" half of #767.
+2. Prediction and flight plan events, and the impact point, with the frame caveat.
+3. Orbit analysis, if asked for.
+
+### Phase 4: writes
+
+`FlightPlanCreate`, `Insert`, `Replace`, `Remove` and `SetDesiredFinalTime`. A `Burn` needs a
+`NavigationFrameParameters`: a frame extension code from 6000 to 6999 and the bodies' city hashes,
+from `CityHash64` or the adapter's body map. For `ACTIVE_ENGINES`, Principia's burn editor computes
+the thrust and specific impulse from the active engines in C#, so kRPC computes them from the
+vessel's engines. Phase 4 starts once phase 3 has survived two Principia releases.
 
 ## What phase 1 found
 
-Verified in-game against Principia `2026071410-Leray` on KSP 1.12.5, on a crewed vessel in a 200 km
-circular Kerbin orbit with a two-manœuvre flight plan and "show manœuvre on navball" ticked.
-Shipped as `doc/src/principia.rst`.
+Measured against Principia `2026071410-Leray` on KSP 1.12.5, on a crewed vessel in a 200 km
+circular Kerbin orbit with a two-maneuver flight plan and *show maneuver on navball* on. The source
+reading at `Lie` agrees with every row.
 
 | Claim | Result |
 | --- | --- |
-| `Control.Nodes` reports the guidance node and only that node | Confirmed. A two-manœuvre plan still yields exactly one node, the next manœuvre |
+| `Control.Nodes` reports the guidance node and only that node | Confirmed. A two-maneuver plan still yields one node, for the next maneuver |
 | `Node.DeltaV` matches the flight planner | Confirmed. 50 m/s planned read back as 50.000006, 100 m/s as 100.000012 |
-| Autopilot on `Node.ReferenceFrame` flies the burn | Confirmed. 0.53° pointing error; resulting orbit matched a prograde burn |
-| `Node.RemainingDeltaV` ends the burn | **Refuted. Does not count down at all** |
-| One-frame node clear at burnout empties `Control.Nodes` | Not observed in 51328 samples; see below |
-| `Control.AddNode` is unusable | Confirmed. Node deleted within a frame; the handle then throws |
-| `Control.RemoveNodes` / `Node.Remove` | Confirmed. List empties, node restored next frame with a *new* identity |
-| Node property writes | Confirmed futile. Take effect for one frame, then overwritten |
-| `Node.Orbit` is a stock patched conic | Confirmed by source (`node.nextPatch`). Predicted 280965 m apoapsis against 283735 m actual, but the burn overshot by 0.9% (50.44 m/s applied against 50.00 planned), so this run does not measure the two-body error and no useful bound was obtained |
-| `Vessel.Orbit` is osculating | Confirmed. Eccentricity wanders frame to frame as Principia integrates |
-| Node identity stable frame to frame | Confirmed while the underlying `ManeuverNode` survives; a recreate yields a new object id and the old handle throws cleanly |
+| Auto-pilot on `Node.ReferenceFrame` flies the burn | Confirmed. 0.53° pointing error; resulting orbit matched a prograde burn |
+| `Node.RemainingDeltaV` ends the burn | **Refuted. It does not count down** |
+| One-frame node clear at burnout empties `Control.Nodes` | Not observed in 51328 samples |
+| `Control.AddNode` is unusable | Confirmed, with guidance on. The node is deleted within a frame, and the handle then throws |
+| `Control.RemoveNodes`, `Node.Remove` | The list empties, and the node returns next frame with a new identity |
+| Node property writes | Take effect for one frame, then overwritten |
+| `Node.Orbit` is a stock patched conic | Confirmed by source (`node.nextPatch`). The run did not bound its error |
+| `Vessel.Orbit` is osculating | Confirmed. Eccentricity wanders frame to frame |
+| Node identity stable frame to frame | Confirmed while the `ManeuverNode` survives. A recreated node has a new id, and the old handle throws cleanly |
 
-Three findings were not anticipated by this doc:
+The three findings that shape the design:
 
- * **`Node.RemainingDeltaV` never counts down.** `RenderGuidance` assigns `guidance_node_.DeltaV`
-   from `|burn.intensity.xyz|`, the *planned* Δv of the flight-plan manœuvre, on every frame. Stock's
-   `GetBurnVector`, which `RemainingDeltaV` reads, therefore has the planned value reset under it
-   each frame. Measured constant at exactly 50.0000 across a complete 1.78 s burn, and at 100.0 for
-   1211 samples across a 120 s burn that emptied the tank. The idiom
-   `while node.remaining_delta_v > ε` cannot terminate. This is the single most consequential fact
-   for #767, and it means "conduct manœuvres" is only half-served by the guidance node: kRPC can
-   point at the burn but cannot end it without integrating Δv itself.
- * **`Node.UT` is the start of the burn, not its midpoint.** `RenderGuidance` sets
-   `guidance_node_.UT = burn.initial_time`. Stock scripts burn from `UT - duration/2`; under
-   Principia that starts half a burn early. `NavigationManoeuvre` carries `time_of_half_delta_v`
-   separately, confirming `initial_time` is the start.
- * **The one-frame clear is not reliably observable.** `RenderGuidance` runs from Principia's
-   `LateUpdate` (`LateUpdate` → `RenderNavballAndAccessories` → `RenderNavball` →
-   `RenderGuidance`), while kRPC dispatches RPCs from `FixedUpdate` (`server/src/Addon.cs`). When
-   the game renders faster than the physics tick, the clear and the recreate can fall between two
-   physics steps and never be served to a client. It was not seen once in 51328 samples across a
-   manœuvre handover. It is still in the code, so scripts must tolerate an empty `Control.Nodes`;
-   they just cannot be tested for it by polling.
+ * **`Node.RemainingDeltaV` never counts down.** `RenderGuidance` sets the node's `DeltaV` to the
+   planned delta-v every frame. It held at 50.0000 across a 1.78 s burn, and at 100.0 across a
+   120 s burn that emptied the tank. `while node.remaining_delta_v > eps` never ends.
+ * **`Node.UT` is the start of the burn.** `RenderGuidance` sets `UT = burn.initial_time`. A script
+   that starts half a burn before `UT` starts early.
+ * **The one-frame clear is not observable by polling.** `RenderGuidance` runs in `LateUpdate`
+   and RPCs run in `FixedUpdate`, so the clear and the recreate can fall between two physics steps.
+   Scripts still need to handle an empty `Control.Nodes`.
 
-### The test harness cannot host Principia
+## Testing
 
-`tools/TestingTools/src/AutoLoadGame.cs` loads the save itself from the main menu, calling
-`GamePersistence.UpdateScenarioModules` and `HighLogic.CurrentGame.Start()` directly. Under that
-path no `SCENARIO { name = PrincipiaPluginAdapter }` node is added to the game, so Principia's
-`ScenarioModule` is never instantiated, its adapter never runs, and no guidance node is ever
-written. Principia's native library loads normally and logs no error, so the failure is silent: the
-toolbar button simply never appears.
-
-Both `bazel run //:test-ingame` and `bazel run //:run-ksp -- --load-game=…` go through this path.
-All phase 1 verification was done by launching with no auto-load and loading the save by hand from
-the main menu. Any future in-game Principia work has the same constraint, which reinforces the
-"not CI-testable" risk above: it is not merely that the mod is hard to pin, it is that the harness
-cannot start it at all. Worth an issue in its own right, since it affects any mod that ships a
-scenario module.
-
-## Phase 2 — read-only `Principia` service
-
-Only if upstream engages, or after an explicit decision to accept the pinning risk.
-
-A dedicated service, per the one-service-per-mod convention — `service/Principia/`, modeled on
-`service/RemoteTech/`. **`APILoader` cannot be reused**: it binds delegate-typed properties to
-same-named public static methods, and Principia has no such class. The service needs its own loader
-that resolves `PrincipiaPluginAdapter` (via `ScenarioRunner`'s loaded modules, or
-`FindObjectOfType`), reads `PluginRunning()`, reflects `Plugin()` for the handle, and caches
-`MethodInfo`s for the `Interface` entry points and `FieldInfo`s for the generated structs. That
-shim is the bulk of the work and is where a version check must live — refuse to bind, rather than
-bind wrong, when the reflected shapes do not match.
-
-Service id: 8 and 9 are free (2 SpaceCenter, 3 Drawing, 4 InfernalRobotics, 5 KerbalAlarmClock,
-6 RemoteTech, 7 UI, 10 LiDAR, 11 DockingCamera, 12 Debug). The
-[KSPTrajectories proposal](trajectories-service.md) also claims 8; whichever lands first takes it.
-
-Surface:
-
- * `Available`, `Version`, `CurrentTime`.
- * `Vessel.HasFlightPlan`, and a `FlightPlan` class: `ManoeuvreCount`, `AnomalousManoeuvreCount`,
-   `InitialTime`, `DesiredFinalTime`, `ActualFinalTime`, indexed `Manoeuvre(i)`.
- * A `Manoeuvre` class: `InitialTime`, `Duration`, `FinalTime`, `TimeToHalfDeltaV`, `DeltaV`,
-   `Thrust`, `SpecificImpulse`, `InitialMass`, `FinalMass`, `IsInertiallyFixed`, and the Frenet
-   trihedron from `FlightPlanGetManoeuvreFrenetTrihedron`.
- * `GuidanceDirection(ReferenceFrame)` from `FlightPlanGetGuidance` — the piece that lets a script
-   fly a burn without depending on the guidance node existing.
- * Apsides, nodes and closest approaches for the prediction and the flight plan, as time/position
-   lists in a caller-chosen `ReferenceFrame`.
- * Flight plan segment sampling from `FlightPlanRenderedSegment`, if the plotting-frame dependence
-   can be made comprehensible to a script. It cannot be made frame-agnostic: the points come out in
-   whatever plotting frame the *user's UI* has selected.
-
-All world-space `XYZ` results convert through SpaceCenter's existing `ReferenceFrame` helpers.
-`Principia` would depend on `//service/SpaceCenter`, as `RemoteTech` already does.
-
-## Phase 3 — writing manœuvres
-
-`FlightPlanInsert`, `FlightPlanReplace`, `FlightPlanRemove`, `FlightPlanCreate`,
-`FlightPlanSetDesiredFinalTime`. Deferred deliberately: writes need a `Burn` constructed with a
-`NavigationFrameParameters`, which drags in Principia's plotting-frame model; they race with the
-adapter's own `FixedUpdate`; and a malformed burn is the likeliest route to a native crash. Nothing
-here should be attempted before phase 2 has been stable across at least two Principia releases.
+ * **Pinning.** Principia is not on CKAN. Each release is one download for all platforms, behind a
+   bit.ly link to Google Drive. A `MODS` pin needs a stable URL and a `sha256`. Failing that, tests
+   run with `--mod Principia PATH` against a local download, and stay out of CI as every in-game
+   test does.
+ * **Linux dependencies.** The Linux build needs libc++ 20 and libunwind 20 installed.
+ * **The harness may not start Principia.** In phase 1, `AutoLoadGame` loaded the save and no
+   `PrincipiaPluginAdapter` scenario ran, so verification loaded the save by hand. The adapter is
+   `[KSPScenario(AddToAllGames, ...)]`, and `AutoLoadGame` now calls `UpdateScenarioModules`, which
+   should add it. Re-check this first. If it still fails, the fix goes in the harness.
+ * **Test save.** A vessel in orbit with a flight plan, saved with Principia, so that the plan is in
+   the scenario node. The user builds it in game.
 
 ## Open questions
 
- 1. Will upstream restore a supported read path? Everything past phase 1 hinges on it.
- 2. Is kRPC willing to carry a service pinned to an unversioned private ABI, and to break it monthly?
-    If not, #767 closes at phase 1 with documentation and an upstream link.
- 3. Can the prediction and psychohistory curves be exposed at all, given they are only ever
-    projected to screen space? Currently: no, only their apsides, nodes and closest approaches.
- 4. Should kRPC do anything about `Node.RemainingDeltaV` under Principia, or only document it?
-    Phase 1 documents it. A fix inside `SpaceCenter` is possible in principle — track the node's
-    delta-v across frames and report the drop — but it would be guessing at another mod's intent
-    from a value that mod rewrites, and it would be wrong for any other mod that also drives the
-    node. Doing nothing leaves every kRPC script that follows the standard burn idiom silently
-    broken under Principia, which is the state #767's reporter is already in. A `Principia` service
-    (phase 2) would answer it properly, via `FlightPlanGetGuidance` and the manœuvre's own state.
+ 1. Does kRPC ask upstream for a read-only flight plan accessor before phase 3? See
+    [upstream position](#upstream-position).
+ 2. Without one, does kRPC carry a service bound to an unsupported internal interface, and update
+    it for each monthly release? If not, #767 ends at phases 1 and 2.
+ 3. Is the read surface of phase 3 enough, or are writes (phase 4) wanted from the start?
+ 4. Outside map view, does the service document stale prediction events, or refresh the prediction
+    itself?
+
+A Principia port for Kitten Space Agency exists (PrincipiaKSA, a third-party listing). It is out
+of scope here.
 
 ## References
 
  * kRPC issue: [krpc/krpc#767](https://github.com/krpc/krpc/issues/767)
- * [Interface for other KSP mods](https://github.com/mockingbirdnest/Principia/wiki/Interface-for-other-KSP-mods)
-   — the removed API and the removal notice
- * [mockingbirdnest/Principia#1964](https://github.com/mockingbirdnest/Principia/issues/1964) —
-   KSP manœuvre nodes as an API
- * [mockingbirdnest/Principia#3458](https://github.com/mockingbirdnest/Principia/issues/3458) —
-   MechJeb/Principia compatibility, and the plugin-pointer problem
- * `ksp_plugin_adapter/ksp_plugin_adapter.cs` (`RenderGuidance`), `flight_planner.cs`, `plotter.cs`,
-   `serialization/journal.proto` in the Principia repo
- * [KSPTrajectories service proposal](trajectories-service.md) — the same shape of problem, with a
-   mod that does have an API
+ * [Interface for other KSP mods](https://github.com/mockingbirdnest/Principia/wiki/Interface-for-other-KSP-mods),
+   the removed API and its removal notice
+ * Principia source at `2026110907-Lie`: `ksp_plugin_adapter/ksp_plugin_adapter.cs`
+   (`RenderGuidance`, `SetBodyFrames`, `RenderNavballAndAccessories`, `UpdatePredictions`,
+   `RemoveStockTrajectoriesIfNeeded`), `ksp_plugin_adapter/interface.cs`,
+   `ksp_plugin/interface_*.cpp`, `serialization/journal.proto`,
+   `tools/journal_proto_processor.cpp`
