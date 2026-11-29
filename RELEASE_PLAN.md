@@ -375,6 +375,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Resumable functions: `RunFunction` as an operation, waiting on operations and wait nodes, lowered to a state machine. Deferred calls land in 1.0 as `Expression.Start`, with operations | KSP and KSA, then each client | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 | ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | KSP and KSA, then each client | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
 | ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | KSP and KSA | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
+| ⬜ | Pause a function stream or event: a function raises a pause exception, and the stream keeps its last value | KSP and KSA, then each client | [function-stream-pause.md](issues/function-stream-pause.md) | — |
 
 ## Not scheduled
 

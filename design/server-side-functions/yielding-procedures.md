@@ -120,6 +120,8 @@ conn.run(ascent)
 
 **Scope is `RunFunction` alone.** Function streams and events keep refusing operations and waits.
 `Expression.Start` (D41) stays the way to start an operation without waiting.
+A function stream or event that pauses is a separate issue,
+[function-stream-pause.md](../../issues/function-stream-pause.md), as it needs no resume point.
 
 ### API
 
