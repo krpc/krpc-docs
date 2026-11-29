@@ -38,7 +38,7 @@ own protocol the same way.
 * **`GrpcLoadContext`.** It isolates ASP.NET Core from the game's own `Microsoft.Extensions`
   assemblies, which is a KSA concern.
 * **The `KRPC` service over gRPC.** Its streams and events have no unary form. gRPC streams are
-  the [Streams](../ksa/grpc.md#streams) part of the gRPC design, and the shared call stream in
+  the [Streams](../ksa/grpc.md#streams) part of the gRPC design, and the shared call queue in
   phase 4 carries their updates.
 * **Client custom transports.** [client-custom-transports.md](../../issues/client-custom-transports.md)
   is the client side: a program supplies the functions that send and receive. This doc is the
@@ -59,7 +59,7 @@ diverging gRPC servers. No phase changes the wire protocol, so each fits on the 
 | 1b | Server windows and edit forms drawn from the descriptors | The per-protocol forms and checks in both games' server windows |
 | 2 | The procedure kind on `ProcedureSignature` | Name parsing in gRPC, HTTP and the scanner's checks |
 | 3 | Error categories on `Error` | Exception name lists in gRPC and HTTP |
-| 4 | A shared call stream for one-shot transports | Most of `GrpcClient.cs`, and HTTP's `SessionStream` |
+| 4 | A shared call queue for one-shot transports | Most of `GrpcClient.cs`, and HTTP's `SessionStream` |
 | 5 | A public transport API | `InternalsVisibleTo("KRPC.KSA.Grpc")` and the hand-built struct lookup |
 
 ### Pull Requests
@@ -71,8 +71,8 @@ Five pull requests, built first as a local stack in this order, then submitted o
 | 1 | 3 | The one user-visible change, new HTTP statuses and gRPC codes, with changelog entries for both games. First, to get it out early |
 | 2 | 2 | Small: the scanner and its checks, HTTP's `Routes` and gRPC's `GrpcName` |
 | 3 | 1a and 1b | One commit each. Phase 1a alone would key both windows' hand-written forms on the new ids, which 1b deletes. Needs in-game checks in both games |
-| 4 | 4 | HTTP's `Session` and `GrpcClient` move onto `CallStream` |
-| 5 | 5 | Needs the call stream. Adds the `extending/` page and the test transport |
+| 4 | 4 | HTTP's `Session` and `GrpcClient` move onto `CallQueue` |
+| 5 | 5 | Needs the call queue. Adds the `extending/` page and the test transport |
 
 Only PR 5 depends on an earlier one. The stack order is the submission order, so each PR is
 based on `main` once the one before it merges.
@@ -227,7 +227,7 @@ public abstract class Call {
     public abstract void Abort ();                 // the stream ended first
 }
 
-public abstract class CallStream : IMessageStream {
+public abstract class CallQueue : IMessageStream {
     public void Enqueue (Call call);               // any thread: queue, and wake the update
     public void End ();                            // abort the queued and in-flight calls
     protected virtual void Poll ();                // read more calls when none is queued
@@ -241,7 +241,7 @@ public abstract class CallStream : IMessageStream {
   `PERMISSION_DENIED` for a denied client and `UNAVAILABLE` otherwise.
 * `Write (StreamUpdate)` sends nothing, as a call cannot add a stream. gRPC streams make it
   overridable when they come.
-* A transport subclasses `CallStream` for its hooks: HTTP's `SessionStream` polls its connections,
+* A transport subclasses `CallQueue` for its hooks: HTTP's `SessionStream` polls its connections,
   and gRPC's `GrpcStream` closes its client and counts bytes. HTTP's request ids and its table of
   running requests move into the stream.
 
@@ -267,7 +267,7 @@ the API is enough.
   against `KRPC.Core`, which grants the docs no internals.
 * **`core_version` carries its stability.** A breaking change to the transport API is a major bump
   of `core_version`, which a mod checks through the assembly version. The promise starts on the
-  0.8 line. Tick control in 1.0 reworks the scheduler under `CallStream`, and a break it forces is
+  0.8 line. Tick control in 1.0 reworks the scheduler under `CallQueue`, and a break it forces is
   such a major bump.
 * **A mod marks its protocol with `KRPC.Server.KRPCProtocol`.** The class needs a public
   parameterless constructor. KSA's gRPC protocol is the first user. Each game calls `Configuration.CompleteProtocolRegistration` just before it loads
