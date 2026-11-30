@@ -58,7 +58,7 @@ C (cross-file). Duplicates merged.
 | B15, B16 | `Text` | Allocation, parameter shape | Encoding per call; `ref` used as `out` | Fix, tests first |
 | B17, C8 | `ExponentialMovingAverage` | Dead default, bypassed mechanism | Default never used; hand tick conversion | Fix |
 | C16 | `Configuration` | Build smell | Redundant `using` alias | Fix |
-| B18, A13 | Several | Comment smell | Typos, missing unit, signature-restating summaries | Fix, except `Reflection` lines the inheritance stack edits |
+| B18, A13 | Several | Comment smell | Typos, missing unit, signature-restating summaries | Fix, the `Reflection` lines beside the inheritance hunks included (rule 8 as revised) |
 
 ### Deferred to later units
 

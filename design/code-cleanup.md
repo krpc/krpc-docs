@@ -1,6 +1,7 @@
 # Code cleanup sweep
 
-**Status:** proposal. Not scheduled: units are picked up as time allows, between features.
+**Status:** in progress. Wave 1 (`core`) lands before the `release/0.8` cut, one PR at a time: the
+pilot and unit 1 are built and local (2026-11-30). Later units are picked up between features.
 
 A component-by-component pass over the `krpc` tree to remove the code smell built up by recent,
 largely agent-written work. It is a quality sweep: no behavior changes, no API changes and no bug
@@ -46,7 +47,7 @@ The tree holds about 400k lines of source in six languages:
 | 5 | **Prefer, in order: delete, reuse an existing helper, move to the right layer, rename, restructure.** A new abstraction needs two users today. | Stops the cleanup adding its own smell. |
 | 6 | **Judge a change by maintainability, not line count.** Most cleanups shrink the code, and the findings file records each unit's line count as a signal. A change that adds lines is right when it reads better, such as a long method split in two or an explicit branch in place of a clever one. | Line count is a proxy, and chasing it gives dense code. |
 | 7 | **Formatting stays with the formatters.** No hand reformatting, no renames for taste. | Diff noise hides the real changes. |
-| 8 | **Skip code a planned design rewrites.** At unit start, check `RELEASE_PLAN.md` and the unmerged branches. Such code gets dead-code removal only. | Avoids rebasing other work twice. |
+| 8 | **Clean code as it is now, even where a planned design rewrites it.** At unit start, check `RELEASE_PLAN.md` and the unmerged branches. A cleanup that changes code a design doc describes updates the doc; an unmerged branch rebases onto the cleanup. | A planned rewrite may be late or change, and the design docs are cheap to update. |
 | 9 | **Stay inside the design pages.** A cleanup that contradicts `doc/src/client-design*` is a proposed change to the page, raised with the user. | The pages record decisions an audit can mistake for smell. |
 | 10 | **Mind the target framework.** KSP code builds for net472 on Mono. A "simpler" modern API must exist there. | Agent suggestions default to current .NET. |
 
@@ -97,10 +98,10 @@ their folders.
 | 1 | `core/src/Server`: TCP, LocalSocket, SerialIO, Message, ProtocolBuffers, base classes | |
 | 1 | `core/src/Service`: Scanner, `TypeUtils`, `TypeSpec`, messages | Invariant: every `<assembly>.json` |
 | 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
-| 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Rule 8: tick control rewrites the update loop; dead code only |
+| 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Tick control rewrites the update loop: update its design docs (rule 8) |
 | 2 | `server/src` | In-game smoke test |
 | 2 | `experimental/ksa` server | KSA releases from `release/0.8`; `main` merges back at 1.0 |
-| 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; inheritance stack touches clientgen (rule 8) |
+| 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; the inheritance stack rebases onto it (rule 8) |
 | 3 | `tools/TestServer` | |
 | 4 | One unit per client: Python, C#, JavaScript, C++, Java, C-nano, Lua | Read the client's design page and `*-defects.md` issue first |
 | 4 | `client/conformance` and `client/http` | After the clients |
@@ -127,17 +128,18 @@ for them. Each unit stacks on the one before and goes up one at a time.
 
 | # | Unit | Lines | Branch | Status |
 | --- | --- | ---: | --- | --- |
-| 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Built, gates pass, local |
-| 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | | |
-| 2 | The other transports and the top-level `Server` files | 6.7k | | |
+| 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Built, local, 13 commits. Before its PR: gates on its own tip (rewritten 2026-11-30), in game after the restructure |
+| 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Built, local, 28 commits on the pilot, two rounds of rulings; gates and 110 in-game tests pass. After the pilot merges: rebase onto `main`, PR |
+| 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.7k | | |
 | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | ~9k | | |
 | 4-5 | `Service/KRPC`: the expression builder, then the `KRPC` service | 8.1k | | |
-| 6 | `Core.cs`, dead code only (tick control rewrites it) | 1.2k | | |
+| 6 | `Core.cs`; tick control rewrites it, so its design docs follow (rule 8) | 1.2k | | |
 
 ### KSP-only stack
 
 KSP-only code is not on `release/0.8`, so it can run before or after the cut, on top of wave 1.
-UI, Drawing and InfernalRobotics wait for the inheritance stack, which rewrites them.
+UI, Drawing and InfernalRobotics are cleaned as they are, and the inheritance stack rebases onto
+them (rule 8).
 
 | # | Unit | Lines |
 | --- | --- | ---: |
@@ -148,12 +150,13 @@ UI, Drawing and InfernalRobotics wait for the inheritance stack, which rewrites 
 | 6-8 | SpaceCenter `Services/`, the rest, about three units | 17k |
 | 9 | MechJeb | 6.4k |
 | 10-11 | KAC, KER, RemoteTech, ScanSat, Trajectories, DockingCamera, LiDAR, RasterPropMonitor, Debug, two units | 12k |
+| 12-13 | UI; Drawing and InfernalRobotics | 8.6k |
 
 ## Per-unit procedure
 
 | Step | What | Output |
 | --- | --- | --- |
-| 1. Prepare | Branch `cleanup-<unit>` off `main`. List unmerged branches and `RELEASE_PLAN.md` rows touching the unit; mark skip zones (rule 8). Read the unit's open issues. Take the invariant baseline. | Header of the findings file |
+| 1. Prepare | Branch `cleanup-<unit>` off `main`. List unmerged branches and `RELEASE_PLAN.md` rows touching the unit; note the design docs a cleanup must update (rule 8). Read the unit's open issues. Take the invariant baseline. | Header of the findings file |
 | 2. Audit | Read-only. Reviewers over the unit, one per ~1.5k lines, each with the rubric and the `krpc/CLAUDE.md` *Code* and *Code comments* rules. One more reviewer reads the unit's file list and public members whole, for duplication across files that per-file reviewers miss. | Raw findings |
 | 3. Verify | Each finding checked against the code by a reviewer that did not raise it: is it real, is the member reached by reflection (above), does a design page or a comment explain it. | `analysis/code-cleanup/<unit>.md` |
 | 4. Rule | Mechanical findings proceed. The user rules on structural and api ones. | Disposition per finding |
@@ -187,6 +190,25 @@ From the [core utilities pilot](../analysis/code-cleanup/core-utils.md), before 
  * **Undocumented public members are not API.** They were never meant for third parties, so
    removing one takes no changelog entry (ruled 2026-11-30).
 
+From [unit 1](../analysis/code-cleanup/core-server-http.md), HTTP and WebSockets:
+
+ * **Yield.** Four reviewers on 3.5k lines raised about 50 findings; the user ruled on seven,
+   all accepted. Source shrank by 130 lines while a shared HTTP layer was added.
+ * **A merged issue brings behavior changes.** Pin the current behavior with tests first, then
+   change it in its own commit, so the diff of the tests shows each change.
+ * **Check the in-game invariant through the doc examples.** The JavaScript examples reach the
+   WebSockets server and `index/LaunchHTTP` the HTTP server; run them with `-n 12`.
+ * **The gates can fail on the network.** `test_unknown_host` times out when the DNS server
+   takes over 10 s to refuse `krpc.invalid`.
+ * **Show the user what review skipped.** The first pass skipped suggestions that changed pinned
+   behavior. Shown with a recommendation each, the user took all five and five of six bugs, a
+   second round of 14 commits.
+ * **Each changelog entry goes in the commit that makes its change.** A fragment written last can
+   be split back with a rebase that rewrites the fragment after each commit.
+ * **False positives.** None of the about 50 unit 1 findings failed verification, and review
+   rejected two of its own. PR size: the pilot 37 files (+414 -495), unit 1 37 files
+   (+1467 -1180, of which tests +689 -248).
+
 ## Phases
 
 | Phase | Scope | Done when |
@@ -201,7 +223,7 @@ From the [core utilities pilot](../analysis/code-cleanup/core-utils.md), before 
 
 | Risk | Mitigation |
 | --- | --- |
-| Rebase pain for the unmerged branches (18 today) | Rule 8; units with no overlap first; one `core` PR at a time |
+| Rebase pain for the unmerged branches (18 today) | Units with no overlap first; one `core` PR at a time; the branch owner rebases |
 | "Dead" code reached by reflection or by name | Verify step; in-game tests; invariants on the service definitions |
 | The cleanup adds its own smell | Rule 5; `/simplify` on every unit diff |
 | Review load on the maintainer | Units of 2k to 8k lines; mechanical findings need no ruling; deletion-heavy diffs read fast |

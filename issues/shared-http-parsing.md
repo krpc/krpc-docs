@@ -25,3 +25,8 @@ in `KRPC.Server`.
 * **Namespace.** The shared layer gets its own namespace, such as `KRPC.Server.HttpProtocol`. It
   does not go in `KRPC.Server.HTTP`, which is the JSON server, and neither protocol server
   depends on the other. `AllowedOrigins` can move into it.
+
+**Found by the cleanup audit (2026-11-30).** An upgrade request with no blank line is buffered
+with no limit, and rescanned on each update, until the 3 s handshake timeout. The differences
+between the two parsers are tabled in
+[core-server-http.md](../analysis/code-cleanup/core-server-http.md).
