@@ -477,6 +477,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
+| ⬜ | Code cleanup sweep: component by component, behavior and API preserved, bugs and API smells recorded for their own PRs; pilot on `core` utilities first; picked up between features | — | [code-cleanup.md](design/code-cleanup.md) |
 | 🚧 | Autopilot test-plan gaps | [autopilot-test-gaps.md](issues/autopilot-test-gaps.md) | [autopilot/test-plan.md](design/autopilot/test-plan.md) |
 | ⬜ | NUnit 5 | [nunit-5-migration.md](issues/nunit-5-migration.md) | [build-tools/nunit-5-migration.md](design/build-tools/nunit-5-migration.md) |
 | ⬜ | Windows CI: C-nano serial transport tests, over a named pipe | [#1200](https://github.com/krpc/krpc/issues/1200) | — |

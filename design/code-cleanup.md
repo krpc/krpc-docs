@@ -1,0 +1,169 @@
+# Code cleanup sweep
+
+**Status:** proposal. Not scheduled: units are picked up as time allows, between features.
+
+A component-by-component pass over the `krpc` tree to remove the code smell built up by recent,
+largely agent-written work. It is a quality sweep: no behavior changes, no API changes and no bug
+fixes. It follows the shape of the [TODO / FIXME sweep](todo-fixme-sweep.md): a catalog of
+findings per area, a disposition for each, and small PRs merged one at a time.
+
+## Problem
+
+Since 2026-09-01 the tree took about 1,580 commits, adding 494k lines and removing 163k. Most of
+it went through `/code-review`, which hunts correctness bugs, and rarely through `/simplify`, which
+hunts duplication, dead code and wrong abstraction. The smell that review style leaves is
+predictable:
+
+ * Near-copies of a helper, written in place of extending it.
+ * Dead code left behind by a rewrite: members, parameters, fallbacks, settings, tests.
+ * Defensive code for states that cannot occur, and swallowed exceptions.
+ * Flags and special cases that patch a structure in place of fixing it.
+ * Pass-through wrappers, and interfaces with one implementation and no test seam.
+ * Sibling files that solve the same problem in different ways.
+ * Comments that restate the code, narrate its history, or run a paragraph over one line.
+
+The tree holds about 400k lines of source in six languages:
+
+| Area | Lines | Safety net |
+| --- | ---: | --- |
+| `core/src` | 34k | `//core:test`, then every server and client test |
+| `server/src` | 5k | `//server:test`, in-game tests |
+| `service/SpaceCenter` | 64k | in-game tests |
+| Other services (13) | 32k | in-game tests, with mods |
+| `client/*` (7 clients + conformance + http) | 93k | conformance suite, native tests |
+| `tools/krpctools` (incl. `game`) | 24k | goldens, `krpctools` tests |
+| `tools/build`, `release`, `deps`, `TestServer` | 15k | `//:test`, gates |
+| `experimental/ksa` | 32k | KSA tests |
+
+## Rules
+
+| # | Rule | Why |
+| --- | --- | --- |
+| 1 | **Behavior is preserved.** Each unit names an invariant, checked against a baseline taken before the first commit (see [Invariants](#invariants)). | Makes a large refactor reviewable without re-deriving behavior. |
+| 2 | **A bug found is recorded, not fixed.** It goes in the matching `issues/` file (`client-<lang>-defects.md`, a service issue) or a new one, or an `expected-failures.txt` line. A fix is its own PR. | Keeps cleanup PRs free of behavior change. |
+| 3 | **An API smell is recorded, not fixed.** Public RPCs, the wire format, generated client code and client runtime API go to [client-breaking-fixes-before-1-0.md](../issues/client-breaking-fixes-before-1-0.md) or a new issue, for the 1.0 rulings. | Breaking changes are release-gated. |
+| 4 | **Test before restructuring.** Code to be restructured that no test exercises gets a test first, in its own commit, passing on the unchanged code. | The tests are the safety net only where they reach. |
+| 5 | **Prefer, in order: delete, reuse an existing helper, move to the right layer, rename, restructure.** A new abstraction needs two users today. | Stops the cleanup adding its own smell. |
+| 6 | **Judge a change by maintainability, not line count.** Most cleanups shrink the code, and the findings file records each unit's line count as a signal. A change that adds lines is right when it reads better, such as a long method split in two or an explicit branch in place of a clever one. | Line count is a proxy, and chasing it gives dense code. |
+| 7 | **Formatting stays with the formatters.** No hand reformatting, no renames for taste. | Diff noise hides the real changes. |
+| 8 | **Skip code a planned design rewrites.** At unit start, check `RELEASE_PLAN.md` and the unmerged branches. Such code gets dead-code removal only. | Avoids rebasing other work twice. |
+| 9 | **Stay inside the design pages.** A cleanup that contradicts `doc/src/client-design*` is a proposed change to the page, raised with the user. | The pages record decisions an audit can mistake for smell. |
+| 10 | **Mind the target framework.** KSP code builds for net472 on Mono. A "simpler" modern API must exist there. | Agent suggestions default to current .NET. |
+
+### Invariants
+
+| Unit kind | Invariant against the baseline |
+| --- | --- |
+| `core`, `server` | Unit tests pass; `<assembly>.json` service definitions (from `service/build.bzl`) byte-identical for every service; clientgen and docgen goldens unchanged |
+| A service | Its `<assembly>.json` byte-identical; the in-game test files covering the touched code pass |
+| `krpctools` | Goldens unchanged (`bazel run //:update-goldens` leaves no diff); `//doc:html` output unchanged for the API pages |
+| A client | Its `:conformance` and native tests pass; its generated code for the real services unchanged |
+| Tooling | `//:test` passes; a tool's output on a fixed input unchanged where it has one |
+
+## Smell catalog
+
+The audit rubric. Each finding carries a category, `file:line`, a proposed fix, a rough line count
+removed, and a risk: **mechanical**, **structural** or **api** (rule 3).
+
+| Category | Signals | Typical fix |
+| --- | --- | --- |
+| Dead code | Unused members, parameters, settings, branches, fallbacks; tests of removed behavior | Delete |
+| Duplication | Near-copies in one file or across siblings; a variant of an existing helper | Extend the helper, delete the copy |
+| Bypassed mechanism | Hand-written equality, `FieldInfo`/`MethodInfo`, `ReadTag` outside `Encoder`, per-language equivalents | Use `Equatable`/`Hash`, `Accessor`/`ModAPI`, `Encoder` |
+| Wrong altitude | A flag or special case patching a caller; logic in the wrong layer | Fix the structure ("Fix the cause") |
+| Defensive noise | Null checks for impossible states, catch-and-ignore, validation repeated at each layer | Validate once at the boundary |
+| Indirection | One-use wrappers, pass-through layers, interfaces with one implementation | Inline |
+| Inconsistency | Siblings solving one problem differently, naming drift | Pick the better one, apply to both |
+| Oversize | Methods over ~60 lines, files over ~800 lines mixing concerns, long parameter lists | Split along the concerns |
+| Comment smell | Restates the code, history, paragraph over a line, anthropomorphism, emdashes | Rewrite to the *Code comments* rules, or delete |
+| Test smell | Duplicate tests, native tests duplicating conformance, wall-clock sleeps | After the code, in its own PR |
+| Build smell | Unused deps in `BUILD.bazel` or `.csproj`, visibility wider than its users | Trim |
+
+**Reflection hides users.** A member that looks dead may be found by name: `[KRPC*]` attributes
+read by the scanner, Unity messages (`Awake`, `Update`), `ModAPI` bindings, clientgen templates,
+KSA's assembly scanning, Python `getattr`. The verify step checks each dead-code finding against
+these.
+
+## Units and order
+
+Bottom-up by dependency, so each audit sees the cleaned helpers below it. A unit is 2k to 8k
+lines, small enough for one audit and one reviewable PR. Large areas split at audit time along
+their folders.
+
+| Wave | Unit | Notes |
+| --- | --- | --- |
+| 0 | Pilot: `core/src/Utils`, `IO`, `Configuration.cs` (~4.7k) | Smallest well-tested unit; tunes the process |
+| 1 | `core/src/Server`: HTTP and WebSockets | Takes in [shared-http-parsing.md](../issues/shared-http-parsing.md) |
+| 1 | `core/src/Server`: TCP, LocalSocket, SerialIO, Message, ProtocolBuffers, base classes | |
+| 1 | `core/src/Service`: Scanner, `TypeUtils`, `TypeSpec`, messages | Invariant: every `<assembly>.json` |
+| 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
+| 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Rule 8: tick control rewrites the update loop; dead code only |
+| 2 | `server/src` | In-game smoke test |
+| 2 | `experimental/ksa` server | KSA releases from `release/0.8`; `main` merges back at 1.0 |
+| 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; inheritance stack touches clientgen (rule 8) |
+| 3 | `tools/TestServer` | |
+| 4 | One unit per client: Python, C#, JavaScript, C++, Java, C-nano, Lua | Read the client's design page and `*-defects.md` issue first |
+| 4 | `client/conformance` and `client/http` | After the clients |
+| 5 | `service/SpaceCenter`, about eight units by folder | In-game tests per unit; ask before each run |
+| 5 | MechJeb, UI, Drawing | One unit each |
+| 5 | The other ten services, in two units | Mod sets group the in-game runs |
+| 6 | `experimental/ksa` services, `tools/build`, `tools/release`, `tools/deps`, `tools/krpctools/game`, `doc/src/scripts` | |
+
+Wave 1 goes in order, one PR at a time, as every later unit builds on `core`. From wave 3 on,
+units are independent leaves off `main`: several slots can audit and fix at once, and their PRs
+queue together.
+
+The sweep runs between features, one unit at a time. A unit is audited and fixed in one go, so
+its findings do not go stale against a moving `main`. Each PR is small: one unit, or less when
+a unit's fixes split cleanly.
+
+## Per-unit procedure
+
+| Step | What | Output |
+| --- | --- | --- |
+| 1. Prepare | Branch `cleanup-<unit>` off `main`. List unmerged branches and `RELEASE_PLAN.md` rows touching the unit; mark skip zones (rule 8). Read the unit's open issues. Take the invariant baseline. | Header of the findings file |
+| 2. Audit | Read-only. Reviewers over the unit, one per ~1.5k lines, each with the rubric and the `krpc/CLAUDE.md` *Code* and *Code comments* rules. One more reviewer reads the unit's file list and public members whole, for duplication across files that per-file reviewers miss. | Raw findings |
+| 3. Verify | Each finding checked against the code by a reviewer that did not raise it: is it real, is the member reached by reflection (above), does a design page or a comment explain it. | `analysis/code-cleanup/<unit>.md` |
+| 4. Rule | Mechanical findings proceed. The user rules on structural and api ones. | Disposition per finding |
+| 5. Fix | Tests first (rule 4). Then one commit per category, or per finding when structural. Targeted tests after each commit. | Commits |
+| 6. Check | Invariants against the baseline. `/simplify` and `/code-review` on the branch diff. In-game tests for KSP-facing units, asked for each time. `tools/gates.py`. | Green gates |
+| 7. Docs | The *Keeping the docs current* table, chiefly the client design pages that name internals. | Doc edits in the same commits |
+| 8. PR | Labels `enhancement` plus components. No changelog fragment: no user-facing change. Record the PR here and in the findings file. | PR |
+
+**Findings file.** Each finding ends as **fixed** (PR), **deferred** (issue or expected failure)
+or **rejected** (reason). Rejected findings stay listed, so the next audit does not raise them
+again. Code whose reason an audit missed gets a short comment saying it.
+
+**Tooling.** `/simplify` and `/code-review` review a diff, so they serve step 6. The audit (steps
+2 and 3) needs its own fixed prompt, so each slot runs the same rubric. Phase 0 puts the rubric
+and the procedure in a `cleanup-audit` skill under `~/.claude/skills/`, beside `update-ksa`.
+Optional aids, run from the scratchpad and never gates: the C# unused-member analyzers
+(`IDE0051`, `IDE0052`) in a one-off `dotnet build`, `vulture` for Python, `jscpd` for
+duplication across languages, and `git log` churn to rank files.
+
+## Phases
+
+| Phase | Scope | Done when |
+| --- | --- | --- |
+| 0 | `cleanup-audit` skill; the pilot unit through all eight steps | Pilot merged; this doc updated with its finding yield, false-positive rate, PR size and any rubric changes |
+| 1 | Waves 1 and 2: `core`, `server`, KSA server | All units merged |
+| 2 | Waves 3 and 4: `krpctools`, clients | All units merged |
+| 3 | Waves 5 and 6: services and tooling | All units merged |
+| 4 | Test smell: one PR per area the earlier phases found test findings in | Decide then whether any audit aid becomes a gate |
+
+## Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| Rebase pain for the unmerged branches (18 today) | Rule 8; units with no overlap first; one `core` PR at a time |
+| "Dead" code reached by reflection or by name | Verify step; in-game tests; invariants on the service definitions |
+| The cleanup adds its own smell | Rule 5; `/simplify` on every unit diff |
+| Review load on the maintainer | Units of 2k to 8k lines; mechanical findings need no ruling; deletion-heavy diffs read fast |
+| A cleaned API idiom unavailable on net472 or Mono | Rule 10; the build and in-game tests |
+
+## Decisions
+
+ * **Not scheduled.** Features come first, and units are picked up as time allows. Units done
+   before the 1.0 split also feed their API smells into the 1.0 rulings.
+ * **Small PRs.** One PR per unit at most, split further when the fixes allow.
+ * **Line count is a signal, not a requirement** (rule 6).
