@@ -117,6 +117,38 @@ The sweep runs between features, one unit at a time. A unit is audited and fixed
 its findings do not go stale against a moving `main`. Each PR is small: one unit, or less when
 a unit's fixes split cleanly.
 
+### Before the `release/0.8` cut
+
+Ruled 2026-11-30. `release/0.8` carries what KSA needs for 0.8 clients: `core/`,
+`experimental/ksa/`, clientgen and the protocol. Cleanup there after the cut would conflict when
+the branch merges forward at 1.0. So the pilot and all of wave 1 (`core`) land on `main` before
+the cut, and `core` then matches on both branches. The cut, and with it the first 1.0 break, waits
+for them. Each unit stacks on the one before and goes up one at a time.
+
+| # | Unit | Lines | Branch | Status |
+| --- | --- | ---: | --- | --- |
+| 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Built, gates pass, local |
+| 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | | |
+| 2 | The other transports and the top-level `Server` files | 6.7k | | |
+| 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | ~9k | | |
+| 4-5 | `Service/KRPC`: the expression builder, then the `KRPC` service | 8.1k | | |
+| 6 | `Core.cs`, dead code only (tick control rewrites it) | 1.2k | | |
+
+### KSP-only stack
+
+KSP-only code is not on `release/0.8`, so it can run before or after the cut, on top of wave 1.
+UI, Drawing and InfernalRobotics wait for the inheritance stack, which rewrites them.
+
+| # | Unit | Lines |
+| --- | --- | ---: |
+| 1 | `server/src` | 4.1k |
+| 2 | SpaceCenter `AutoPilot/` | 4.1k |
+| 3 | SpaceCenter `ExtensionMethods/`, `ExternalAPI/`, `Lifetime/` | 4.7k |
+| 4-5 | SpaceCenter `Services/Parts/`, two units | 11.7k |
+| 6-8 | SpaceCenter `Services/`, the rest, about three units | 17k |
+| 9 | MechJeb | 6.4k |
+| 10-11 | KAC, KER, RemoteTech, ScanSat, Trajectories, DockingCamera, LiDAR, RasterPropMonitor, Debug, two units | 12k |
+
 ## Per-unit procedure
 
 | Step | What | Output |
