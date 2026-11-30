@@ -130,7 +130,7 @@ for them. Each unit stacks on the one before and goes up one at a time.
 | --- | --- | ---: | --- | --- |
 | 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Built, local, 13 commits; gates pass on 98c95f593e; in game 514 of 518 passed (one known SCANsat flake, passed on rerun) on every `ModAPI` integration and server side functions (2026-11-30). Next: its PR |
 | 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Built, local, 28 commits on the pilot, two rounds of rulings; gates pass on 6206cab3e4, 110 in-game tests pass. After the pilot merges: rebase onto `main`, PR |
-| 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.7k | | |
+| 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.6k | `cleanup-core-server-transports` | Built, local, 24 commits on unit 1: the cleanup, then eleven of its thirteen bugs fixed (ruled); gates pass on 76795970bc, 710 in-game tests pass (2026-11-30). After unit 1 merges: rebase onto `main`, PR |
 | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | ~9k | | |
 | 4-5 | `Service/KRPC`: the expression builder, then the `KRPC` service | 8.1k | | |
 | 6 | `Core.cs`; tick control rewrites it, so its design docs follow (rule 8) | 1.2k | | |
@@ -208,6 +208,18 @@ From [unit 1](../analysis/code-cleanup/core-server-http.md), HTTP and WebSockets
  * **False positives.** None of the about 50 unit 1 findings failed verification, and review
    rejected two of its own. PR size: the pilot 37 files (+414 -495), unit 1 37 files
    (+1467 -1180, of which tests +689 -248).
+
+From [unit 2](../analysis/code-cleanup/core-server-transports.md), the transports:
+
+ * **Yield.** Six reviewers on 6.6k lines raised about 85 findings; three failed verification
+   (a used constructor, a qualified name that avoids an ambiguity, a helper that saves nothing).
+   The user ruled on 13, all as recommended but one. Source shrank by 240 lines while three
+   shared pieces were added.
+ * **Review the ruled behavior change as hard as the cleanup.** `/simplify`'s altitude reviewer
+   found the new 64 KiB limit missed fragmented WebSockets requests, and `/code-review` found a
+   serial case it refuses wrongly.
+ * **Fold review fixes with `git commit --fixup`; a later commit that rewrites the same lines
+   conflicts on the autosquash.** Check the final tree against the one before the rebase.
 
 ## Phases
 

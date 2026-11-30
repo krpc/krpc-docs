@@ -4,8 +4,11 @@ Unit 2 of the [code cleanup sweep](../../design/code-cleanup.md). It also takes 
 of [core-server-http-defects.md](../../issues/core-server-http-defects.md) (the handshake size
 limit, ruled for this unit) and D7 of [unit 1](core-server-http.md) (one `HalfClose` fallback).
 
-**Status:** audited and verified on branch `cleanup-core-server-transports`, on
-`cleanup-core-server-http` (unmerged). Ruled 2026-11-30.
+**Status:** built and reviewed on branch `cleanup-core-server-transports`, 17 commits on
+`cleanup-core-server-http` (unmerged), not pushed. Ruled 2026-11-30. After the cleanup, gates
+passed on 7163951842 and 710 in-game tests on 12 games. With the eleven bug fixes, 24 commits:
+gates pass on 76795970bc, and the same 710 in-game tests pass (every client's non-slow doc
+examples, over TCP/IP and WebSockets, 2026-11-30).
 
 ## Scope
 
@@ -41,6 +44,10 @@ Ruled 2026-11-30, every recommendation taken:
  * **Structure.** All four: held errors in `Poll`, `OutputStream`, the `TypeSpec.Kind` switch, the
    start event.
 
+**Bugs.** Ruled 2026-11-30, after the reviews: eleven of the thirteen recorded bugs are fixed in
+this branch, each in its own commit with a test, after the cleanup commits. The 16 MiB response
+cliff (with C8) and the session message limit (a design) stay in the issue.
+
 ## Findings
 
 Ids are those of the six reviewers: A (Message, Delimited, Transport), B (ProtocolBuffers),
@@ -62,10 +69,10 @@ merged.
 | F12 | `Message.Connection` | Duplication | Paired failure blocks: log then close, in `ReceiveHandshake`/`ReadAhead` and `TryWrite`/`TrySend`; the "Failed to parse a message" prefix four times | Fix, log texts kept |
 | F10, C3 | `SerialIO.Connection` | Wrong altitude | `StallTimeout` override where `Message.Server.StallTimeout` exists; `TimesHandshake` and `EndsByClosing` always equal | Fix: set in `SerialIO.Server`; one flag |
 | B1 | `StreamUpdateMessage.Set`, `MessageExtensions` | Duplication | The `ProcedureResult` conversion twice | Fix: one `Fill` |
-| B4 | `MessageExtensions` | Duplication | `new ProcedureCall (...)` from a schema call three times | Fix |
+| B4 | `MessageExtensions` | Duplication | `new ProcedureCall (...)` from a schema call three times | Rejected: each site sets other fields, so a helper saves nothing |
 | B5 | `MessageExtensions.ToMessage` | Indirection | A public overload forwarding `false` | Fix: optional parameter |
 | B6 | `MessageExtensions.ToProtobufMessage (IMessage)` | Indirection | A one-branch dispatcher with one caller | Fix |
-| B7 | `Encoder` | Duplication | The null-at-position check before each `EncodeItem` | Fix, error text kept |
+| B7 | `Encoder` | Duplication | The null-at-position check before each `EncodeItem` | Rejected: passing each position's text parts costs more than the two lines it saves |
 | B8 | `Encoder.EncodeObject` | Defensive noise | Null check on every nested call; only the top level needs it | Fix |
 | B9 | `Encoder`, `StreamUpdateMessage` | Inconsistency | Tags written as shifts and a literal size; elsewhere `WireFormat` | Fix |
 | B10 | `Encoder` decoders | Inconsistency | `GetConstructor (...).Invoke` beside `Activator.CreateInstance` | Fix |
@@ -83,7 +90,7 @@ merged.
 | D16 | `UnixSocket`, `UnixEndPoint`, `LocalSocketServer` | Comment smell | Anthropomorphism, "nothing"/"rather than", a second paragraph restating the docs page | Fix, against `localsocket.rst` |
 | D17 | `LocalSocket.Protocol`, `SerialIO.Protocol` | Inconsistency | `Create (values)` where the base says `settings` | Fix |
 | E3 | `Setting.Port` | Duplication | `Setting.Integer` with fixed bounds | Fix, error text kept |
-| E4, E12, E13 | `ProtocolDescriptor`, `ProtocolVersion`, `CallQueue` | Duplication | Value-or-default three times; one message built twice; `System.Exception` | Fix |
+| E4, E12, E13 | `ProtocolDescriptor`, `ProtocolVersion`, `CallQueue` | Duplication | Value-or-default three times; one message built twice; `System.Exception` | Fix; `System.Exception` stays, as `KRPC.Service.Messages.Exception` makes `Exception` ambiguous there |
 | E7 | `DisconnectReason` | Comment smell | Cast by ordinal to the wire enum, with no comment | Fix: explicit values |
 
 ### Rulings needed
@@ -113,6 +120,40 @@ merged.
 | E14 | `IClient<T> : IEquatable` makes every transport write `Equals`: documented transport API, for a major `KRPC.Core` version |
 | `core/BUILD.bazel` | Its `internals_visible_to` list copies `InternalsVisibleTo.cs`: the tooling unit |
 | `TypeUtils.SerializeType` | Same chain as B3, for the Service unit |
+
+## Review
+
+`/simplify` (four reviewers) and `/code-review` at high ran on the branch diff.
+
+| Finding | Outcome |
+| --- | --- |
+| The 64 KiB limit counted buffered bytes, and a WebSockets request sent in fragments collected outside the buffer | Fixed: the fragment check takes the handshake limit, with a test; status 1009, documented |
+| `ReadAvailable`'s capacity check could throw in read-ahead, which the old loop never reached | Fixed: checked only for an unlimited read |
+| A duplicate test assertion, two unused usings, a leftover `volatile`, the base's event docs, callers restating the buffer capacity | Fixed |
+| A serial session ended mid-message leaves the tail for the 64 KiB handshake check | Recorded as a defect: clearing the buffer at a session end drops a queued connection request |
+| A disconnect before the handshake through `EndWith`; the stall drop on every transport | Rejected: a drain in place of a close on sockets; WebSockets' drain parses frames from the buffer |
+| `EncodeBuffers` owning the push and pop | Rejected: needs a state tuple or a closure on the hot path |
+| `Disconnect`'s `raise` flag split in two | Rejected: reorders log lines |
+| Equality overrides that restate `object` | Rejected: match `Message.Client` and `HTTP.Session` |
+| `static readonly` tags; resets on a new result; doubling peak memory | Negligible, left |
+| A changelog entry for the internal server classes | Rejected: undocumented members (ruled 2026-11-30) |
+| A listener ended by one failed accept; a local socket left open on a failed bind | Pre-existing, recorded |
+
+## Result
+
+68 files, +1045 -1135 lines: source +867 -1106, tests +166 -27. One test commit came first: no
+test reached the reader thread's read-ahead or every wire type code. The one user-facing change,
+the 64 KiB connection request limit, has changelog entries for both mods.
+
+## Bug fixes
+
+Eleven bugs fixed after the cleanup, each with a test that fails before it: `TCPServer.Info` (two),
+a listener ended by one failed accept, start and stop failures of a socket server (three), the
+serial session leftover (folded into the 64 KiB commit, which added it), the game-thread failure
+path, the unlocked unsent length (no test: a race), the serial start and invalid settings (with
+stop bits None), and the nullable item decode error. `/code-review` at high on them found a
+restart race after a timed-out stop and an accept failure outside the caught types, both fixed,
+and two new defects, recorded. The fixes add changelog entries for both mods.
 
 ## Bugs
 
