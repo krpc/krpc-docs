@@ -1,5 +1,7 @@
 # SpaceCenter part members: defects found by the editor audit
 
+**Status:** done, merged as [PR #1436](https://github.com/krpc/krpc/pull/1436) (2026-11-30).
+
 The audit behind [part classes in the editor](../design/services/part-classes-in-the-editor.md)
 found these defects in part members. Each predates that work, and none blocks it. The evidence is
 in [analysis/part-classes-editor-audit.md](../analysis/part-classes-editor-audit.md). Nothing here

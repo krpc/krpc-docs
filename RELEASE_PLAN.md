@@ -307,14 +307,14 @@ on protocol version 2, so 0.8 clients keep working: see
 | --- | --- | --- | --- |
 | ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md) | — |
-| ⬜ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | — | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
+| ✅ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | PRs #1429 to #1433 | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 
 ### Services
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
-| ⬜ | SpaceCenter part members: seven defects found by the editor audit, such as `Thruster.InitialThrustPosition` on a thruster with no gimbal and velocity against a part frame in the editor | [spacecenter-part-member-defects.md](issues/spacecenter-part-member-defects.md) | — |
+| ✅ | SpaceCenter part members: seven defects found by the editor audit, such as `Thruster.InitialThrustPosition` on a thruster with no gimbal and velocity against a part frame in the editor | [spacecenter-part-member-defects.md](issues/spacecenter-part-member-defects.md), done by PR #1436 | — |
 | ⬜ | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Takes over PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md) | — |
 
 ### Tests
