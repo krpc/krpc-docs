@@ -1,7 +1,8 @@
 # Code cleanup sweep
 
 **Status:** in progress. Wave 1 (`core`) lands before the `release/0.8` cut, one PR at a time: the
-pilot and unit 1 are built and local (2026-11-30). Later units are picked up between features.
+pilot and units 1 to 3 are built, stacked, and on the private remote as `cleanup-core-service`
+(2026-11-30). Later units are picked up between features.
 
 A component-by-component pass over the `krpc` tree to remove the code smell built up by recent,
 largely agent-written work. It is a quality sweep: no behavior changes, no API changes and no bug
@@ -41,7 +42,7 @@ The tree holds about 400k lines of source in six languages:
 | # | Rule | Why |
 | --- | --- | --- |
 | 1 | **Behavior is preserved.** Each unit names an invariant, checked against a baseline taken before the first commit (see [Invariants](#invariants)). | Makes a large refactor reviewable without re-deriving behavior. |
-| 2 | **A bug found is recorded, not fixed.** It goes in the matching `issues/` file (`client-<lang>-defects.md`, a service issue) or a new one, or an `expected-failures.txt` line. A fix is its own PR. | Keeps cleanup PRs free of behavior change. |
+| 2 | **A bug found is recorded, not fixed, in the cleanup commits.** It goes in the matching `issues/` file (`client-<lang>-defects.md`, a service issue) or a new one, or an `expected-failures.txt` line. The user rules which to fix in the unit's branch: each after the cleanup commits, in a commit of its own with a test that fails before it and its changelog entry. The rest wait for a PR of their own. | Keeps the cleanup commits free of behavior change. |
 | 3 | **An API smell is recorded, not fixed.** The documented API is what the docs site documents: a public member it does not document was never meant for third parties, and may go. Public RPCs, the wire format, generated client code and client runtime API go to [client-breaking-fixes-before-1-0.md](../issues/client-breaking-fixes-before-1-0.md) or a new issue, for the 1.0 rulings. | Breaking changes are release-gated. |
 | 4 | **Test before restructuring.** Code to be restructured that no test exercises gets a test first, in its own commit, passing on the unchanged code. | The tests are the safety net only where they reach. |
 | 5 | **Prefer, in order: delete, reuse an existing helper, move to the right layer, rename, restructure.** A new abstraction needs two users today. | Stops the cleanup adding its own smell. |
@@ -131,7 +132,7 @@ for them. Each unit stacks on the one before and goes up one at a time.
 | 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Built, local, 13 commits; gates pass on 98c95f593e; in game 514 of 518 passed (one known SCANsat flake, passed on rerun) on every `ModAPI` integration and server side functions (2026-11-30). Next: its PR |
 | 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Built, local, 28 commits on the pilot, two rounds of rulings; gates pass on 6206cab3e4, 110 in-game tests pass. After the pilot merges: rebase onto `main`, PR |
 | 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.6k | `cleanup-core-server-transports` | Built, local, 24 commits on unit 1: the cleanup, then eleven of its thirteen bugs fixed (ruled); gates pass on 76795970bc, 710 in-game tests pass (2026-11-30). After unit 1 merges: rebase onto `main`, PR |
-| 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | ~9k | | |
+| 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | 8.0k | `cleanup-core-service` | Built, on the private remote, 28 commits on unit 2: the cleanup, then eleven of its fourteen bugs fixed (ruled); gates pass on 9d5fb5876, 753 in-game tests pass (2026-11-30). After unit 2 merges: rebase onto `main`, PR |
 | 4-5 | `Service/KRPC`: the expression builder, then the `KRPC` service | 8.1k | | |
 | 6 | `Core.cs`; tick control rewrites it, so its design docs follow (rule 8) | 1.2k | | |
 
@@ -220,6 +221,26 @@ From [unit 2](../analysis/code-cleanup/core-server-transports.md), the transport
    serial case it refuses wrongly.
  * **Fold review fixes with `git commit --fixup`; a later commit that rewrites the same lines
    conflicts on the autosquash.** Check the final tree against the one before the rebase.
+
+From [unit 3](../analysis/code-cleanup/core-service.md), the Service layer:
+
+ * **Yield.** Seven reviewers on 8.0k lines raised about 95 findings; one failed verification
+   (D8, which a test could not reach without disturbing shared fixtures). The user ruled on 13,
+   all as recommended; two went to the `KRPC` service unit. The cleanup shrank source by 680
+   lines. Of fourteen bugs, eleven were fixed in the branch (ruled), one with a conformance test.
+ * **Batches of fixes by agents.** Four sequential agents (mechanical, call path, scanner, larger
+   moves) with one brief carrying the rules and the three checks, each diff read before the
+   next. The checks after every commit caught nothing late.
+ * **Moving validation is an error-order change.** Validating once at the boundary shifts which
+   error a double fault reports: which of two faults in one member is named first. Ruled a
+   non-issue (2026-11-30): record such cases in the findings file, with no ruling needed.
+ * **Invalid fixtures need their own assembly.** Every type in `core/test` is scanned, and its
+   scan must report no errors, so tests of scan errors live in `core/test-scan`.
+ * **Check a type's access before calling it API.** The audit kept `RPCException`'s constructors
+   as documented service-author API: the class is internal, and the docs name the
+   `KRPCException` attribute. Grep the declaration, not the name.
+ * **An overload in a shared test fixture breaks tests that look a member up by name.** A test
+   needing one gets its own fixture, or the finding goes.
 
 ## Phases
 

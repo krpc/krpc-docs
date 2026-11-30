@@ -5,7 +5,12 @@ deferred: `TypeUtils.SerializeType` repeats the `IsA*` chain that `MessageExtens
 with a switch on `TypeSpec.Kind`.
 
 **Status:** audited and verified on branch `cleanup-core-service`, stacked on
-`cleanup-core-server-transports` (unit 2, unmerged). Ruled 2026-11-30.
+`cleanup-core-server-transports` (unit 2, unmerged), not pushed. Ruled 2026-11-30. After the
+cleanup (18 commits), gates passed on 53de67192 and 753 in-game tests on 12 games: every client's
+non-slow doc examples, and SpaceCenter's game scene, server side function and stream game state
+tests. With the ten bug fix commits, 28 commits: gates pass on 9d5fb5876, and the same 753 pass
+(the C-nano `WarpFactor` example failed once, printing a maximum warp of 0, and passed three
+reruns) (2026-11-30).
 
 ## Scope
 
@@ -111,7 +116,65 @@ documentation), E (`Services`, handlers, problems, game state), F (streams, cont
 | D6, G10 | The nine `Messages` description classes, a copy layer filled by `KRPC.GetServices`: the `KRPC` service unit (ruled) |
 | B4 | One value walker for `ParameterSignature.CheckEnumerationValues` and `Expression.CheckNoNulls`: the `KRPC` service unit (ruled) |
 
+## Review
+
+`/simplify` (four reviewers) and `/code-review` at high ran on the unit's diff
+(`76795970bc..HEAD`).
+
+| Finding | Outcome |
+| --- | --- |
+| `ValidateDeclaringService` paired with each type validator at 12 call sites | Fixed: the validators run it |
+| Each type still validated twice per scan; the class again per member | Fixed: the scanner validates, `ServiceSignature.Add*` and the member validators do not |
+| `DeclaredServiceName` a copy of `AttributeUtils.GetServiceName`; the type union built twice; two accessor handler builders; a two-branch handler constructor; auto-properties as fields; the identifier pattern left behind; `Event ()` and `EventStream ()` constructors | Fixed |
+| `rate != 0` read as `delay != 0` | Reverted: differs for an infinite rate |
+| One `GetTypeServiceName (Type)` for the four kinds | Rejected: each kind reads its own attribute on a type that carries two |
+| Look up a thrown exception among the scanned signatures; reshape `CheckArguments` | Rejected: changes behavior (which error a client gets) |
+| One stream helper for `KRPC.AddStream` | The `KRPC` service unit |
+| A getter on an unscanned type gives a `NullReferenceException` | Rejected: run-time callers only see scanned types |
+| A changelog entry for the internal members | Rejected: undocumented members (ruled 2026-11-30) |
+| A note that names the kept enumeration message | Reworded to state the defect |
+| `HandleException` throwing on a dropped exception type | Pre-existing, recorded |
+
+**Error order.** Three double faults now report the other error first: a class with both a bad
+`[Obsolete]` cref and a bad `RequiresMod`; a doc cref to a class property with both bad ids and
+a bad class; and a doc cref to an exception nested in an invalid service, which is now dropped
+from the crefs. Each needs two faults in one member, each of which already fails the scan. Ruled 2026-11-30: accepted,
+no change needed.
+
+## Result
+
+64 files, +1950 -2653 lines: source +1686 -2370, tests +264 -283. One test commit came first:
+`SerializeType` had no case for most value codes or a nullable position. `TypeUtils.cs` is split
+into `TypeUtils` (types, 336 lines), `AttributeUtils` (337) and `ValidationUtils` (477).
+`ScanError` and `TypeSignature` are new; `StreamContinuation`, `IProcedureHandler` and two
+handler classes are gone.
+
+## Bug fixes
+
+Ten commits after the cleanup, each with a test that fails before it (the documentation index,
+a speed change, has none): a service nested in a plain class, the enumeration and `GetNullable`
+messages, the four message types, the seven-item tuple limit, a default value that cannot be
+created, a cref to an overloaded method and CDATA (one commit), the first error in throw mode,
+the documentation index, an exception type the scan left out, and a call that throws after a
+yield. The last is a client-visible change, with a conformance test that all seven clients pass
+and a TestService procedure. The fixes that change behavior have changelog entries for both mods.
+
+ * **Test assembly.** The invalid service fixtures are in `core/test-scan`, an assembly of its own,
+   as every type in the main test assembly is scanned and its scan must report no errors.
+ * **Documentation index.** The lookup saves about 0.1 s of the SpaceCenter scan under `dotnet`.
+   With tiered compilation on, the tool's run time varies between 1.2 and 2.6 s, so the median
+   is not a clean measurement; the game runs on Mono.
+ * **Left unused by the yield fix.** Nothing wraps an exception in `RPCException` any more, so its
+   three wrapping constructors (with F10, first rejected in the belief that the class is
+   documented: it is internal, and the docs name the `KRPCException` attribute) and the
+   inner-exception unwrap in `HandleException` and `IsHeld` are deleted with it.
+
 ## Bugs
+
+**Ruled 2026-11-30:** eleven of the fourteen are fixed in this branch, each in its own commit with
+a test, after the cleanup commits. Left in the issue: the mapped exception rescan (caching changes
+which crefs resolve), the NaN and negative stream rates (an RPC check, for the `KRPC` service
+unit), and the argument masks past 31 parameters (no procedure has that many).
 
 Recorded in [core-service-defects.md](../../issues/core-service-defects.md), not fixed here. The
 scene error of a server side function is already
@@ -122,7 +185,6 @@ scene error of a server side function is already
 | Finding | Why |
 | --- | --- |
 | D8: `TryResolveMember`'s `GetMethod` with a filtered fallback | Rule 4 needs a test of an overloaded name first, and an overload in the shared test service breaks nine tests that look the method up by name (it also confirmed the cref bug, recorded) |
-| F10: unused `RPCException` constructors | `RPCException` is documented service-author API (`attributes.rst`) |
 | G18: `GameSceneUtils.Serialize` through `Naming.UpperSnakeCase` | The wire names are a fixed list; the explicit table reads as one |
 | F5, larger: drop the single-call case of `RequestContinuation` | Avoids two allocations per request on purpose |
 | G11, first half: resolve crefs in one helper | `DocumentationExtensionsTest` relies on raw crefs from non-kRPC types; it moves eight calls to twelve |
