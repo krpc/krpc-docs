@@ -2,7 +2,10 @@
 
 The pilot unit of the [code cleanup sweep](../../design/code-cleanup.md).
 
-**Status:** built and reviewed on branch `cleanup-core-utils`, 11 commits, not pushed. In game, 66 tests passed: SpaceCenter server side functions, KerbalEngineerRedux and InfernalRobotics (2026-11-30).
+**Status:** built and reviewed on branch `cleanup-core-utils`, 13 commits, not pushed. Gates pass on
+98c95f593e (2026-11-30). In game, after the restructure: 514 of 518 passed on 12 games across every
+`ModAPI` integration's tests and SpaceCenter server side functions, 3 skipped, and the known SCANsat
+`test_state_out_of_range` flake passed on rerun (2026-11-30).
 
 ## Scope
 

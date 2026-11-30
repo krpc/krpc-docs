@@ -128,8 +128,8 @@ for them. Each unit stacks on the one before and goes up one at a time.
 
 | # | Unit | Lines | Branch | Status |
 | --- | --- | ---: | --- | --- |
-| 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Built, local, 13 commits. Before its PR: gates on its own tip (rewritten 2026-11-30), in game after the restructure |
-| 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Built, local, 28 commits on the pilot, two rounds of rulings; gates and 110 in-game tests pass. After the pilot merges: rebase onto `main`, PR |
+| 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Built, local, 13 commits; gates pass on 98c95f593e; in game 514 of 518 passed (one known SCANsat flake, passed on rerun) on every `ModAPI` integration and server side functions (2026-11-30). Next: its PR |
+| 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Built, local, 28 commits on the pilot, two rounds of rulings; gates pass on 6206cab3e4, 110 in-game tests pass. After the pilot merges: rebase onto `main`, PR |
 | 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.7k | | |
 | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | ~9k | | |
 | 4-5 | `Service/KRPC`: the expression builder, then the `KRPC` service | 8.1k | | |
