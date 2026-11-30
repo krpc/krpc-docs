@@ -426,6 +426,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Share the HTTP request parsing and response writing of the WebSockets and HTTP servers | [shared-http-parsing.md](issues/shared-http-parsing.md) | — |
+| ⬜ | Core utilities: four small defects found by the cleanup audit, such as truncated UTF-8 checks failing on a trailing control character | [core-utils-defects.md](issues/core-utils-defects.md) | — |
 | ⬜ | HTTP gateway performance: `--steps` for HTTP, a turnaround history per caller | [http-performance.md](issues/http-performance.md) | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 | ⬜ | Reject a string argument holding invalid UTF-8 in the KSP mod; measure the cost first | [invalid-utf8-arguments.md](issues/invalid-utf8-arguments.md) | — |
 | ⬜ | Find out what users see with a mismatched client, server or service, per client; document the symptoms in the docs | [client-server-mismatch.md](issues/client-server-mismatch.md) | [protocol-compatibility.md](design/protocol-compatibility.md) |

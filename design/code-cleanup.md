@@ -41,7 +41,7 @@ The tree holds about 400k lines of source in six languages:
 | --- | --- | --- |
 | 1 | **Behavior is preserved.** Each unit names an invariant, checked against a baseline taken before the first commit (see [Invariants](#invariants)). | Makes a large refactor reviewable without re-deriving behavior. |
 | 2 | **A bug found is recorded, not fixed.** It goes in the matching `issues/` file (`client-<lang>-defects.md`, a service issue) or a new one, or an `expected-failures.txt` line. A fix is its own PR. | Keeps cleanup PRs free of behavior change. |
-| 3 | **An API smell is recorded, not fixed.** Public RPCs, the wire format, generated client code and client runtime API go to [client-breaking-fixes-before-1-0.md](../issues/client-breaking-fixes-before-1-0.md) or a new issue, for the 1.0 rulings. | Breaking changes are release-gated. |
+| 3 | **An API smell is recorded, not fixed.** The documented API is what the docs site documents: a public member it does not document was never meant for third parties, and may go. Public RPCs, the wire format, generated client code and client runtime API go to [client-breaking-fixes-before-1-0.md](../issues/client-breaking-fixes-before-1-0.md) or a new issue, for the 1.0 rulings. | Breaking changes are release-gated. |
 | 4 | **Test before restructuring.** Code to be restructured that no test exercises gets a test first, in its own commit, passing on the unchanged code. | The tests are the safety net only where they reach. |
 | 5 | **Prefer, in order: delete, reuse an existing helper, move to the right layer, rename, restructure.** A new abstraction needs two users today. | Stops the cleanup adding its own smell. |
 | 6 | **Judge a change by maintainability, not line count.** Most cleanups shrink the code, and the findings file records each unit's line count as a signal. A change that adds lines is right when it reads better, such as a long method split in two or an explicit branch in place of a clever one. | Line count is a proxy, and chasing it gives dense code. |
@@ -128,7 +128,7 @@ a unit's fixes split cleanly.
 | 5. Fix | Tests first (rule 4). Then one commit per category, or per finding when structural. Targeted tests after each commit. | Commits |
 | 6. Check | Invariants against the baseline. `/simplify` and `/code-review` on the branch diff. In-game tests for KSP-facing units, asked for each time. `tools/gates.py`. | Green gates |
 | 7. Docs | The *Keeping the docs current* table, chiefly the client design pages that name internals. | Doc edits in the same commits |
-| 8. PR | Labels `enhancement` plus components. No changelog fragment: no user-facing change. Record the PR here and in the findings file. | PR |
+| 8. PR | Labels `enhancement` plus components. No changelog fragment: removing or narrowing an undocumented public member is no user-facing change. Record the PR here and in the findings file. | PR |
 
 **Findings file.** Each finding ends as **fixed** (PR), **deferred** (issue or expected failure)
 or **rejected** (reason). Rejected findings stay listed, so the next audit does not raise them
@@ -140,6 +140,20 @@ and the procedure in a `cleanup-audit` skill under `~/.claude/skills/`, beside `
 Optional aids, run from the scratchpad and never gates: the C# unused-member analyzers
 (`IDE0051`, `IDE0052`) in a one-off `dotnet build`, `vulture` for Python, `jscpd` for
 duplication across languages, and `git log` churn to rank files.
+
+## Pilot notes
+
+From the [core utilities pilot](../analysis/code-cleanup/core-utils.md), before its PR:
+
+ * **Yield.** Three audit reviewers on 2.8k lines raised about 35 findings. The verify step
+   dropped few, and the user ruled on four. Source shrank by 160 lines.
+ * **Review catches what the fixes add.** `/simplify` found closures allocating on per-frame UI
+   paths. `/code-review` found a changed log message.
+ * **Log text is behavior** under rule 1. A general fix that rewords a warning is a change.
+ * **Check that the invariant compares something.** The first service definition check matched
+   no files and passed. The skill carries a script that counts what it compares.
+ * **Undocumented public members are not API.** They were never meant for third parties, so
+   removing one takes no changelog entry (ruled 2026-11-30).
 
 ## Phases
 
