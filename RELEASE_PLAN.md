@@ -385,6 +385,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
+| ⬜ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items | — | [server/server-window-polish.md](design/server/server-window-polish.md) |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 | ⬜ | Call cancellation and deadlines, after request ids. `Cancel` for an overtakeable request lands in 1.0 with operations (PR 5 of tick control) | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
