@@ -4,7 +4,7 @@ A procedure called outside its game scene throws a different exception depending
 
 | Called from | Exception | Client sees |
 | --- | --- | --- |
-| An RPC or an ordinary stream (`Services.Invoke`, `ExecuteCallInto`) | `KRPC.UnsupportedSceneException` | The typed exception |
+| An RPC or an ordinary stream (`Services.ExecuteCallInto`) | `KRPC.UnsupportedSceneException` | The typed exception |
 | A server side function (`Services.CheckExpressionAvailable`) | A plain `RPCException` | An error with no exception type |
 
 The mismatch has no purpose. A function never pauses on any exception. `FunctionStream` ends on every exception, and `KRPC.AddEvent` builds its `EventStream` with `canBeHeld` false. An `ObjectNotLoadedException` inside a function is already the typed exception, and the guides show a function catching it by name.

@@ -44,7 +44,7 @@ of that client.
 ## Identifiers
 
 A service, class, enumeration, structure, exception, procedure, property, method and structure field
-name matches `^[A-Z][A-Za-z0-9]*$` (`TypeUtils.ValidateIdentifier`). Parameter names and enumeration
+name matches `^[A-Z][A-Za-z0-9]*$` (`ValidationUtils.ValidateIdentifier`). Parameter names and enumeration
 value names are not checked today.
 
 **The rules below rest on this.** A name with no `_` keeps every case conversion reversible up to
