@@ -134,7 +134,7 @@ for them. Each unit stacks on the one before and goes up one at a time.
 | 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.6k | `cleanup-core-server-transports` | Built, local, 24 commits on unit 1: the cleanup, then eleven of its thirteen bugs fixed (ruled); gates pass on 76795970bc, 710 in-game tests pass (2026-11-30). After unit 1 merges: rebase onto `main`, PR |
 | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | 8.0k | `cleanup-core-service` | Built, on the private remote, 28 commits on unit 2: the cleanup, then eleven of its fourteen bugs fixed (ruled); gates pass on 9d5fb5876, 753 in-game tests pass (2026-11-30). After unit 2 merges: rebase onto `main`, PR |
 | 4 | `Service/KRPC`: the expression builder, with B4 of unit 3 (one value walker) | 6.7k | `cleanup-core-service-expression` | Built, local, 26 commits on unit 3; gates pass on b503f63c1, 753 in-game tests pass (2026-12-01). After unit 3 merges: rebase onto `main`, PR |
-| 5 | `Service/KRPC`: the `KRPC` service, with D6, F17, G9 of unit 3 and E7 of unit 4 for `Type.cs` and `KRPC.cs` | 1.8k | | |
+| 5 | `Service/KRPC`: the `KRPC` service, with D6, F17, G9 of unit 3 and E7 of unit 4 for `Type.cs` and `KRPC.cs` | 1.8k | `cleanup-core-service-krpc` | Built, local, 11 commits on unit 4: the cleanup, then two bug fixes (ruled) and a client fix review asked for; gates pass on 5c5d0f9a5, 753 in-game tests pass (2026-12-01). After unit 4 merges: rebase onto `main`, PR |
 | 6 | `Core.cs`; tick control rewrites it, so its design docs follow (rule 8) | 1.2k | | |
 
 ### KSP-only stack
@@ -255,6 +255,17 @@ From [unit 4](../analysis/code-cleanup/core-service-expression.md), the expressi
    the moved code go in new commits at the tip.
  * **Read memory against the workspace rules.** A run of the game went ahead on a remembered
    exception that the user withdrew (2026-12-01): ask before each run.
+
+From [unit 5](../analysis/code-cleanup/core-service-krpc.md), the `KRPC` service:
+
+ * **Yield.** Two reviewers on 1.8k lines raised 13 findings, none failing verification; one
+   (A7, a table for the scene chain) was rejected at fix time as longer than the chain. Core
+   source shrank by 350 lines, most of it the `Messages` copy layer.
+ * **A copy layer with no wire test needs one made for it.** A temporary test dumped the
+   `GetServices` reply before and after the fold, and compared the bytes.
+ * **Review can reverse a bug ruling.** The first event ruling made events disagree with `If`
+   and `While`; shown that, the user took the other option. A server check clients reach also
+   brought a conformance requirement, which found three clients storing a refused value.
 
 ## Phases
 

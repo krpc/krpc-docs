@@ -430,7 +430,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Core utilities: three small defects found by the cleanup audit, such as `Reflection.GetAttribute` misreporting a member with two attributes | [core-utils-defects.md](issues/core-utils-defects.md) | — |
 | ⬜ | HTTP and WebSockets servers: six small defects found by the cleanup audit, such as a one-byte close frame payload answered with an empty close | [core-server-http-defects.md](issues/core-server-http-defects.md) | — |
 | ⬜ | Transports and server base classes: four small defects left by the cleanup audit, such as one response over 16 MiB ending a socket client and no size limit on a session message | [core-server-transports-defects.md](issues/core-server-transports-defects.md) | — |
-| ⬜ | Service layer: three small defects left by the cleanup audit, such as a NaN stream rate turning off rate limiting | [core-service-defects.md](issues/core-service-defects.md) | — |
+| ⬜ | Service layer: small defects left by the cleanup audits, such as `KRPC.GameScene` throwing in KSA with no system loaded | [core-service-defects.md](issues/core-service-defects.md) | — |
 | ⬜ | Expression builder: two defects found by the cleanup audit, such as an event on a nullable boolean function reporting a false error | [core-service-expression-defects.md](issues/core-service-expression-defects.md) | — |
 | ⬜ | HTTP gateway performance: `--steps` for HTTP, a turnaround history per caller | [http-performance.md](issues/http-performance.md) | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 | ⬜ | Reject a string argument holding invalid UTF-8 in the KSP mod; measure the cost first | [invalid-utf8-arguments.md](issues/invalid-utf8-arguments.md) | — |
