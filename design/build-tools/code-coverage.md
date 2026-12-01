@@ -1,6 +1,6 @@
 # Code Coverage
 
-**Status:** proposal, not scheduled. Needed before the test phase of the
+**Status:** in progress. Phase 0 is done, not yet in a PR. Needed before the test phase of the
 [code cleanup sweep](../code-cleanup.md) (phase 4), which checks that coverage does not drop.
 
 ## Problem
@@ -69,15 +69,16 @@ or convert to, and Bazel merges it natively.
 
 | Language | Tool | Direct tests | Harness tests | Native drill-down |
 | --- | --- | --- | --- | --- |
-| C++, C-nano | LLVM source-based coverage, from the `toolchains_llvm` toolchain | Native `bazel coverage` | The child inherits `LLVM_PROFILE_FILE`. The harness runs `llvm-cov export` against the client binary, as Bazel's collector exports only the test binary | `llvm-cov show -format=html` |
+| C++, C-nano | LLVM source-based coverage, from the `toolchains_llvm` toolchain | Native `bazel coverage` | The child inherits `LLVM_PROFILE_FILE`. Bazel's collector exports every `cc_binary` in the test's `data`, so the harness needs no adapter (phase 0) | `llvm-cov show -format=html` |
 | Python | coverage.py | Native in `rules_python` (`configure_coverage_tool`) | `patch = subprocess` (coverage.py 7.10+) measures child Python processes | `coverage html` |
-| C# | coverlet, static instrumentation of the assemblies on disk | Wrap `csharp_nunit_test` in `tools/build/csharp.bzl`, the wrapper every C# test already goes through | Instrument `TestServer` and the C# client's assemblies. Hits are written at process exit, which a `SIGTERM` from `serverprocess.stop` raises | ReportGenerator |
+| C# | coverlet, static instrumentation of the assemblies on disk | `csharp_nunit_test` in `tools/build/csharp.bzl` wraps the rules_dotnet test, and runs it under `coverlet.console` (phase 0) | A C# test run as a harness child is measured by its own wrapper (phase 0). `TestServer` needs an adapter. Hits are written at `ProcessExit`, so `TestServer` handles `SIGTERM` and returns from `Main` (phase 0) | ReportGenerator |
 | Java | JaCoCo | Native in `rules_java` | Check whether the `java_binary` launcher picks up coverage from the environment. Otherwise the harness adds `-javaagent` | JaCoCo HTML |
 | JavaScript | c8, over V8's built-in coverage | Not needed: every JS test is a harness test | The child inherits `NODE_V8_COVERAGE`. c8 maps the result to the TypeScript through source maps | c8 HTML |
 | Lua | luacov | Load luacov through `LUA_INIT` | `LUA_INIT` reaches the child | `luacov-html` |
 
 **The harness is the one place that knows a child is a client.** `run_client_test.py` and the
-conformance runner get one coverage adapter per language. Each adapter sets the child's environment,
+conformance runner get one coverage adapter per language that needs one. C++, C-nano and a C# test
+need none, as phase 0 found. Each adapter sets the child's environment,
 then converts its raw output to LCOV in the test's coverage output. The harness itself, the
 `TestServer` and the test code are outside the instrumentation filter. `TestServer` is the exception
 in the C# row: it hosts `core`.
@@ -148,6 +149,21 @@ client/python   all         3120   2741   87.9    46/52
 coverage: core 76.9%, client/python 87.9% (diff 46/52)
 ```
 
+## Phase 0 Results
+
+| Finding | Consequence |
+| --- | --- |
+| With `--experimental_generate_llvm_lcov`, Bazel's C++ collector exports each binary whose `runtime_objects_list.txt` is in the test's coverage manifest. A `cc_binary` in a `py_test`'s `data` is one. Without the flag, `coverage.dat` is raw profile data | `.bazelrc` sets the flag for `bazel coverage`. The C++ `client_test` and `conformance_test` targets report the client's sources with no harness change |
+| A Starlark test rule runs Bazel's LCOV merger only if it declares `_lcov_merger`. The merger keeps only the sources listed in the test's coverage manifest | The C# wrapper declares the attribute, and lists the `.cs` sources of each instrumented assembly through `InstrumentedFilesInfo` |
+| Coverlet rewrites the assemblies in place, and runfiles are read-only links to build outputs | The wrapper runs the test from a link copy of its runfiles tree, with real copies of the instrumented assemblies and their PDBs. The PDBs are not in rules_dotnet's runfiles, so the wrapper adds them |
+| An aspect over `deps` asks `ctx.coverage_instrumented()` of each assembly | `--instrumentation_filter` chooses the C# assemblies, as it does for the other languages |
+| The .NET runtime ends a process on an unhandled `SIGTERM` without raising `ProcessExit`. Coverlet found no hits file for `TestServer` | `TestServer` handles `SIGTERM` with `PosixSignalRegistration`, stops its servers and returns. A `SIGTERM` then leaves the hits, 13.7% of `KRPC.Core` lines from start-up alone |
+| The PDBs name sources as `./core/src/...`, and generated code as `bazel-out/k8-fastbuild/bin/...` | The wrapper strips the `./`. The component manifest matches generated code by its `bazel-out` path |
+
+First figures, for scale: `//core:test-KRPC.Core` covers 77.9% of `KRPC.Core` lines, generated
+protobuf code included. `//client/cpp:client-tcpip` covers 1315 of 1927 lines in
+`client/cpp/src`, and `//client/cpp:conformance-tcpip` 1696 of 1937.
+
 ## In-game Coverage
 
 The KSP server plugin and the services are reached only in game. "Every component" needs this phase.
@@ -179,7 +195,7 @@ Each phase merges on its own and leaves the tool useful.
 
 | Phase | Work |
 | --- | --- |
-| 0 | Spike: a C++ `client_test` (subprocess, LLVM) and `//core:test` under coverlet. Settles the harness adapter and a language with no Bazel coverage support, before the driver is built |
+| 0 | Done. Spike: a C++ `client_test` (subprocess, LLVM) and `//core:test` under coverlet. Settles the harness adapter and a language with no Bazel coverage support, before the driver is built |
 | 1 | Driver, `--config=coverage`, component manifest, test sets from `bazel query`, report tool (LCOV merge, JSON, HTML, stdout table, `--diff`). Python first: `krpctools`, the tools, the Python client |
 | 2 | C++ and C-nano |
 | 3 | C#: `core`, the C# client, `TestServer` as a source of `core` coverage, the KSA unit tests |
@@ -192,8 +208,8 @@ Each phase merges on its own and leaves the tool useful.
 
 | Question | Settled by |
 | --- | --- |
-| Does the LLVM profile from a harness child reach the report, or does Bazel's collector drop it? | Phase 0 |
-| Does coverlet's exit hook run when `serverprocess.stop` terminates `TestServer`? | Phase 0 |
+| Does the LLVM profile from a harness child reach the report, or does Bazel's collector drop it? | Phase 0: it reaches the report, with `--experimental_generate_llvm_lcov` |
+| Does coverlet's exit hook run when `serverprocess.stop` terminates `TestServer`? | Phase 0: not on an unhandled `SIGTERM`. It runs once `TestServer` handles the signal |
 | Does the `java_binary` launcher started by the harness run with JaCoCo? | Phase 4 |
 | Instrumented builds use a separate output configuration from `bazel test`. How much does a first coverage run rebuild in a pool slot? | Phase 1, measured |
 | Does each game exit cleanly enough at the end of a run for the hit files to be written? | Phase 6 |
