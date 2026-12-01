@@ -135,7 +135,7 @@ for them. Each unit stacks on the one before and goes up one at a time.
 | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | 8.0k | `cleanup-core-service` | Built, on the private remote, 28 commits on unit 2: the cleanup, then eleven of its fourteen bugs fixed (ruled); gates pass on 9d5fb5876, 753 in-game tests pass (2026-11-30). After unit 2 merges: rebase onto `main`, PR |
 | 4 | `Service/KRPC`: the expression builder, with B4 of unit 3 (one value walker) | 6.7k | `cleanup-core-service-expression` | Built, local, 26 commits on unit 3; gates pass on b503f63c1, 753 in-game tests pass (2026-12-01). After unit 3 merges: rebase onto `main`, PR |
 | 5 | `Service/KRPC`: the `KRPC` service, with D6, F17, G9 of unit 3 and E7 of unit 4 for `Type.cs` and `KRPC.cs` | 1.8k | `cleanup-core-service-krpc` | Built, local, 11 commits on unit 4: the cleanup, then two bug fixes (ruled) and a client fix review asked for; gates pass on 5c5d0f9a5, 753 in-game tests pass (2026-12-01). After unit 4 merges: rebase onto `main`, PR |
-| 6 | `Core.cs`; tick control rewrites it, so its design docs follow (rule 8) | 1.2k | | |
+| 6 | `Core.cs`, `CallWait`, `FrameBudget`, with F7 of unit 2 and the origins downcasts of unit 1; tick control rewrites it, so its design docs follow (rule 8) | 1.5k | `cleanup-core-core` | Built, local, 16 commits on unit 5; four rounds of rulings, all as recommended; gates pass on 4bbf4ef9e. In game not yet run (user's call, 2026-12-01). After unit 5 merges: rebase onto `main`, PR |
 
 ### KSP-only stack
 
@@ -266,6 +266,19 @@ From [unit 5](../analysis/code-cleanup/core-service-krpc.md), the `KRPC` service
  * **Review can reverse a bug ruling.** The first event ruling made events disagree with `If`
    and `While`; shown that, the user took the other option. A server check clients reach also
    brought a conformance requirement, which found three clients storing a refused value.
+
+From [unit 6](../analysis/code-cleanup/core-core.md), `Core`:
+
+ * **Yield.** Two reviewers on 1.5k lines raised about 33 findings, none failing verification.
+   The user ruled on four questions, all as recommended. Most of the change is shape: one
+   record per client, five partial files, and host glue (server start, auto-accept, the "Limited
+   by" rule) moved from both games into `Core`.
+ * **Moving host glue into `core` meets the log rule twice.** Two games logging one event in
+   two wordings must lose one; put the chosen line in the ruling question.
+ * **A changed failure path in a tool needs its exit code checked.** `StartAll` returning its
+   failures in place of throwing turned TestServer's exit code to 0, found by `/code-review`.
+ * **Check a split by its lines.** The pure move was checked by sorting the lines of the file
+   before and the five after; the check caught a dropped `</summary>`.
 
 ## Phases
 
