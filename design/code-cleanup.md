@@ -1,8 +1,10 @@
 # Code cleanup sweep
 
-**Status:** in progress. Wave 1 (`core`) lands before the `release/0.8` cut, one PR at a time: the
-pilot and units 1 to 3 are built, stacked, and on the private remote as `cleanup-core-service`
-(2026-11-30). Later units are picked up between features.
+**Status:** in progress. Wave 1 (`core`) lands before the `release/0.8` cut, one PR at a time. The
+pilot and units 1 and 2 are merged (#1439 to #1441, 2026-11-30). Units 3 to 6 are built and stacked,
+with no PR yet, on three performance branches off `main` (`build-optimizations`,
+`package-test-files`, `encode-performance`), which go first. Later units are picked up between
+features.
 
 A component-by-component pass over the `krpc` tree to remove the code smell built up by recent,
 largely agent-written work. It is a quality sweep: no behavior changes, no API changes and no bug
@@ -92,24 +94,24 @@ Bottom-up by dependency, so each audit sees the cleaned helpers below it. A unit
 lines, small enough for one audit and one reviewable PR. Large areas split at audit time along
 their folders.
 
-| Wave | Unit | Notes |
-| --- | --- | --- |
-| 0 | Pilot: `core/src/Utils`, `IO`, `Configuration.cs` (~4.7k) | Smallest well-tested unit; tunes the process |
-| 1 | `core/src/Server`: HTTP and WebSockets | Takes in [shared-http-parsing.md](../issues/shared-http-parsing.md) |
-| 1 | `core/src/Server`: TCP, LocalSocket, SerialIO, Message, ProtocolBuffers, base classes | |
-| 1 | `core/src/Service`: Scanner, `TypeUtils`, `TypeSpec`, messages | Invariant: every `<assembly>.json` |
-| 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
-| 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Tick control rewrites the update loop: update its design docs (rule 8) |
-| 2 | `server/src` | In-game smoke test |
-| 2 | `experimental/ksa` server | KSA releases from `release/0.8`; `main` merges back at 1.0 |
-| 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; the inheritance stack rebases onto it (rule 8) |
-| 3 | `tools/TestServer` | |
-| 4 | One unit per client: Python, C#, JavaScript, C++, Java, C-nano, Lua | Read the client's design page and `*-defects.md` issue first |
-| 4 | `client/conformance` and `client/http` | After the clients |
-| 5 | `service/SpaceCenter`, about eight units by folder | In-game tests per unit; ask before each run |
-| 5 | MechJeb, UI, Drawing | One unit each |
-| 5 | The other ten services, in two units | Mod sets group the in-game runs |
-| 6 | `experimental/ksa` services, `tools/build`, `tools/release`, `tools/deps`, `tools/krpctools/game`, `doc/src/scripts` | |
+| | Wave | Unit | Notes |
+| --- | --- | --- | --- |
+| ✅ | 0 | Pilot: `core/src/Utils`, `IO`, `Configuration.cs` (~4.7k) | Smallest well-tested unit; tunes the process |
+| ✅ | 1 | `core/src/Server`: HTTP and WebSockets | Takes in [shared-http-parsing.md](../issues/shared-http-parsing.md) |
+| ✅ | 1 | `core/src/Server`: TCP, LocalSocket, SerialIO, Message, ProtocolBuffers, base classes | |
+| 🚧 | 1 | `core/src/Service`: Scanner, `TypeUtils`, `TypeSpec`, messages | Invariant: every `<assembly>.json` |
+| 🚧 | 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
+| 🚧 | 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Tick control rewrites the update loop: update its design docs (rule 8) |
+| ⬜ | 2 | `server/src` | In-game smoke test |
+| ⬜ | 2 | `experimental/ksa` server | KSA releases from `release/0.8`; `main` merges back at 1.0 |
+| ⬜ | 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; the inheritance stack rebases onto it (rule 8) |
+| ⬜ | 3 | `tools/TestServer` | |
+| ⬜ | 4 | One unit per client: Python, C#, JavaScript, C++, Java, C-nano, Lua | Read the client's design page and `*-defects.md` issue first |
+| ⬜ | 4 | `client/conformance` and `client/http` | After the clients |
+| ⬜ | 5 | `service/SpaceCenter`, about eight units by folder | In-game tests per unit; ask before each run |
+| ⬜ | 5 | MechJeb, UI, Drawing | One unit each |
+| ⬜ | 5 | The other ten services, in two units | Mod sets group the in-game runs |
+| ⬜ | 6 | `experimental/ksa` services, `tools/build`, `tools/release`, `tools/deps`, `tools/krpctools/game`, `doc/src/scripts` | |
 
 Wave 1 goes in order, one PR at a time, as every later unit builds on `core`. From wave 3 on,
 units are independent leaves off `main`: several slots can audit and fix at once, and their PRs
@@ -127,15 +129,15 @@ the branch merges forward at 1.0. So the pilot and all of wave 1 (`core`) land o
 the cut, and `core` then matches on both branches. The cut, and with it the first 1.0 break, waits
 for them. Each unit stacks on the one before and goes up one at a time.
 
-| # | Unit | Lines | Branch | Status |
-| --- | --- | ---: | --- | --- |
-| 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Built, local, 13 commits; gates pass on 98c95f593e; in game 514 of 518 passed (one known SCANsat flake, passed on rerun) on every `ModAPI` integration and server side functions (2026-11-30). Next: its PR |
-| 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Built, local, 28 commits on the pilot, two rounds of rulings; gates pass on 6206cab3e4, 110 in-game tests pass. After the pilot merges: rebase onto `main`, PR |
-| 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.6k | `cleanup-core-server-transports` | Built, local, 24 commits on unit 1: the cleanup, then eleven of its thirteen bugs fixed (ruled); gates pass on 76795970bc, 710 in-game tests pass (2026-11-30). After unit 1 merges: rebase onto `main`, PR |
-| 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | 8.0k | `cleanup-core-service` | Built, on the private remote, 28 commits on unit 2: the cleanup, then eleven of its fourteen bugs fixed (ruled); gates pass on 9d5fb5876, 753 in-game tests pass (2026-11-30). After unit 2 merges: rebase onto `main`, PR |
-| 4 | `Service/KRPC`: the expression builder, with B4 of unit 3 (one value walker) | 6.7k | `cleanup-core-service-expression` | Built, local, 26 commits on unit 3; gates pass on b503f63c1, 753 in-game tests pass (2026-12-01). After unit 3 merges: rebase onto `main`, PR |
-| 5 | `Service/KRPC`: the `KRPC` service, with D6, F17, G9 of unit 3 and E7 of unit 4 for `Type.cs` and `KRPC.cs` | 1.8k | `cleanup-core-service-krpc` | Built, local, 11 commits on unit 4: the cleanup, then two bug fixes (ruled) and a client fix review asked for; gates pass on 5c5d0f9a5, 753 in-game tests pass (2026-12-01). After unit 4 merges: rebase onto `main`, PR |
-| 6 | `Core.cs`, `CallWait`, `FrameBudget`, with F7 of unit 2 and the origins downcasts of unit 1; tick control rewrites it, so its design docs follow (rule 8) | 1.5k | `cleanup-core-core` | Built, local, 18 commits on unit 5: the cleanup, then three bug fixes (ruled); gates pass on 4edb6d63f, 765 in-game tests pass (2026-12-01). After unit 5 merges: rebase onto `main`, PR |
+| | # | Unit | Lines | Branch | Status |
+| --- | --- | --- | ---: | --- | --- |
+| ✅ | 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Merged as #1439 (2026-11-30), 13 commits; in game 514 of 518 passed (one known SCANsat flake, passed on rerun) on every `ModAPI` integration and server side functions |
+| ✅ | 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Merged as #1440 (2026-11-30), 28 commits, two rounds of rulings; 110 in-game tests pass |
+| ✅ | 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.6k | `cleanup-core-server-transports` | Merged as #1441 (2026-11-30), 24 commits: the cleanup, then eleven of its thirteen bugs fixed (ruled); 710 in-game tests pass |
+| 🚧 | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | 8.0k | `cleanup-core-service` | Built, on the private remote, 28 commits: the cleanup, then eleven of its fourteen bugs fixed (ruled); gates pass on 9d5fb5876, 753 in-game tests pass (2026-11-30). Since split onto `encode-performance` (2026-12-01). After the three performance branches merge: rebase onto `main`, PR |
+| 🚧 | 4 | `Service/KRPC`: the expression builder, with B4 of unit 3 (one value walker) | 6.7k | `cleanup-core-service-expression` | Built, local, 26 commits on unit 3; gates pass on b503f63c1, 753 in-game tests pass (2026-12-01). After unit 3 merges: rebase onto `main`, PR |
+| 🚧 | 5 | `Service/KRPC`: the `KRPC` service, with D6, F17, G9 of unit 3 and E7 of unit 4 for `Type.cs` and `KRPC.cs` | 1.8k | `cleanup-core-service-krpc` | Built, local, 11 commits on unit 4: the cleanup, then two bug fixes (ruled) and a client fix review asked for; gates pass on 5c5d0f9a5, 753 in-game tests pass (2026-12-01). After unit 4 merges: rebase onto `main`, PR |
+| 🚧 | 6 | `Core.cs`, `CallWait`, `FrameBudget`, with F7 of unit 2 and the origins downcasts of unit 1; tick control rewrites it, so its design docs follow (rule 8) | 1.5k | `cleanup-core-core` | Built, local, 18 commits on unit 5: the cleanup, then three bug fixes (ruled); gates pass on 4edb6d63f, 765 in-game tests pass (2026-12-01). After unit 5 merges: rebase onto `main`, PR |
 
 ### KSP-only stack
 
@@ -143,16 +145,16 @@ KSP-only code is not on `release/0.8`, so it can run before or after the cut, on
 UI, Drawing and InfernalRobotics are cleaned as they are, and the inheritance stack rebases onto
 them (rule 8).
 
-| # | Unit | Lines |
-| --- | --- | ---: |
-| 1 | `server/src` | 4.1k |
-| 2 | SpaceCenter `AutoPilot/` | 4.1k |
-| 3 | SpaceCenter `ExtensionMethods/`, `ExternalAPI/`, `Lifetime/` | 4.7k |
-| 4-5 | SpaceCenter `Services/Parts/`, two units | 11.7k |
-| 6-8 | SpaceCenter `Services/`, the rest, about three units | 17k |
-| 9 | MechJeb | 6.4k |
-| 10-11 | KAC, KER, RemoteTech, ScanSat, Trajectories, DockingCamera, LiDAR, RasterPropMonitor, Debug, two units | 12k |
-| 12-13 | UI; Drawing and InfernalRobotics | 8.6k |
+| | # | Unit | Lines |
+| --- | --- | --- | ---: |
+| ⬜ | 1 | `server/src` | 4.1k |
+| ⬜ | 2 | SpaceCenter `AutoPilot/` | 4.1k |
+| ⬜ | 3 | SpaceCenter `ExtensionMethods/`, `ExternalAPI/`, `Lifetime/` | 4.7k |
+| ⬜ | 4-5 | SpaceCenter `Services/Parts/`, two units | 11.7k |
+| ⬜ | 6-8 | SpaceCenter `Services/`, the rest, about three units | 17k |
+| ⬜ | 9 | MechJeb | 6.4k |
+| ⬜ | 10-11 | KAC, KER, RemoteTech, ScanSat, Trajectories, DockingCamera, LiDAR, RasterPropMonitor, Debug, two units | 12k |
+| ⬜ | 12-13 | UI; Drawing and InfernalRobotics | 8.6k |
 
 ## Per-unit procedure
 
@@ -180,7 +182,7 @@ duplication across languages, and `git log` churn to rank files.
 
 ## Pilot notes
 
-From the [core utilities pilot](../analysis/code-cleanup/core-utils.md), before its PR:
+From the [core utilities pilot](../analysis/code-cleanup/core-utils.md) (#1439):
 
  * **Yield.** Three audit reviewers on 2.8k lines raised about 35 findings. The verify step
    dropped few, and the user ruled on four. Source shrank by 160 lines.
@@ -192,7 +194,7 @@ From the [core utilities pilot](../analysis/code-cleanup/core-utils.md), before 
  * **Undocumented public members are not API.** They were never meant for third parties, so
    removing one takes no changelog entry (ruled 2026-11-30).
 
-From [unit 1](../analysis/code-cleanup/core-server-http.md), HTTP and WebSockets:
+From [unit 1](../analysis/code-cleanup/core-server-http.md) (#1440), HTTP and WebSockets:
 
  * **Yield.** Four reviewers on 3.5k lines raised about 50 findings; the user ruled on seven,
    all accepted. Source shrank by 130 lines while a shared HTTP layer was added.
@@ -211,7 +213,7 @@ From [unit 1](../analysis/code-cleanup/core-server-http.md), HTTP and WebSockets
    rejected two of its own. PR size: the pilot 37 files (+414 -495), unit 1 37 files
    (+1467 -1180, of which tests +689 -248).
 
-From [unit 2](../analysis/code-cleanup/core-server-transports.md), the transports:
+From [unit 2](../analysis/code-cleanup/core-server-transports.md) (#1441), the transports:
 
  * **Yield.** Six reviewers on 6.6k lines raised about 85 findings; three failed verification
    (a used constructor, a qualified name that avoids an ambiguity, a helper that saves nothing).
@@ -282,13 +284,13 @@ From [unit 6](../analysis/code-cleanup/core-core.md), `Core`:
 
 ## Phases
 
-| Phase | Scope | Done when |
-| --- | --- | --- |
-| 0 | `cleanup-audit` skill; the pilot unit through all eight steps | Pilot merged; this doc updated with its finding yield, false-positive rate, PR size and any rubric changes |
-| 1 | Waves 1 and 2: `core`, `server`, KSA server | All units merged |
-| 2 | Waves 3 and 4: `krpctools`, clients | All units merged |
-| 3 | Waves 5 and 6: services and tooling | All units merged |
-| 4 | Test smell: one PR per area the earlier phases found test findings in. Needs the [code coverage](build-tools/code-coverage.md) tool for the area's languages first | Each PR leaves the area's coverage no lower; decide then whether any audit aid becomes a gate |
+| | Phase | Scope | Done when |
+| --- | --- | --- | --- |
+| ✅ | 0 | `cleanup-audit` skill; the pilot unit through all eight steps | Pilot merged; this doc updated with its finding yield, false-positive rate, PR size and any rubric changes |
+| 🚧 | 1 | Waves 1 and 2: `core`, `server`, KSA server | All units merged |
+| ⬜ | 2 | Waves 3 and 4: `krpctools`, clients | All units merged |
+| ⬜ | 3 | Waves 5 and 6: services and tooling | All units merged |
+| ⬜ | 4 | Test smell: one PR per area the earlier phases found test findings in. Needs the [code coverage](build-tools/code-coverage.md) tool for the area's languages first | Each PR leaves the area's coverage no lower; decide then whether any audit aid becomes a gate |
 
 ## Risks
 
