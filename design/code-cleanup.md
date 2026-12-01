@@ -133,7 +133,8 @@ for them. Each unit stacks on the one before and goes up one at a time.
 | 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Built, local, 28 commits on the pilot, two rounds of rulings; gates pass on 6206cab3e4, 110 in-game tests pass. After the pilot merges: rebase onto `main`, PR |
 | 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.6k | `cleanup-core-server-transports` | Built, local, 24 commits on unit 1: the cleanup, then eleven of its thirteen bugs fixed (ruled); gates pass on 76795970bc, 710 in-game tests pass (2026-11-30). After unit 1 merges: rebase onto `main`, PR |
 | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | 8.0k | `cleanup-core-service` | Built, on the private remote, 28 commits on unit 2: the cleanup, then eleven of its fourteen bugs fixed (ruled); gates pass on 9d5fb5876, 753 in-game tests pass (2026-11-30). After unit 2 merges: rebase onto `main`, PR |
-| 4-5 | `Service/KRPC`: the expression builder, then the `KRPC` service | 8.1k | | |
+| 4 | `Service/KRPC`: the expression builder, with B4 of unit 3 (one value walker) | 6.7k | `cleanup-core-service-expression` | Built, local, 26 commits on unit 3; gates pass on b503f63c1, 753 in-game tests pass (2026-12-01). After unit 3 merges: rebase onto `main`, PR |
+| 5 | `Service/KRPC`: the `KRPC` service, with D6, F17, G9 of unit 3 and E7 of unit 4 for `Type.cs` and `KRPC.cs` | 1.8k | | |
 | 6 | `Core.cs`; tick control rewrites it, so its design docs follow (rule 8) | 1.2k | | |
 
 ### KSP-only stack
@@ -241,6 +242,19 @@ From [unit 3](../analysis/code-cleanup/core-service.md), the Service layer:
    `KRPCException` attribute. Grep the declaration, not the name.
  * **An overload in a shared test fixture breaks tests that look a member up by name.** A test
    needing one gets its own fixture, or the finding goes.
+
+From [unit 4](../analysis/code-cleanup/core-service-expression.md), the expression builder:
+
+ * **Yield.** Seven reviewers on 6.7k lines raised about 75 findings, none failing verification;
+   one was rejected (D2, below). The user ruled on four questions, one against the
+   recommendation: the null argument checks the RPC boundary makes went. Source shrank by 240
+   lines while a new partial took 520 moved ones.
+ * **The unit tests run on net10 only.** A finding that changes reflection over BCL overloads,
+   such as an `Enumerable.GetMethods ()` filter, is unchecked on Mono until the game runs it.
+ * **A fixup to code a later commit moves conflicts.** After a pure move commit, review fixes to
+   the moved code go in new commits at the tip.
+ * **Read memory against the workspace rules.** A run of the game went ahead on a remembered
+   exception that the user withdrew (2026-12-01): ask before each run.
 
 ## Phases
 
