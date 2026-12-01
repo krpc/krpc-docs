@@ -288,7 +288,7 @@ From [unit 6](../analysis/code-cleanup/core-core.md), `Core`:
 | 1 | Waves 1 and 2: `core`, `server`, KSA server | All units merged |
 | 2 | Waves 3 and 4: `krpctools`, clients | All units merged |
 | 3 | Waves 5 and 6: services and tooling | All units merged |
-| 4 | Test smell: one PR per area the earlier phases found test findings in | Decide then whether any audit aid becomes a gate |
+| 4 | Test smell: one PR per area the earlier phases found test findings in. Needs the [code coverage](build-tools/code-coverage.md) tool for the area's languages first | Each PR leaves the area's coverage no lower; decide then whether any audit aid becomes a gate |
 
 ## Risks
 
@@ -309,3 +309,7 @@ From [unit 6](../analysis/code-cleanup/core-core.md), `Core`:
  * **The core tests wait for phase 4** (ruled 2026-12-01). `core` does not change on
    `release/0.8`, so cleaning `core/test` on `main` while that branch exists makes no conflict
    at the 1.0 merge. The core units recorded their test findings for that phase.
+ * **Coverage before the test cleanup** (ruled 2026-12-01). The
+   [code coverage](build-tools/code-coverage.md) tool comes first, for the languages of the
+   area. A test cleanup takes a coverage baseline, like the invariants of rule 1, and must not
+   lower it.

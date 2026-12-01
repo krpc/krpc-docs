@@ -1,6 +1,7 @@
 # Code Coverage
 
-**Status:** proposal, not scheduled.
+**Status:** proposal, not scheduled. Needed before the test phase of the
+[code cleanup sweep](../code-cleanup.md) (phase 4), which checks that coverage does not drop.
 
 ## Problem
 
