@@ -1,8 +1,7 @@
 # Release what a yielded call holds when its client disconnects
 
 A procedure that yields keeps its state in the continuation it throws. `Core` drops a
-continuation whose client has disconnected (`core/src/Core.cs`, "Ignore the continuation if the
-client has disconnected"), and the procedure has no hook to run on that drop. A continuation that
+continuation whose client has disconnected (`ExecuteRequests` in `core/src/Core.Update.cs`), and the procedure has no hook to run on that drop. A continuation that
 holds a game resource leaks it.
 
 * `ScanSat.Map` builds a `SCANmap` with its own `RenderTexture` over many frames. It destroys the

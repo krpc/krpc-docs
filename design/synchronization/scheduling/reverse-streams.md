@@ -75,9 +75,9 @@ never does.
   `SetStreamPhase (id, phases)` changes them, one or several,
   as for a forward stream. An update applies at the next of them. Default `BeforeInput`.
 
-**Server registry + executor** (`core/src/Core.cs`):
+**Server registry + executor** (`core/src/Core.Streams.cs`):
 
-- Per RPC client: `Dictionary<ulong, ReverseStream>` where `ReverseStream` holds the
+- Per RPC client, in its `ClientState`: `Dictionary<ulong, ReverseStream>` where `ReverseStream` holds the
   procedure signature, the latest decoded argument list, and a dirty flag.
 - The game thread applies an update when it drains the connection's inbox: argument decode,
   latest-wins replacement, dirty mark. An unknown id is ignored, as it races with removal.
