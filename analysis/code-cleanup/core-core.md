@@ -5,10 +5,10 @@ Unit 6 of the [code cleanup sweep](../../design/code-cleanup.md), the last of wa
 and the origins downcasts of [unit 1](core-server-http.md), both rejected there as log text
 changes in this unit's file.
 
-**Status:** built on branch `cleanup-core-core`, 16 commits stacked on
-`cleanup-core-service-krpc` (unit 5, unmerged), not pushed. Ruled 2026-12-01. Gates pass on
-4bbf4ef9e. The in-game run
-waits for the user.
+**Status:** built on branch `cleanup-core-core`, 18 commits stacked on
+`cleanup-core-service-krpc` (unit 5, unmerged), not pushed: the cleanup, then three bug fixes
+(ruled). Ruled 2026-12-01. Gates pass on 4edb6d63f; 765 in-game tests pass on 12 games: units
+3 to 5's selection plus the tick hold and auto-pilot update mode tests (2026-12-01).
 
 ## Scope
 
@@ -137,10 +137,19 @@ disconnect; the auto-accept move and `CallRateLimit` brought their own.
 
 ## Bugs
 
-Four, recorded in [core-core-defects.md](../../issues/core-core-defects.md): a throw while
-answering a call runs the update's calls again; a throwing `OnClientActivity` handler drops the
-client as malformed; a throw while writing a stream update leaves the call context set; the two
-friend assembly lists differ.
+Three, recorded in [core-core-defects.md](../../issues/core-core-defects.md), all fixed in this
+branch after the cleanup (ruled 2026-12-01), each with a test that fails before it:
+
+ * A throw while answering a call ran the update's calls again and dropped its deferred calls.
+   The call that threw is dropped, and the rest run in the next update. Changelog entries under
+   `server` and `experimental/ksa`.
+ * A throwing `OnClientActivity` handler dropped the client as malformed. The event is raised
+   after the request is queued. No entry, as no handler throws.
+ * A throw while writing a stream update left the call context set. Cleared in a `finally`,
+   in the first fix's commit.
+
+A fourth, the two friend assembly lists differing, was dropped: every mocked type is public,
+and `KRPC.Core.ScanTest` exists only as a Bazel target.
 
 ## Rejected
 
@@ -156,4 +165,5 @@ friend assembly lists differ.
 | `KRPC.SetStreamRate` validating before `Core.SetStreamRate` | One place, the RPC boundary |
 | Inlining `Core.NextTick` | The hold state is private to `Core` |
 | Making the other `Core` members internal | Each has a user outside the friend assemblies |
+| The friend assembly lists in `core/BUILD.bazel` and `InternalsVisibleTo.cs` differing | Bazel's is a superset; the two extra are Bazel-only or unused by the `.csproj` build |
 | A tick hold class in `Scheduling` | The partial file gives the separation without a new type |
