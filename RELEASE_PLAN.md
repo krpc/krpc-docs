@@ -487,6 +487,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Code cleanup sweep: component by component, behavior and API preserved, bugs and API smells recorded for their own PRs; pilot on `core` utilities first; picked up between features | — | [code-cleanup.md](design/code-cleanup.md) |
 | 🚧 | Autopilot test-plan gaps | [autopilot-test-gaps.md](issues/autopilot-test-gaps.md) | [autopilot/test-plan.md](design/autopilot/test-plan.md) |
 | ⬜ | NUnit 5 | [nunit-5-migration.md](issues/nunit-5-migration.md) | [build-tools/nunit-5-migration.md](design/build-tools/nunit-5-migration.md) |
+| ⬜ | Code coverage: a local report per component and test set, LCOV merged across all seven languages, diff coverage for agents; in game and a CI gate last | — | [build-tools/code-coverage.md](design/build-tools/code-coverage.md) |
 | ⬜ | Windows CI: C-nano serial transport tests, over a named pipe | [#1200](https://github.com/krpc/krpc/issues/1200) | — |
 | ⬜ | In-game tests for local sockets and server restarts, for what `TestServer` and the unit tests do not reach | [ingame-protocol-tests.md](issues/ingame-protocol-tests.md) | — |
 | ⬜ | In-game tests: keep each game's log in a folder per run, in place of the one `KSP.log` each launch overwrites | [ingame-test-saved-logs.md](issues/ingame-test-saved-logs.md) | — |
