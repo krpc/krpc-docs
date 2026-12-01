@@ -6,7 +6,7 @@ Found by the audit of the expression builder in the [code cleanup sweep](../desi
  * **A null `bool?` condition reports a false error.** `If`, `IfThenElse` and `While` take a
    nullable boolean condition and fail on a null with "The condition is null, which its type
    does not allow", which is false for a nullable condition. The event version of this defect
-   is fixed on branch `cleanup-core-service-krpc` ([findings](../analysis/code-cleanup/core-service-krpc.md)),
+   is fixed in #1447 ([findings](../analysis/code-cleanup/core-service-krpc.md)),
    whose message names the event.
  * **A null lazy sequence at a position whose elements cannot be null.** `CheckNulls` wraps a
    lazy sequence in `Select` to check its elements, and skips the null check of the sequence

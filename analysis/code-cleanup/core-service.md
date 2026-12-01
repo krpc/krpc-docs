@@ -4,13 +4,11 @@ Unit 3 of the [code cleanup sweep](../../design/code-cleanup.md). It also takes 
 deferred: `TypeUtils.SerializeType` repeats the `IsA*` chain that `MessageExtensions` replaced
 with a switch on `TypeSpec.Kind`.
 
-**Status:** audited and verified on branch `cleanup-core-service`, stacked on
-`cleanup-core-server-transports` (unit 2, unmerged), not pushed. Ruled 2026-11-30. After the
-cleanup (18 commits), gates passed on 53de67192 and 753 in-game tests on 12 games: every client's
-non-slow doc examples, and SpaceCenter's game scene, server side function and stream game state
-tests. With the ten bug fix commits, 28 commits: gates pass on 9d5fb5876, and the same 753 pass
-(the C-nano `WarpFactor` example failed once, printing a maximum warp of 0, and passed three
-reruns) (2026-11-30).
+**Status:** done, merged as #1445 (2026-12-01). Ruled 2026-11-30. After the cleanup (18 commits),
+gates passed on 53de67192 and 753 in-game tests on 12 games: every client's non-slow doc examples,
+and SpaceCenter's game scene, server side function and stream game state tests. With the ten bug fix
+commits, 28 commits: gates pass on 9d5fb5876, and the same 753 pass (the C-nano `WarpFactor` example
+failed once, printing a maximum warp of 0, and passed three reruns) (2026-11-30).
 
 ## Scope
 

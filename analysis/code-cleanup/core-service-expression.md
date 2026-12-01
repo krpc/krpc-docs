@@ -7,10 +7,9 @@ pilot's deferred items for `Expression` (B19, C9): `CombineHashes` through `Hash
 get-or-add caches. Unit 3's D6 (the `Messages` copy layer), F17 and G9 stay with unit 5, the
 `KRPC` service.
 
-**Status:** built on branch `cleanup-core-service-expression`, 26 commits stacked on
-`cleanup-core-service` (unit 3, unmerged), not pushed. Ruled 2026-12-01. Gates pass on
-b503f63c1; 753 in-game tests pass on 12 games: every client's non-slow doc examples, and
-SpaceCenter's server side function, game scene and stream game state tests (2026-12-01).
+**Status:** done, merged as #1446 (2026-12-01). Ruled 2026-12-01. 753 in-game tests pass on 12
+games: every client's non-slow doc examples, and SpaceCenter's server side function, game scene and
+stream game state tests (2026-12-01).
 
 ## Scope
 

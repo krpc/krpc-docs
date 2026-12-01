@@ -5,10 +5,9 @@ Unit 6 of the [code cleanup sweep](../../design/code-cleanup.md), the last of wa
 and the origins downcasts of [unit 1](core-server-http.md), both rejected there as log text
 changes in this unit's file.
 
-**Status:** built on branch `cleanup-core-core`, 18 commits stacked on
-`cleanup-core-service-krpc` (unit 5, unmerged), not pushed: the cleanup, then three bug fixes
-(ruled). Ruled 2026-12-01. Gates pass on 4edb6d63f; 765 in-game tests pass on 12 games: units
-3 to 5's selection plus the tick hold and auto-pilot update mode tests (2026-12-01).
+**Status:** done, merged as #1448 (2026-12-01): the cleanup, then three bug fixes (ruled). Ruled
+2026-12-01. 765 in-game tests pass on 12 games: units 3 to 5's selection plus the tick hold and
+auto-pilot update mode tests (2026-12-01).
 
 ## Scope
 

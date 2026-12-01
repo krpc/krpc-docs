@@ -2,7 +2,7 @@
 
 Found by the audit of `core/src/Service` in the [code cleanup sweep](../design/code-cleanup.md)
 ([findings](../analysis/code-cleanup/core-service.md)). The audit found fourteen; eleven are fixed
-on branch `cleanup-core-service` (ruled 2026-11-30). These are left, each needing its own fix.
+in #1445 (ruled 2026-11-30). These are left, each needing its own fix.
 
  * **`Scanner.GetMappedExceptionTypes` rescans every assembly on each call.** `DocumentationUtils`
    calls it once or twice for each type cref it fails to resolve, during the scan. It also maps
@@ -11,8 +11,8 @@ on branch `cleanup-core-service` (ruled 2026-11-30). These are left, each needin
    design.
  * **A NaN stream rate turns off rate limiting.** `KRPC.SetStreamRate` takes negative and NaN
    rates. After a NaN, the stream's due time stays NaN and the stream runs on every update until
-   the rate is set to 0. A negative rate acts as unlimited. Ruled 2026-12-01: refused, on branch
-   `cleanup-core-service-krpc` ([findings](../analysis/code-cleanup/core-service-krpc.md)).
+   the rate is set to 0. A negative rate acts as unlimited. Ruled 2026-12-01: refused, fixed in
+   #1447 ([findings](../analysis/code-cleanup/core-service-krpc.md)).
  * **The argument masks wrap past 31 parameters.** `SetArguments` and `CheckArguments` track the
    arguments given in an `int` bit mask. No procedure has that many parameters.
  * **`KRPC.GameScene` throws in KSA with no system loaded.** KSA sets `CallContext.GameScene` to

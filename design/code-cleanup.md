@@ -1,9 +1,8 @@
 # Code cleanup sweep
 
-**Status:** in progress. Wave 1 (`core`) lands before the `release/0.8` cut, one PR at a time. The
-pilot and units 1 and 2 are merged (#1439 to #1441, 2026-11-30). Units 3 to 6 are built and stacked,
-with no PR yet, on three performance branches off `main` (`build-optimizations`,
-`package-test-files`, `encode-performance`), which go first. Later units are picked up between
+**Status:** in progress. Wave 1 (`core`) is merged: the pilot and units 1 and 2 as #1439 to #1441
+(2026-11-30), units 3 to 6 as #1445 to #1448 (2026-12-01), after the performance PRs #1442 to
+#1444. The `release/0.8` cut no longer waits on the sweep. Later units are picked up between
 features.
 
 A component-by-component pass over the `krpc` tree to remove the code smell built up by recent,
@@ -99,9 +98,9 @@ their folders.
 | ✅ | 0 | Pilot: `core/src/Utils`, `IO`, `Configuration.cs` (~4.7k) | Smallest well-tested unit; tunes the process |
 | ✅ | 1 | `core/src/Server`: HTTP and WebSockets | Takes in [shared-http-parsing.md](../issues/shared-http-parsing.md) |
 | ✅ | 1 | `core/src/Server`: TCP, LocalSocket, SerialIO, Message, ProtocolBuffers, base classes | |
-| 🚧 | 1 | `core/src/Service`: Scanner, `TypeUtils`, `TypeSpec`, messages | Invariant: every `<assembly>.json` |
-| 🚧 | 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
-| 🚧 | 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Tick control rewrites the update loop: update its design docs (rule 8) |
+| ✅ | 1 | `core/src/Service`: Scanner, `TypeUtils`, `TypeSpec`, messages | Invariant: every `<assembly>.json` |
+| ✅ | 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
+| ✅ | 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Tick control rewrites the update loop: update its design docs (rule 8) |
 | ⬜ | 2 | `server/src` | In-game smoke test |
 | ⬜ | 2 | `experimental/ksa` server | KSA releases from `release/0.8`; `main` merges back at 1.0 |
 | ⬜ | 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; the inheritance stack rebases onto it (rule 8) |
@@ -134,10 +133,10 @@ for them. Each unit stacks on the one before and goes up one at a time.
 | ✅ | 0 | Pilot: `core/src/Utils`, `Configuration.cs`, the `KRPC.Scheduling` and `KRPC.Mods` moves | 2.8k | `cleanup-core-utils` | Merged as #1439 (2026-11-30), 13 commits; in game 514 of 518 passed (one known SCANsat flake, passed on rerun) on every `ModAPI` integration and server side functions |
 | ✅ | 1 | `Server/HTTP`, `Server/WebSockets`, with [shared-http-parsing.md](../issues/shared-http-parsing.md) | 3.5k | `cleanup-core-server-http` | Merged as #1440 (2026-11-30), 28 commits, two rounds of rulings; 110 in-game tests pass |
 | ✅ | 2 | The other transports and the top-level `Server` files; fix the unbounded handshake read in `Message.Connection` (B5 of [core-server-http-defects.md](../issues/core-server-http-defects.md)) and share the `HalfClose` fallback (D7 of unit 1) | 6.6k | `cleanup-core-server-transports` | Merged as #1441 (2026-11-30), 24 commits: the cleanup, then eleven of its thirteen bugs fixed (ruled); 710 in-game tests pass |
-| 🚧 | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | 8.0k | `cleanup-core-service` | Built, on the private remote, 28 commits: the cleanup, then eleven of its fourteen bugs fixed (ruled); gates pass on 9d5fb5876, 753 in-game tests pass (2026-11-30). Since split onto `encode-performance` (2026-12-01). After the three performance branches merge: rebase onto `main`, PR |
-| 🚧 | 4 | `Service/KRPC`: the expression builder, with B4 of unit 3 (one value walker) | 6.7k | `cleanup-core-service-expression` | Built, local, 26 commits on unit 3; gates pass on b503f63c1, 753 in-game tests pass (2026-12-01). After unit 3 merges: rebase onto `main`, PR |
-| 🚧 | 5 | `Service/KRPC`: the `KRPC` service, with D6, F17, G9 of unit 3 and E7 of unit 4 for `Type.cs` and `KRPC.cs` | 1.8k | `cleanup-core-service-krpc` | Built, local, 11 commits on unit 4: the cleanup, then two bug fixes (ruled) and a client fix review asked for; gates pass on 5c5d0f9a5, 753 in-game tests pass (2026-12-01). After unit 4 merges: rebase onto `main`, PR |
-| 🚧 | 6 | `Core.cs`, `CallWait`, `FrameBudget`, with F7 of unit 2 and the origins downcasts of unit 1; tick control rewrites it, so its design docs follow (rule 8) | 1.5k | `cleanup-core-core` | Built, local, 18 commits on unit 5: the cleanup, then three bug fixes (ruled); gates pass on 4edb6d63f, 765 in-game tests pass (2026-12-01). After unit 5 merges: rebase onto `main`, PR |
+| ✅ | 3 | `Service`: Scanner, Messages, Attributes, `TypeUtils` and the top-level files | 8.0k | `cleanup-core-service` | Merged as #1445 (2026-12-01), 29 commits: the cleanup, then eleven of its fourteen bugs fixed (ruled); 753 in-game tests pass |
+| ✅ | 4 | `Service/KRPC`: the expression builder, with B4 of unit 3 (one value walker) | 6.7k | `cleanup-core-service-expression` | Merged as #1446 (2026-12-01), 26 commits, no behavior change; 753 in-game tests pass |
+| ✅ | 5 | `Service/KRPC`: the `KRPC` service, with D6, F17, G9 of unit 3 and E7 of unit 4 for `Type.cs` and `KRPC.cs` | 1.8k | `cleanup-core-service-krpc` | Merged as #1447 (2026-12-01), 12 commits: the cleanup, then two bug fixes (ruled) and a client fix review asked for; 753 in-game tests pass |
+| ✅ | 6 | `Core.cs`, `CallWait`, `FrameBudget`, with F7 of unit 2 and the origins downcasts of unit 1; tick control rewrites it, so its design docs follow (rule 8) | 1.5k | `cleanup-core-core` | Merged as #1448 (2026-12-01), 19 commits: the cleanup, then three bug fixes (ruled); 765 in-game tests pass |
 
 ### KSP-only stack
 
@@ -225,7 +224,7 @@ From [unit 2](../analysis/code-cleanup/core-server-transports.md) (#1441), the t
  * **Fold review fixes with `git commit --fixup`; a later commit that rewrites the same lines
    conflicts on the autosquash.** Check the final tree against the one before the rebase.
 
-From [unit 3](../analysis/code-cleanup/core-service.md), the Service layer:
+From [unit 3](../analysis/code-cleanup/core-service.md) (#1445), the Service layer:
 
  * **Yield.** Seven reviewers on 8.0k lines raised about 95 findings; one failed verification
    (D8, which a test could not reach without disturbing shared fixtures). The user ruled on 13,
@@ -245,7 +244,7 @@ From [unit 3](../analysis/code-cleanup/core-service.md), the Service layer:
  * **An overload in a shared test fixture breaks tests that look a member up by name.** A test
    needing one gets its own fixture, or the finding goes.
 
-From [unit 4](../analysis/code-cleanup/core-service-expression.md), the expression builder:
+From [unit 4](../analysis/code-cleanup/core-service-expression.md) (#1446), the expression builder:
 
  * **Yield.** Seven reviewers on 6.7k lines raised about 75 findings, none failing verification;
    one was rejected (D2, below). The user ruled on four questions, one against the
@@ -258,7 +257,7 @@ From [unit 4](../analysis/code-cleanup/core-service-expression.md), the expressi
  * **Read memory against the workspace rules.** A run of the game went ahead on a remembered
    exception that the user withdrew (2026-12-01): ask before each run.
 
-From [unit 5](../analysis/code-cleanup/core-service-krpc.md), the `KRPC` service:
+From [unit 5](../analysis/code-cleanup/core-service-krpc.md) (#1447), the `KRPC` service:
 
  * **Yield.** Two reviewers on 1.8k lines raised 13 findings, none failing verification; one
    (A7, a table for the scene chain) was rejected at fix time as longer than the chain. Core
@@ -269,7 +268,7 @@ From [unit 5](../analysis/code-cleanup/core-service-krpc.md), the `KRPC` service
    and `While`; shown that, the user took the other option. A server check clients reach also
    brought a conformance requirement, which found three clients storing a refused value.
 
-From [unit 6](../analysis/code-cleanup/core-core.md), `Core`:
+From [unit 6](../analysis/code-cleanup/core-core.md) (#1448), `Core`:
 
  * **Yield.** Two reviewers on 1.5k lines raised about 33 findings, none failing verification.
    The user ruled on four questions, all as recommended. Most of the change is shape: one
@@ -281,6 +280,15 @@ From [unit 6](../analysis/code-cleanup/core-core.md), `Core`:
    failures in place of throwing turned TestServer's exit code to 0, found by `/code-review`.
  * **Check a split by its lines.** The pure move was checked by sorting the lines of the file
    before and the five after; the check caught a dropped `</summary>`.
+
+From submitting the stack of units 3 to 6, one PR at a time:
+
+ * **Add the PR number in a commit at the branch tip.** The changelog suffixes then leave the
+   commits under it alone, and the units above rebase onto `main` once the PR merges, with no
+   conflict.
+ * **Restack after each merge with one `git rebase --update-refs`** from the top branch, upstream
+   the merged unit's last commit before the PR-number commit. The tree after it differs from the
+   one before only by the merged suffixes.
 
 ## Phases
 

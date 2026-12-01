@@ -5,10 +5,9 @@ Unit 5 of the [code cleanup sweep](../../design/code-cleanup.md), the second hal
 unit 3's review item of one stream helper for `KRPC.AddStream`, and E7 of
 [unit 4](core-service-expression.md) for `Type.cs` and `KRPC.cs`.
 
-**Status:** built on branch `cleanup-core-service-krpc`, 11 commits stacked on
-`cleanup-core-service-expression` (unit 4, unmerged), not pushed. Ruled 2026-12-01. Gates pass
-on 5c5d0f9a5; 753 in-game tests pass on 12 games: every client's non-slow doc examples, and
-SpaceCenter's server side function, game scene and stream game state tests (2026-12-01).
+**Status:** done, merged as #1447 (2026-12-01). Ruled 2026-12-01. 753 in-game tests pass on 12
+games: every client's non-slow doc examples, and SpaceCenter's server side function, game scene and
+stream game state tests (2026-12-01).
 
 ## Scope
 

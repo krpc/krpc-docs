@@ -2,8 +2,8 @@
 
 Found by the audit of `core/src/Core.cs` and `core/src/Scheduling` in the
 [code cleanup sweep](../design/code-cleanup.md)
-([findings](../analysis/code-cleanup/core-core.md)). All three are fixed on branch
-`cleanup-core-core` (ruled 2026-12-01), each with a test in `UpdateFailureTest`.
+([findings](../analysis/code-cleanup/core-core.md)). All three are fixed in #1448
+(ruled 2026-12-01), each with a test in `UpdateFailureTest`.
 
  * **A throw while answering a call runs the update's calls again.** `ExecuteContinuation`
    catches what a procedure throws, but not what writing its response throws, such as a mod
