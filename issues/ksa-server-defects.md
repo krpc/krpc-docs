@@ -2,14 +2,15 @@
 
 Found by the audit of `experimental/ksa/server` in the
 [code cleanup sweep](../design/code-cleanup.md)
-([findings](../analysis/code-cleanup/ksa-server.md)). All are open.
+([findings](../analysis/code-cleanup/ksa-server.md)). The entries marked *Fixed* are fixed on
+branch `cleanup-ksa-server`, by a ruling; the rest are open.
 
 ## Server window
 
- * **The info window uses the wall clock.** `InfoWindow`'s 0.2 s refresh is timed on
+ * *Fixed.* **The info window uses the wall clock.** `InfoWindow`'s 0.2 s refresh is timed on
    `DateTime.UtcNow`. When the system clock steps back, the values freeze until it catches up.
    KSP moved to a monotonic clock in the server cleanup.
- * **A settings file kept at startup is never retried.** A `settings.toml` that cannot be read
+ * *Fixed.* **A settings file kept at startup is never retried.** A `settings.toml` that cannot be read
    at startup, for example while another program holds it, is kept, and no setting is saved for
    the session. KSP retries the load at each scene change.
  * **An empty error entry stays after a save.** `Addon.ServerErrors` adds an entry that a
@@ -17,11 +18,11 @@ Found by the audit of `experimental/ksa/server` in the
 
 ## Connection prompt
 
- * **An answer can be lost.** The stored request is dropped when another client's request
+ * *Fixed.* **An answer can be lost.** The stored request is dropped when another client's request
    event comes first, if the player has answered it. The answering client then asks again, and
    the player sees a second prompt. The comment says the request is dropped only for a client
    that has gone.
- * **The prompt stays open for a client that disconnected**, and holds every other client
+ * *Fixed.* **The prompt stays open for a client that disconnected**, and holds every other client
    until the player answers it.
  * **The prompt stays open after auto-accept is turned on in the window.** The core then allows
    the client with no further event, and the answer goes nowhere. If auto-accept is turned off
@@ -29,7 +30,7 @@ Found by the audit of `experimental/ksa/server` in the
    same gap.
  * **KSP logs a disconnect "before the player allowed or denied it"** when the player had
    answered, and the client left before the answer was passed on.
- * **KSA and KSP close the prompt on different server stops.** KSP closes it on any one stop,
+ * *Fixed.* **KSA and KSP close the prompt on different server stops.** KSP closes it on any one stop,
    KSA once no server runs, and not at unload.
 
 ## gRPC
@@ -39,12 +40,12 @@ Found by the audit of `experimental/ksa/server` in the
    complete or abort. Kestrel has already aborted the requests, so only the tasks leak.
  * **A class id is decoded with no wire type check.** A length-delimited field 1 in a class
    message decodes as id 0, a null object, where it should be an error.
- * **`GrpcClient.Connected` is false while the client is pending.** Core's message clients are
+ * *Fixed.* **`GrpcClient.Connected` is false while the client is pending.** Core's message clients are
    connected while pending, as the `IClient` documentation implies.
 
 ## Client objects
 
- * **`ClientObjects` releases inside `List.RemoveAll`.** A release that throws leaves the list
+ * *Fixed.* **`ClientObjects` releases inside `List.RemoveAll`.** A release that throws leaves the list
    partly compacted, and escapes into the server update. Today's releases only set flags.
- * **Any client can remove another client's drawing, window or orbit.** KSP throws for an
+ * *Fixed.* **Any client can remove another client's drawing, window or orbit.** KSP throws for an
    object another client created.

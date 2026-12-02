@@ -103,7 +103,7 @@ their folders.
 | ✅ | 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
 | ✅ | 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Tick control rewrites the update loop: update its design docs (rule 8) |
 | ✅ | 2 | `server/src` | Branch `cleanup-server`: the cleanup, six moves into `core`, then four bug fixes (ruled); 1093 in-game tests pass, and the server window passed a smoke test by hand. [Findings](../analysis/code-cleanup/server.md); PR not opened yet |
-| ⬜ | 2 | `experimental/ksa` server | KSA releases from `release/0.8`; `main` merges back at 1.0 |
+| ✅ | 2 | `experimental/ksa` server | Branch `cleanup-ksa-server`, stacked on `cleanup-server`: the cleanup, the client-owned objects and the connection prompt moved into `core` for both games, then four ruled bug fixes, with the unreadable settings file redesigned as a window prompt. Verified in both games, by tests and by hand. [Findings](../analysis/code-cleanup/ksa-server.md); PR not opened yet |
 | ⬜ | 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; the inheritance stack rebases onto it (rule 8) |
 | ⬜ | 3 | `tools/TestServer` | |
 | ⬜ | 4 | One unit per client: Python, C#, JavaScript, C++, Java, C-nano, Lua | Read the client's design page and `*-defects.md` issue first |
@@ -338,3 +338,14 @@ From submitting the stack of units 3 to 6, one PR at a time:
    [code coverage](build-tools/code-coverage.md) tool comes first, for the languages of the
    area. A test cleanup takes a coverage baseline, like the invariants of rule 1, and must not
    lower it.
+
+From the [KSA server unit](../analysis/code-cleanup/ksa-server.md), wave 2:
+
+ * **A ruled behavior change needs its own hand check.** The settings redesign passed the gates
+   and the core tests, but broke KSP's startup order. Only the game run showed it.
+ * **Drive the connection prompt from a script.** A Python client with a name and a hold time
+   makes each prompt case repeatable, and the client's result and the server log give the
+   evidence.
+ * **The launchers write the settings file.** To start a game with an unreadable file, set the
+   file's mtime to a known old value, then lock it as soon as the launcher's copy changes it.
+

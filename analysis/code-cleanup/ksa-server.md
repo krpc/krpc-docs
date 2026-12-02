@@ -6,7 +6,8 @@ server: the kRPC for KSA mod's server, `KRPC.KSA.dll`, and its gRPC transport,
 cut, so `core` and the KSA server match on both branches. It stacks on `cleanup-server`
 (7c424cec0, 23 commits, no PR yet).
 
-**Status:** audited, verified and ruled; fixing on branch `cleanup-ksa-server`.
+**Status:** done on branch `cleanup-ksa-server` (17 commits, tip 528661453), verified in both
+games; PR not opened yet.
 
 ## Rulings
 
@@ -155,3 +156,53 @@ Recorded in [ksa-server-defects.md](../../issues/ksa-server-defects.md).
 | The rate clamp on load, the `Configuration` wrapper, the per-game texts and labels | Unit 6 and `server/src` |
 | `RuntimeInformation.RuntimeIdentifier` for A12 | A self-contained runtime may report a RID that is not portable |
 | The TOML read and write into core | The file format is each game's own |
+
+## Result
+
+17 commits on `cleanup-server`: seven mechanical, three structural (E18, B6, C2), D12 in two, the
+prompt relay (C17) with E5, and four ruled bug fixes. 49 files: source +888 -595, tests +739 -7.
+Core gains `ServerEdit`, `ConnectionPrompt`, `ClientOwnedObjects` and its state, and the settings
+file's retry, read error and save error, each with tests.
+
+ * **Checks.** The service definitions (16, KSA's included) and the goldens are unchanged. The
+   gates pass on the tip.
+ * **In game.** The not-slow KSA suite passed before the settings redesign (438 passed). After
+   it, two files per game passed: KSA `test_server.py` and `test_drawing.py` (25), KSP
+   `test_ui.py` and `test_line.py` (11). A fuller run is left for later, by the user's choice.
+ * **By hand, both games.** The connection prompt was driven by a script client: Deny, Allow,
+   a client leaving, a second client queued, Allow (don't ask again), and in KSP a stop of
+   another server, a stop of its own server and a scene change. The edit form, the origins line,
+   the info window and the save error passed too. The unreadable file was checked with the file
+   at mode 000: the window opens with no servers, Retry, and Use defaults with and without a
+   backup. In KSA, removing every server and restarting brings none back.
+
+### Review outcomes
+
+ * `/simplify` and `/code-review high` fixes were folded. Skipped: the per-frame sweep scan (the
+   ruled design), `RemoveOwnedByCaller`'s double scan and `GetInstance` throwing for a destroyed
+   object (both KSP behavior), the gRPC result count check (unreachable).
+ * B4 was rejected at fix time, as recorded above.
+
+### Deviations from the rulings
+
+ * KSA's `Remove` and `Clear` RPCs still sweep the object store at once, through
+   `ObjectSweep.Flush`. KSA's objects have no existence check, so a deferred sweep would let a
+   removed object answer calls. Only the disconnect release waits for the next frame.
+ * KSP's `ClientConnections` cache clears at `Addon.Update`, where it cleared at frame start.
+ * KSP's server stop closes the dialog on the next frame and logs the disconnect line, where it
+   closed silently.
+ * **The unreadable settings file was redesigned during the unit** (ruled 2026-12-02, above), in
+   place of the first ruling's later retries. Use defaults backs the file up when it can, and
+   never blocks the defaults. Retry hides the message for a second. The redesign at first added
+   KSP's servers before reading the file, which the in-game run caught.
+ * The KSA prompt is modal, as before, so a server stop with the prompt open cannot be done by
+   hand in KSA. Core's `ConnectionPrompt` tests and the KSP check cover it.
+
+### Left open
+
+ * The games' wiring of the settings file (`ConfigurationFile`, `Addon`, `MainWindow`) has no
+   unit test assembly in either game. The one-second retry hiding has no test, as the clock
+   cannot be replaced.
+ * KSA's game version warning is decided from the defaults when the file is unreadable, so an
+   ignored version can show its popup once.
+
