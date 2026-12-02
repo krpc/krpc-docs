@@ -493,6 +493,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | --- | --- | --- | --- |
 | 🚧 | Code cleanup sweep: component by component, behavior and API preserved, bugs and API smells recorded for their own PRs; picked up between features. Wave 1, `core`, merged as #1439 to #1441 and #1445 to #1448 | — | [code-cleanup.md](design/code-cleanup.md) |
 | 🚧 | Autopilot test-plan gaps | [autopilot-test-gaps.md](issues/autopilot-test-gaps.md) | [autopilot/test-plan.md](design/autopilot/test-plan.md) |
+| ⬜ | Tests of the mod itself: first the two mods unified, each behavior once in `core` (KSA gains the problems window); then the startup sequence, settings and prompt in one `Core` instance per start with a window model, tested in core; then a `test_mod.py` per game through a side channel to TestingTools, a reload by a new `Core`, and a recorder of what the server windows draw. No game restarts | — | [server/mod-tests.md](design/server/mod-tests.md), proposal |
 | ⬜ | NUnit 5 | [nunit-5-migration.md](issues/nunit-5-migration.md) | [build-tools/nunit-5-migration.md](design/build-tools/nunit-5-migration.md) |
 | ⬜ | Code coverage: a local report per component and test set, LCOV merged across all seven languages, diff coverage for agents; in game and a CI gate last. Before the cleanup sweep's test phase, which must not lower coverage | — | [build-tools/code-coverage.md](design/build-tools/code-coverage.md) |
 | 🚧 | CI jobs on macOS, in draft | PR #1412 | — |
