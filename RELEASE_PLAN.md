@@ -390,7 +390,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items | — | [server/server-window-polish.md](design/server/server-window-polish.md) |
-| ⬜ | A host name as a server's listen address: resolved off the main thread at each start, with a rule for a name of several addresses | [server-host-name-address.md](issues/server-host-name-address.md) | — |
+| ⬜ | Host names and IPv6 for addresses: a server resolves a host name off the main thread at each start; the Python, Lua and JavaScript clients connect to an IPv6 address | [server-host-name-address.md](issues/server-host-name-address.md) | — |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 | ⬜ | Call cancellation and deadlines, after request ids. `Cancel` for an overtakeable request lands in 1.0 with operations (PR 5 of tick control) | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
