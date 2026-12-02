@@ -39,33 +39,11 @@ bazel run //tools/game:test-ksp -- server/test/test_mod.py
 
 ## Unifying the two mods
 
-The cleanup sweep moved six pieces of shared logic into `core`: `SettingsFile`,
-`StatisticsText`, `ServerEdit`, `ClientOwnedObjects`, `ConnectionPrompt` and the server
-operations. The rest of each mod is its own code, about 2.4k lines in KSP's `server/src` and 1.9k
-in KSA's, with behavior that differs between the games and logic written twice. A test written once against `core`
-covers only what the games share, so the unification comes first (phase 0).
-
-Known differences, to rule on, and duplicates, to move into `core`:
-
-| Area | KSP | KSA |
-| --- | --- | --- |
-| Service problems | `ProblemsWindow` at the first main menu, Hide by digest, a "Show problems" toggle | The log only |
-| A game update breaking RPCs | A problems category, `CheckMissingMembers` | `CompatibilityPopup`, ignored per game version |
-| Services failed to load | Each `Addon` does nothing, and the problems window gives the failure | No separate handling |
-| Logging setting | `logLevel` | `debug_logging`, a checkbox |
-| Info window | Its own rows | Its own rows, over `StatisticsText` |
-| Confirming a client's disconnect | `ClientDisconnectDialog`, with the same three answers | A `PromptPopup` from `Addon.ConfirmDisconnect` |
-| The connection prompt | A `PopupDialog`, other windows usable | A modal popup |
-| Per-server errors | `MainWindow.Errors`, by server id | `Addon.Errors`, by server id |
-
-* **The ruling covers each user-visible difference** that phase 0's audit finds, with the table
-  above as its start. The user rules which game's behavior wins, as in the cleanup sweep.
-* **The service problems dialog is one implementation.** Its content and the decision to show it
-  move into `core`, and KSA gains the window. The `CompatibilityPopup` and KSP's game update
-  category become one mechanism, by the ruling above.
-* **What stays per game**: the drawing toolkit (IMGUI or ImGui), the settings file format
-  (`settings.cfg` or `settings.toml`, with each format's key names), and the game hooks.
-* **The behavior changes take changelog entries**, under `## server` and `## experimental/ksa`.
+The two mods are unified first, in phase 0, by [One mod for both games](mod-unification.md). A
+test written once against `core` covers only what the games share. That design rules on each
+difference between the games, moves every decision into `core`, and gives KSA the problems
+window. It also does phases 1 and 2 below, as the start and the window are where the games
+differ most.
 
 ## One `Core` per start
 
@@ -280,9 +258,9 @@ Each phase merges on its own.
 
 | Phase | Work |
 | --- | --- |
-| 0 | Unify the two mods: an audit of each mod's behavior against the other's, the user's rulings, then each shared behavior moved into `core` with its core tests. KSA gains the problems window. Several PRs, one per area |
-| 1 | `Core` as one instance per start, owning the configuration, the settings file, the prompt and the startup sequence, with both games moved onto it. Core tests of the startup sequence, the settings file and the prompt through a `Core`. Behavior unchanged |
-| 2 | The `ServerWindow` model in `core`, drawn by both games' main windows, with its core tests. The problems state and the disabled state in it, and the injection hook |
+| 0 | [One mod for both games](mod-unification.md): seven PRs, which include phases 1 and 2 |
+| 1 | `Core` as one instance per start, owning the configuration, the settings file, the prompt and the startup sequence. Done in phase 0 |
+| 2 | The `ServerWindow` model in `core`, with the problems state and the disabled state. Done in phase 0. The injection hook comes with phase 3 |
 | 3 | The side channel and its Python client, with `frames`, `state`, `reload` and the log commands, in both games. The KSA entry point decision |
 | 4 | The recorder in KSA's windows, and `snapshot`, `click` and `type` |
 | 5 | KSA `test_mod.py`, the game cases above |
@@ -294,7 +272,7 @@ without a game. KSA's game phases go first, as no tool drives its windows today.
 
 ## Open questions
 
-* The rulings on the differences between the mods (phase 0).
+* The rulings on the differences between the mods, in [phase 0](mod-unification.md#rulings).
 * The KSA entry point for the side channel (phase 3).
 * The IMGUI event pass that carries a queued click in KSP (phase 6).
 * What a reload does to KSP's stock toolbar button, which the `Addon` adds per scene.
