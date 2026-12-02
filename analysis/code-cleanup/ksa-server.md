@@ -6,7 +6,32 @@ server: the kRPC for KSA mod's server, `KRPC.KSA.dll`, and its gRPC transport,
 cut, so `core` and the KSA server match on both branches. It stacks on `cleanup-server`
 (7c424cec0, 23 commits, no PR yet).
 
-**Status:** audited and verified; rulings pending. Branch `cleanup-ksa-server`.
+**Status:** audited, verified and ruled; fixing on branch `cleanup-ksa-server`.
+
+## Rulings
+
+Ruled 2026-12-02, all as recommended, and one bug more:
+
+ * **D12: KSP's model in core.** `ClientOwnedObjects`, `ClientOwnedState` and `ClientConnections`
+   move into `core`, with the frame counted by `Core.EndFrame`. KSA's services adopt them and
+   `ClientObjects` goes: KSA gains the owner check, release at the next sweep, the deferred store
+   sweep and KSP's release order.
+ * **C17: KSP's relay in core, with no stop policy.** A core `ConnectionPrompt` with KSP's
+   behavior and log lines, closing when the client disconnects. Neither game closes the prompt
+   on a server stop, as a stop disconnects the pending client. E5 goes first. KSA's lost answer
+   and held prompt are fixed by the move.
+ * **Structural.** E18 (a core edit model), B6 (the origins cache in core) and C2 (an
+   `RpcException`) go in. E17 and C3 are rejected.
+ * **Bugs.** The info window clock, KSP's rule for the default servers (A8), and a retry of a
+   kept settings file are fixed after the cleanup commits. The rest stay in the issue.
+ * **An unreadable settings file**, for Dropbox and similar locks, in both games, ruled
+   2026-12-02 in place of a first ruling that retried at later game events: the first read at
+   startup tries three times, one second apart. If the file still cannot be read, no server
+   starts and nothing is saved. The server window opens with a message and two buttons: Retry,
+   one more read, and Use defaults, which copies the file to `.bak` and saves the defaults (a
+   failed copy is shown, and nothing is saved). Either one that works loads the servers and
+   auto-starts them as at startup.
+ * **A failed save** shows in the server window, with its error, until a save succeeds.
 
 ## Scope
 
@@ -73,7 +98,7 @@ changes log text, window text, the wire format or the settings file format unles
 | A12, E14 | `Addon.ResolveSerialPortsNative`, `GrpcLoadContext` | Duplication | The runtime folder name built twice | Fix: one helper |
 | E15 | `GameCompatibility` | Build smell | `BuiltFor`, `Running`, `PatchFailed` public; TestingTools uses the other two members only | Fix: internal |
 | B1, B2, E12 | `MainWindow.DrawSettings`, `DrawNumberRow` | Duplication | Ten closures per frame; a number parsed up to three times per row per frame | Fix: non-capturing setters, one parse |
-| B4 | Both `MainWindow.DrawClients` | Duplication | A collection of descriptions built per server per frame to know whether any client is left | Fix in both games: one pass |
+| B4 | Both `MainWindow.DrawClients` | Duplication | A collection of descriptions built per server per frame to know whether any client is left | Rejected at fix time: the copy keeps a Disconnect click safe for a protocol whose `Close` removes the client from its list at once |
 | B5 | `MainWindow.DrawServer` | Duplication | Two header calls differing in status | Fix |
 | B7, E11 | `InfoWindow` | Inconsistency | Every value built each frame and dropped unless 0.2 s passed (KSP's C10) | Fix: values as non-capturing `Func`s |
 | B9, E13 | `ConsoleWindow` | Bypassed mechanism | `FieldInfo.GetValue` per frame per window, boxing | Fix: `Accessor.StaticGetter`, the log line kept |
@@ -91,14 +116,14 @@ changes log text, window text, the wire format or the settings file format unles
 
 | Id | Where | Category | Finding | Ruling |
 | --- | --- | --- | --- | --- |
-| D12, E1 | KSP `ClientOwnedObjects` (`server/src/Utils`), KSA `ClientObjects` | Duplication | One model for both. They differ in disconnect detection (KSP polls per frame, KSA on the core event), release timing (KSP at the next sweep, KSA at once inside the server update), owner checks (KSP throws on another client's object, KSA has none), release order, the store sweep (KSP deferred, KSA a full sweep per removal) and objects the game destroyed | |
-| C17, A9, E4, E5 | KSP `ClientConnectingDialog`, KSA `Addon` | Duplication | The connection prompt relay. KSP closes on disconnect and holds other clients until it closes; KSA never closes on disconnect, drops an answered request at another client's event, and closes only once no server runs. `GrpcClient.Connected` is false while pending, so a disconnect check needs it true then (E5). Log text differs | |
-| E17, E2 | Both `MainWindow`s | Duplication | Add, replace, remove a server: the same order in both. KSA also expands a server on add and edit, and clears its errors at edit; errors are kept on the window (KSP) or the addon (KSA) | |
-| E18, B14, E3 | Both `EditServer`s | Duplication | The edit form's model is identical: id, name, protocol, settings copy, manual addresses, validation, the saved server. Only the widgets differ | |
-| B6 | KSP `MainWindow.AllowedOriginsText`, KSA `MainWindow` | Inconsistency | KSP caches the origins text, KSA parses it each frame | |
-| C2 | `ProcedureMethods.EncodeResponse`, `PendingCall` | Wrong altitude | A tuple standing in for an `RpcException`, unpacked field by field | |
-| C3 | `ProtoCodec` | Duplication | The value type to wire type map written five times. No test reaches the packed paths | |
-| A8, E10 | KSA `ConfigurationFile.Load` | Inconsistency | KSA adds the default servers whenever the list is empty, KSP only with no settings: a KSA player who removes every server gets them back | |
+| D12, E1 | KSP `ClientOwnedObjects` (`server/src/Utils`), KSA `ClientObjects` | Duplication | One model for both. They differ in disconnect detection (KSP polls per frame, KSA on the core event), release timing (KSP at the next sweep, KSA at once inside the server update), owner checks (KSP throws on another client's object, KSA has none), release order, the store sweep (KSP deferred, KSA a full sweep per removal) and objects the game destroyed | Fix: KSP's model |
+| C17, A9, E4, E5 | KSP `ClientConnectingDialog`, KSA `Addon` | Duplication | The connection prompt relay. KSP closes on disconnect and holds other clients until it closes; KSA never closes on disconnect, drops an answered request at another client's event, and closes only once no server runs. `GrpcClient.Connected` is false while pending, so a disconnect check needs it true then (E5). Log text differs | Fix: KSP's behavior, no stop policy |
+| E17, E2 | Both `MainWindow`s | Duplication | Add, replace, remove a server: the same order in both. KSA also expands a server on add and edit, and clears its errors at edit; errors are kept on the window (KSP) or the addon (KSA) | Rejected: a helper needs a save callback and an expand flag |
+| E18, B14, E3 | Both `EditServer`s | Duplication | The edit form's model is identical: id, name, protocol, settings copy, manual addresses, validation, the saved server. Only the widgets differ | Fix |
+| B6 | KSP `MainWindow.AllowedOriginsText`, KSA `MainWindow` | Inconsistency | KSP caches the origins text, KSA parses it each frame | Fix: in core |
+| C2 | `ProcedureMethods.EncodeResponse`, `PendingCall` | Wrong altitude | A tuple standing in for an `RpcException`, unpacked field by field | Fix |
+| C3 | `ProtoCodec` | Duplication | The value type to wire type map written five times. No test reaches the packed paths | Rejected: no test or RPC reaches the packed paths |
+| A8, E10 | KSA `ConfigurationFile.Load` | Inconsistency | KSA adds the default servers whenever the list is empty, KSP only with no settings: a KSA player who removes every server gets them back | Fix after the cleanup: KSP's rule |
 
 ## Bugs
 
