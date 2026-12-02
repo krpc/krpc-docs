@@ -30,6 +30,14 @@ Found by the audit of `server/src` in the [code cleanup sweep](../design/code-cl
    A setting holding a literal `%2F`, such as an encoded path in an origin, changes on the next
    load.
 
+## Settings reload
+
+ * **A reload of a kept settings file leaves the running servers behind.** When `settings.cfg`
+   cannot be read at startup, the servers are built from the defaults. A later read replaces
+   `Configuration.Servers` with the file's, while `Core` keeps the default servers: their
+   Edit finds no settings, and the next save drops them from the file. The reload before each
+   window save had the same gap; the retry at each scene change that replaced it does too.
+
 ## Client-owned state
 
  * **A throwing release strands the rest of a collection.** `ClientOwnedObjects.Clear` and
