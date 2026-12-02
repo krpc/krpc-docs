@@ -131,13 +131,32 @@ unless it says so.
 | D12 | `ClientOwnedObjects`, KSA `ClientObjects` | Duplication | Unit 6's deferral. The two differ in disconnect detection, owner checks and sweep timing | To the KSA unit |
 | A4 | Both `Addon`s | Duplication | Version and add servers, two lines each | Rejected |
 
+## Review
+
+`/simplify` (four reviewers) and `/code-review` at high ran on `main...HEAD`.
+
+| Finding | Outcome |
+| --- | --- |
+| The edit-save fix commit held only its changelog entry (a failed command chain skipped the edit) | Fixed: the code restored into its commit |
+| The log level check took a defined number such as `2` | Fixed: the name is looked up |
+| The `%2F` fix only narrowed the collision | Fixed: `%` is written as `%25`; a value saved by an earlier release holding a literal `%25` reads as `%` |
+| `DrawIndentedRow` nested a lambda per row to avoid a capture | Fixed: each row helper draws its own indent |
+| A comment restating `RegisterBuiltInProtocols`; the `ClientState` comment; the info-line comment repeating `SplitInfoLine` | Fixed |
+| The activity test asserted within 100 ms of wall time | Fixed: an internal overload takes the timestamp |
+| The changelog missed the dropped reloads; the clock entry gave a reason | Fixed |
+| SpaceCenter's copies of the solid texture, the section separator and the height reset | Deferred to the SpaceCenter unit, as recorded |
+| The `Limit` labels and the compound info values in core; the number range check | Rejected: labels are each window's own (unit 6); the games parse with different cultures |
+| Info rows in place of `SplitInfoLine`; a structured `IServer.Info` | Rejected: each window still splits its text per frame; a structured `Info` is API work for the 1.0 rulings |
+| KSA's info refresh still on `DateTime.UtcNow` | To the KSA unit |
+| KSA's parse warning lost the TOML error | As ruled: KSP's wording for both |
+| `ConfigurationFile.Configuration` settable, `Resized` a property, `AfterLoad` forwarding | Rejected: one line each, and later commits rewrote the lines |
+| A retried load leaves `Core` on the default servers | Pre-existing (the reloads had it), recorded in the defects issue |
+
 ## For the KSA unit
 
  * KSA `ConfigurationFile.NewServerName` copies `Configuration.NewServer`'s naming.
- * KSA `ConfigurationFile.Save`'s two identical catch blocks.
  * KSA `MainWindow`: `Valid` twice per number row; closures per frame in `DrawSettings`;
-   anonymous `OnClientActivity` handlers never removed (gone with B21).
- * KSA `InfoWindow`: C10, C12.
+ * KSA `InfoWindow`: C10, and the refresh on `DateTime.UtcNow`.
  * The default servers: KSP adds them only with no file, KSA whenever the list is empty.
  * KSA `Addon.Core` has no users (B12 of unit 6, still open).
  * KSA's connection prompt stays open for a client that disconnected, and holds other clients
