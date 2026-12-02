@@ -306,7 +306,7 @@ on protocol version 2, so 0.8 clients keep working: see
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
-| ⬜ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md) | — |
+| ✅ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md), done by PR #1435 | — |
 | ✅ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | PRs #1429 to #1433 | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 
 ### Services

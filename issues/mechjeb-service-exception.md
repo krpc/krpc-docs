@@ -1,5 +1,7 @@
 # MechJeb: remove `MJServiceException` in favor of the mapped exceptions
 
+**Status:** done, merged as [PR #1435](https://github.com/krpc/krpc/pull/1435) (2026-11-29).
+
 `MechJeb.MJServiceException` is an exposed exception documented as "A general error in the
 service", with a message and nothing else. It came in with Genhis' KRPC.MechJeb and shipped in
 0.8.0. Every place that throws it has a better fit among the exceptions the server already maps:
