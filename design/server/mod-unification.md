@@ -1,6 +1,6 @@
 # One mod for both games
 
-**Status:** proposal, every difference ruled (2026-12-02), not started. Phase 0 of the
+**Status:** built as a local stack of PRs 0 to 6 (2026-12-02), tested in both games, not pushed. Phase 0 of the
 [mod tests design](mod-tests.md). Audit: [analysis/mod-unification.md](../../analysis/mod-unification.md).
 
 The KSP and KSA mods do the same job with 3.4k and 1.9k lines of their own code. Most of it makes
@@ -70,7 +70,7 @@ Following from them:
 | Main window | `ServerWindow`, `ServerRow`, `ClientRow` and `SettingsForm` models, with the per-server errors, the open edits, the number fields' validation, start and stop all, add, remove, Cancel. `ServerEdit` gains its labels, the name length and the character filters | Both `MainWindow`s and `EditServer`s, less the drawing |
 | Prompts | `Prompt`: a message and its answers. The connection prompt and the disconnect confirmation both give one | The prompt text in each game, `ClientDisconnectDialog`'s logic, `Addon.ConfirmDisconnect` |
 | Info window | `InfoModel`: sections, rows, the 0.2 s refresh on an injectable clock | Both `InfoWindow`s' rows and refresh |
-| Utilities | Deferred main thread actions (one queue for the three copies), the sweep settle detector, client owned overrides over `ClientOwnedObjects`, `IsLoaded` for mod assemblies | `GameSceneSwitcher.QueueLoad`, SpaceCenter's `RunInUpdate`, KSA's `AfterFrame`, `SweepObjectStore`'s counting, `ClientOwnedOverrides`, `ModAssembly` |
+| Utilities | Deferred main thread actions (one queue for the three copies), the sweep settle detector, client owned overrides, `IsLoaded` for mod assemblies | `GameSceneSwitcher.QueueLoad`, SpaceCenter's `RunInUpdate`, KSA's `AfterFrame`, `SweepObjectStore`'s counting, `ClientOwnedOverrides`, `ModAssembly` |
 
 The models go in a new `core/src/UI/` folder, namespace `KRPC.UI`. KSP's windows and the UI
 service already share that namespace. A model's name must differ from each game's window classes
@@ -128,13 +128,13 @@ found, with a recommendation.
 | D20 | Add server | **Ruled:** in both, the new row expanded with its edit form open. Changed 2026-12-02 from KSA's expanded row, as a new server is nearly always edited first |
 | D21 | Advanced settings | **Ruled:** one label, "Advanced settings", from the model. KSP keeps its toggle and KSA its header. The open state lasts the session (D31) |
 | D22 | Pause label | **Ruled:** KSA's "Pause the server with the game", in both: shorter and as clear. The KSP docs that quote the old label change with it |
-| D23 | Number fields | **Ruled:** in both: a digit filter, KSA's message "<Label> must be a whole number from A to B", and an invariant culture parse |
+| D23 | Number fields | **Ruled:** in both: a digit filter, KSA's message "<Label> must be a whole number from A to B", and an invariant culture parse. The field refuses a letter as it is typed, in both games |
 | D24 | Unit placement | **Ruled:** after the field, in both. The model gives the label and the unit apart, and KSA draws the unit after its field, as KSP does |
 | D25 | "Show info" | **Ruled:** KSP's, in both: always shown, outside "Advanced settings", as the docs describe |
 | D26 | Server name | **Ruled:** 30 characters in both, from `ServerEdit`. Its place stays per toolkit: KSP's header row, KSA's "Name" row |
 | D27 | Field labels | **Ruled:** no colon, in both, as KSA and the main window's rows |
 | D28 | Manual address | **Ruled:** KSA's, in both: a "Manual address" row with no character filter, checked on Save. The address setting also accepts IPv6: 45 characters, the error text names both forms, a server shows `[::1]:50000`, and `::` counts as any client. The address list stays IPv4, with IPv6 typed by hand. Host names are [an issue](../../issues/server-host-name-address.md) |
-| D29 | Field length | **Ruled:** `Setting.MaxLength` in both. KSA sizes each field's buffer from it, so an "Origins" list of up to 1024 characters fits |
+| D29 | Field length | **Ruled:** `Setting.MaxLength` in both. KSA sizes each field's buffer from it, so an "Origins" list of up to 1024 characters fits, and the field stops at the length as it is typed |
 | D30 | Disconnect confirmation | **Ruled:** KSP's, in both: "Are you sure you want to disconnect 'name' at address X?", as two clients can share a name; one confirmation at a time |
 | D32 | KSA's repeated log prefix | **Ruled:** KSA's writer drops the prefix its "kRPC" log category already gives, so each line carries it once. KSP's lines are unchanged |
 
@@ -178,10 +178,28 @@ As built in PRs 4 to 6:
  * The models are `ServerWindow`, `ServerRow`, `ClientRow`, `SettingsForm` and `InfoModel`. KSP keeps
    the `ServerWindow` in a static field, for the life of the core.
  * PR 4 also takes the IPv6 part of D28, as its own commit.
+ * `ServerWindow.AddServer` opens the new row's edit form (D20, changed during the manual check).
+ * While Retry reads the settings file again, the window shows "Reading settings..." in place of
+   the read error. Added during the manual check.
+ * KSA's text fields stop at the setting's length and refuse a letter in a number as it is typed,
+   as KSP's do. The buffer holds `MaxLength` UTF-8 bytes, so a name with other characters stops
+   sooner. A number field uses ImGui's `CharsDecimal`, which also takes '.', '+' and '-'; the
+   model drops them when the field loses focus. A filter of digits alone needs an unsafe
+   callback, which the user ruled out.
+ * PR 6's core types are `DeferredActions`, `SettleDetector`, `ClientOwnedOverrides` and
+   `KRPC.Mods.ModAssembly`. `ModAssembly` takes its names from the assemblies `ModAPI.LoadAll`
+   binds against.
  * PR 6 moves `ClientOwnedOverrides` into core with a delegate for a destroyed object. It does not
    build it on `ClientOwnedObjects`, whose list has no key lookup. A scene load keeps its own slot
    in the shared queue, so the last one queued runs, as before. The queue's failure line reads
    "Deferred action failed" in both games, which renames KSA's "After frame action failed".
+
+Verified on the stack: the gates; in game, KSA's `test_server.py` and `test_grpc.py` (19 passed)
+and KSP's SpaceCenter tests that reach the changed code (154 passed); and the user's manual
+check of the window, prompts, settings, start and stop, errors and IPv6 in both games. The locked
+settings file was checked in KSP only. Open before the PRs: D20 and the KSA field filter wait for a check
+in game. The KSP screenshots in `doc/src/images/getting-started/` show the old window; the user
+retakes them after later UI changes, outside this stack.
 
 ## Docs
 
@@ -193,5 +211,5 @@ As built in PRs 4 to 6:
 | `doc/src/extending/testing.rst` | D6, if a test settings file sets `logLevel` |
 | `experimental/ksa/doc/src/getting-started.rst` | D5, D10, D13, D21, D25, the problems window in place of the "Game Versions" pop-up |
 | `experimental/ksa/doc/src/grpc.rst`, `http.rst` | D18-D20, if their steps name the buttons |
-| Screenshots in `doc/src/images/getting-started/` | 4, if the KSP window's look changes |
+| Screenshots in `doc/src/images/getting-started/` | Left out: the user retakes them after later UI changes |
 
