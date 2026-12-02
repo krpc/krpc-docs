@@ -41,6 +41,10 @@ Following from them:
   `KRPC.KSA.Grpc.dll` lose the `.KSA`. `KRPC.Grpc.dll` is its own assembly, built from
   `experimental/ksa/server/grpc`, and stays in `kRPC/grpc/` for its load context. The services
   keep their names.
+* **How a prompt shows is per game.** KSP uses the stock modal `PopupDialog`, as the game's own
+  questions do; KSA its modal console popup. The `Prompt` model gives the message and the
+  answers. A prompt closes when its client leaves or its server stops, so no window needs to stay
+  usable while it is open.
 * **Look stays per game**: colors, sizes, lamps or status text, window chrome. The text, the
   rules and the order come from the model.
 
@@ -165,7 +169,3 @@ the window checklist in both games.
 | `experimental/ksa/doc/src/grpc.rst`, `http.rst` | D18-D20, if their steps name the buttons |
 | Screenshots in `doc/src/images/getting-started/` | 4, if the KSP window's look changes |
 
-## Open questions
-
-* Whether kRPC's IMGUI windows stay usable while KSP's modal connection prompt is open. Checked in
-  the game in unit 4.
