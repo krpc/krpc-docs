@@ -125,7 +125,7 @@ found, with a recommendation.
 | D17 | Address row | **Ruled:** labeled "Address" in both, which fixes KSA's unlabeled address |
 | D18 | Edit | **Ruled:** KSA's, in both: Edit clears the server's errors (as D3) and expands its row |
 | D19 | Cancel | **Ruled:** KSA's, in both: a "Cancel" button while editing, which drops the edit and clears the server's errors |
-| D20 | Add server | **Ruled:** KSA's, in both: the new row expanded |
+| D20 | Add server | **Ruled:** in both, the new row expanded with its edit form open. Changed 2026-12-02 from KSA's expanded row, as a new server is nearly always edited first |
 | D21 | Advanced settings | **Ruled:** one label, "Advanced settings", from the model. KSP keeps its toggle and KSA its header. The open state lasts the session (D31) |
 | D22 | Pause label | **Ruled:** KSA's "Pause the server with the game", in both: shorter and as clear. The KSP docs that quote the old label change with it |
 | D23 | Number fields | **Ruled:** in both: a digit filter, KSA's message "<Label> must be a whole number from A to B", and an invariant culture parse |
