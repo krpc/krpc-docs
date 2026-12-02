@@ -9,7 +9,8 @@ marked latest, labels as on GitHub, `core` entries per game, trusted publishers 
 full tag, the client guide examples left open), 2026-11-26 (the full-tag pick accepted) and
 2026-11-27 (a dev marker per format, the commit in every package's `VERSION.txt`) and
 2026-11-28 (`core` at a fixed version with no tags, its changelog merged into the server's, and
-KSA's entries in fragments, in phase 1; no `buildenv` changelog).
+KSA's entries in fragments, in phase 1; no `buildenv` changelog). Phase 1 merged as PR #1424
+(2026-11-28), with `core_version` in PR #1408.
 Covers every component. Started for
 [kRPC for KSA](ksa/README.md).
 
@@ -708,7 +709,7 @@ request to KSP-CKAN/NetKAN, merged before the first `ksp-v` release:
   KSP-AVC online stays.
 * **`DOWNLOAD` becomes the SpaceDock page**, `https://spacedock.info/mod/69/kRPC`, which always
   shows the newest KSP release. `releases/latest` resolved to `v0.7.0`, and after the split it
-  can be any train's release. The fix needs no change at the split, and ships with 1.0.
+  can be any train's release. The fix needs no change at the split, and ships with 1.0 (PR #1415).
 * **KSP-AVC online needs the same link.** The version file KSP-AVC fetches from `URL` has its
   own `DOWNLOAD`. The entry there was updated by hand on 2026-11-24.
 
@@ -775,7 +776,7 @@ the first train release, the `v*` release and KSA's prototype tooling keep worki
 
 | # | Phase | Needs | State |
 | --- | --- | --- | --- |
-| 1 | [One version per train](#1-one-version-per-train) | none | built, unpushed |
+| 1 | [One version per train](#1-one-version-per-train) | none | merged, PR #1424 |
 | 2 | [Changelogs per train](#2-changelogs-per-train) | 1 | open |
 | 3 | [Release tooling per train](#3-release-tooling-per-train) | 1, 2 | open |
 | 4 | [Release workflows](#4-release-workflows) | 3 | open |
@@ -786,10 +787,10 @@ the first train release, the `v*` release and KSA's prototype tooling keep worki
 
 Phases 5 and 7 are the largest. Both can run beside 2 to 4 once 1 has merged.
 
-Two changes sit outside the phases. The KSP-AVC `DOWNLOAD` link ([KSP-AVC](#ksp-avc)) is its own
-pull request, and ships with 1.0. Removing the milestone rules from the `krpc` `CLAUDE.md`
-([Planning without milestones](#planning-without-milestones)) is a direct push to `main`, at any
-time.
+Two changes sit outside the phases, and both are done. The KSP-AVC `DOWNLOAD` link
+([KSP-AVC](#ksp-avc)) merged as PR #1415, and ships with 1.0. The milestone rules left the `krpc`
+`CLAUDE.md` ([Planning without milestones](#planning-without-milestones)) by a direct push to
+`main`.
 
 ### 1. One version per train
 

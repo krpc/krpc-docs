@@ -1,9 +1,10 @@
 # kRPC for KSA
 
 **Status:** in progress. The mod, under `experimental/ksa/`, merged as
-[PR #1190](https://github.com/krpc/krpc/pull/1190) and is released as `ksa-v0.2.0` against the kRPC
-0.7.0 release, on Borea and SpaceDock. Of phases 1 to 5 below, the Bazel build against `//core` at HEAD, the
-in-game test targets and the release scripts are done, without the layout move.
+[PR #1190](https://github.com/krpc/krpc/pull/1190). The latest release is `ksa-v0.3.0`, on the kRPC
+0.8 core at HEAD (PR #1409, 2026-11-22), on Borea and SpaceDock. Of phases 1 to 5 below, the Bazel
+build against `//core` at HEAD, the in-game test targets and the release scripts are done, without
+the layout move.
 
 kRPC for Kitten Space Agency (KSA) shares the protocol, `core`, the clients and the tools with kRPC
 for KSP. The repo, its build, CI, releases and docs all assume KSP is the only game. These docs plan
@@ -55,7 +56,7 @@ Related, outside this folder:
 | --- | --- |
 | Name | kRPC for KSA. Mod id and folder `kRPC` from 0.2.0 (`kRPC.KSA` in 0.1.0), assemblies `KRPC.KSA.*` |
 | Service | A `KSA` service in KSA's terms, not a `SpaceCenter` subset ([api/](api/README.md)) |
-| `core` | The latest kRPC release (0.7.0 now), until phase 1 builds against HEAD |
+| `core` | The latest kRPC release until 0.3.0; from 0.3.0, `//core` at HEAD (PR #1399), versioned on its own as `core_version` (PR #1408) |
 | gRPC | An in-process server beside the kRPC protocol, never a replacement ([grpc.md](grpc.md)) |
 | One repo or several | One repo. Shared code changes and their game consequences land in one commit and one CI run |
 | Layout | `ksp/` and `ksa/` side by side, shared code at the top level |
@@ -83,15 +84,18 @@ Related, outside this folder:
 | Docs rework | Merged in PR #1223 |
 | Release `ksa-v0.2.0` | Released 2026-10-30 |
 | Borea listing ([borea.md](borea.md)) | Listed from `ksa-v0.2.0` |
-| KSA build v2026.11.10.5801 and StarMap 0.5.4 | Done |
-| Release scripts for the KSA train | Done |
-| API additions for v2026.11.10.5801 ([api/v2026.11.10.md](api/v2026.11.10.md)) | Done |
-| Bazel build against `//core` at HEAD, phase 1 without the layout move ([repo-layout.md](repo-layout.md)) | Done |
-| The server on the 0.8 core: message server interface, frame budget and rate presets ([server.md](server.md)) | Done |
-| KSA build v2026.11.16.5901 | Done |
-| API additions for v2026.11.16.5901 ([api/v2026.11.16.md](api/v2026.11.16.md)) | Done |
-| Kitten Engineer Redux service ([kitten-engineer-redux.md](kitten-engineer-redux.md)) | Done |
-| kFS service ([kfs.md](kfs.md)) | Phases 1 and 2 done, and a launch tutorial |
+| KSA build v2026.11.10.5801 and StarMap 0.5.4 | Merged in PR #1400 |
+| Release scripts for the KSA train | Merged in PRs #1399, #1406, #1421, #1422 |
+| API additions for v2026.11.10.5801 ([api/v2026.11.10.md](api/v2026.11.10.md)) | Merged in PR #1400 |
+| Bazel build against `//core` at HEAD, phase 1 without the layout move ([repo-layout.md](repo-layout.md)) | Merged in PR #1399 |
+| The server on the 0.8 core: message server interface, frame budget and rate presets ([server.md](server.md)) | Merged in PR #1399 |
+| KSA build v2026.11.16.5901 | Merged in PR #1401 |
+| API additions for v2026.11.16.5901 ([api/v2026.11.16.md](api/v2026.11.16.md)) | Merged in PR #1402 |
+| Kitten Engineer Redux service ([kitten-engineer-redux.md](kitten-engineer-redux.md)) | Built and tested in game, no PR yet |
+| kFS service ([kfs.md](kfs.md)) | Phases 1 and 2 and a launch tutorial, merged in PR #1403 |
+| Docs: an HTTP page, corrections against the code, every example run in game | Merged in PRs #1404, #1405 |
+| Calls with no vehicle under control | Fixed in PR #1407 |
+| Release `ksa-v0.3.0` | Released 2026-11-22 (PR #1409) |
 
 ## Phases
 
