@@ -157,6 +157,32 @@ the user asked, then builds the start and the window on the settings store.
 1 to 3 change the two games' start, so each runs both games' server tests in the game. 4 needs
 the window checklist in both games.
 
+PRs 0 to 6 are built as a stack of local branches: `unify-ksa-assembly-names`, `unify-problems`,
+`unify-settings`, `unify-startup`, `unify-window`, `unify-info` and `unify-utilities`. The in-game
+tests run once, at the end of the stack.
+
+As built in PR 3:
+
+ * The errors are `Core.Errors`, a `ServerErrors` keyed by server id. `Core.Start` and `Core.Stop`
+   clear a server's errors, and a failed start records its message.
+ * KSP creates its `Core` in the loading-screen check, once the services load. Its first game scene
+   after the main menu enters the game, and so does `onGameStatePostLoad`, for a quickload or a
+   revert.
+ * KSA enters the game on the frame its system first loads, and again after `DeserializeSave`.
+ * The connection prompt stays with each game until PR 4, and takes the `Configuration` it sets.
+
+As built in PRs 4 to 6:
+
+ * The core owns `Prompts`, and the game sets its `IPromptView`. A new view shows the prompts still
+   open, so a KSP scene change shows an unanswered connection prompt again.
+ * The models are `ServerWindow`, `ServerRow`, `ClientRow`, `SettingsForm` and `InfoModel`. KSP keeps
+   the `ServerWindow` in a static field, for the life of the core.
+ * PR 4 also takes the IPv6 part of D28, as its own commit.
+ * PR 6 moves `ClientOwnedOverrides` into core with a delegate for a destroyed object. It does not
+   build it on `ClientOwnedObjects`, whose list has no key lookup. A scene load keeps its own slot
+   in the shared queue, so the last one queued runs, as before. The queue's failure line reads
+   "Deferred action failed" in both games, which renames KSA's "After frame action failed".
+
 ## Docs
 
 | Page | Changes with |
