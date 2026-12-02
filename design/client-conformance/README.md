@@ -22,6 +22,7 @@ client testing standard (`client-testing.md`) and the client API parity audit
 | [client-tests.md](client-tests.md) | What stays in each client's own suite, and what the suite replaces |
 | [defects.md](defects.md) | Client defects from the audits, the parity between clients, and the defect rulings |
 | [client-guides.md](client-guides.md) | The client guide rewrite: its decisions and the doc examples run |
+| [concurrent-handles.md](concurrent-handles.md) | Tests for program threads that change the same stream or event at once |
 
 Generating the exception mapping and the service list is a separate piece of work that lands
 first: [client-codegen.md](../client-codegen.md). Its G1, G3 and G5 merged in
