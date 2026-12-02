@@ -30,7 +30,7 @@ The tree holds about 400k lines of source in six languages:
 | Area | Lines | Safety net |
 | --- | ---: | --- |
 | `core/src` | 34k | `//core:test`, then every server and client test |
-| `server/src` | 5k | `//server:test`, in-game tests |
+| `server/src` | 4k | Service definitions, goldens, the `//:krpc` build, in-game tests and a smoke test of the server window; it has no unit tests |
 | `service/SpaceCenter` | 64k | in-game tests |
 | Other services (13) | 32k | in-game tests, with mods |
 | `client/*` (7 clients + conformance + http) | 93k | conformance suite, native tests |
@@ -57,7 +57,8 @@ The tree holds about 400k lines of source in six languages:
 
 | Unit kind | Invariant against the baseline |
 | --- | --- |
-| `core`, `server` | Unit tests pass; `<assembly>.json` service definitions (from `service/build.bzl`) byte-identical for every service; clientgen and docgen goldens unchanged |
+| `core` | Unit tests pass; `<assembly>.json` service definitions (from `service/build.bzl`) byte-identical for every service; clientgen and docgen goldens unchanged |
+| `server` | No unit tests exist. Service definitions byte-identical, goldens unchanged, `//:krpc` builds; the in-game tests that reach the changed code pass, and the server window passes a smoke test by hand |
 | A service | Its `<assembly>.json` byte-identical; the in-game test files covering the touched code pass |
 | `krpctools` | Goldens unchanged (`bazel run //:update-goldens` leaves no diff); `//doc:html` output unchanged for the API pages |
 | A client | Its `:conformance` and native tests pass; its generated code for the real services unchanged |
