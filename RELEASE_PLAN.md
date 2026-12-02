@@ -437,6 +437,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Service layer: small defects left by the cleanup audits, such as `KRPC.GameScene` throwing in KSA with no system loaded | [core-service-defects.md](issues/core-service-defects.md) | — |
 | ✅ | Core update loop: three small defects found by the cleanup audit, such as a throw while answering a call running the update's calls again | [core-core-defects.md](issues/core-core-defects.md), fixed by #1448 | — |
 | ⬜ | KSP server plugin: small defects found by the cleanup audit, such as the server window throwing when a scene change destroys it before its first frame | [server-defects.md](issues/server-defects.md) | — |
+| ⬜ | KSA server: small defects found by the cleanup audit, such as the connection prompt losing an answer when another client asks first | [ksa-server-defects.md](issues/ksa-server-defects.md) | — |
 | ⬜ | Expression builder: two defects found by the cleanup audit, such as an event on a nullable boolean function reporting a false error | [core-service-expression-defects.md](issues/core-service-expression-defects.md) | — |
 | ⬜ | HTTP gateway performance: `--steps` for HTTP, a turnaround history per caller | [http-performance.md](issues/http-performance.md) | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 | ⬜ | Reject a string argument holding invalid UTF-8 in the KSP mod; measure the cost first | [invalid-utf8-arguments.md](issues/invalid-utf8-arguments.md) | — |
