@@ -102,7 +102,7 @@ their folders.
 | ✅ | 1 | `core/src/Service`: Scanner, `TypeUtils`, `TypeSpec`, messages | Invariant: every `<assembly>.json` |
 | ✅ | 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
 | ✅ | 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Tick control rewrites the update loop: update its design docs (rule 8) |
-| ⬜ | 2 | `server/src` | In-game smoke test |
+| ✅ | 2 | `server/src` | Branch `cleanup-server`: the cleanup, six moves into `core`, then four bug fixes (ruled); 1093 in-game tests pass, and the server window passed a smoke test by hand. [Findings](../analysis/code-cleanup/server.md); PR not opened yet |
 | ⬜ | 2 | `experimental/ksa` server | KSA releases from `release/0.8`; `main` merges back at 1.0 |
 | ⬜ | 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; the inheritance stack rebases onto it (rule 8) |
 | ⬜ | 3 | `tools/TestServer` | |
@@ -147,7 +147,7 @@ them (rule 8).
 
 | | # | Unit | Lines |
 | --- | --- | --- | ---: |
-| ⬜ | 1 | `server/src` | 4.1k |
+| ✅ | 1 | `server/src`, branch `cleanup-server`, PR not opened yet | 4.1k |
 | ⬜ | 2 | SpaceCenter `AutoPilot/` | 4.1k |
 | ⬜ | 3 | SpaceCenter `ExtensionMethods/`, `ExternalAPI/`, `Lifetime/` | 4.7k |
 | ⬜ | 4-5 | SpaceCenter `Services/Parts/`, two units | 11.7k |
@@ -281,6 +281,20 @@ From [unit 6](../analysis/code-cleanup/core-core.md) (#1448), `Core`:
    failures in place of throwing turned TestServer's exit code to 0, found by `/code-review`.
  * **Check a split by its lines.** The pure move was checked by sorting the lines of the file
    before and the five after; the check caught a dropped `</summary>`.
+
+From [wave 2's `server/src`](../analysis/code-cleanup/server.md), the KSP server plugin:
+
+ * **Yield.** Five reviewers on 4.1k lines raised about 110 findings, none failing
+   verification. The user ruled on four questions, one against the recommendation (drop the
+   settings reloads), which brought a fifth ruling on what replaced their retry. Six pieces
+   of logic both games carried moved into `core`.
+ * **A unit with no unit tests leans on the game.** The core moves brought their own tests; the
+   rest was checked by the service definitions, the build, 1093 in-game tests and a smoke test
+   of the window by hand. The smoke test found a defect from #1448 that no test reaches.
+ * **Check each commit's diff, not only the tree.** A failed `&&` chain skipped an edit and
+   committed only its changelog entry; `/simplify`'s altitude reviewer caught it.
+ * **A ruled behavior change can drop a side effect.** The reloads also retried an unreadable
+   file; the fixer reported it, and it went back to the user.
 
 From submitting the stack of units 3 to 6, one PR at a time:
 

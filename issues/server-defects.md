@@ -21,6 +21,15 @@ Found by the audit of `server/src` in the [code cleanup sweep](../design/code-cl
  * **`comboButtonPositions` gains entries per edit.** The static dictionary is keyed by combo
    ids, and each `EditServer` makes new ones. A few entries per edit, for the process.
 
+## Connection prompt
+
+ * **"Allow (don't ask again)" leaves the dialog's request open.** The button turns on
+   auto-accept, and since #1448 `Core` then allows the client itself, on the next poll, with no
+   request event. The dialog never sees the request answered, so it holds the request until the
+   client disconnects. It then logs "disconnected before the player allowed or denied it" for an
+   allowed client. If auto-accept is turned off again meanwhile, the next client's prompt is
+   ignored until then. Found in the smoke test of the server cleanup.
+
 ## Settings
 
  * **A bad `logLevel` is reported to stdout.** `ConfigurationFile.AfterLoad` writes the message
