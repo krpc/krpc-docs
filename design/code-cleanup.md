@@ -102,8 +102,8 @@ their folders.
 | ✅ | 1 | `core/src/Service`: Scanner, `TypeUtils`, `TypeSpec`, messages | Invariant: every `<assembly>.json` |
 | ✅ | 1 | `core/src/Service`: `KRPC` service, `Expression`, streams, events | High churn: `KRPC.cs` 31 commits, `Expression.cs` 20 |
 | ✅ | 1 | `core/src/Core.cs`, `CallWait`, `FrameBudget` | Tick control rewrites the update loop: update its design docs (rule 8) |
-| ✅ | 2 | `server/src` | Branch `cleanup-server`: the cleanup, six moves into `core`, then four bug fixes (ruled); 1093 in-game tests pass, and the server window passed a smoke test by hand. [Findings](../analysis/code-cleanup/server.md); PR not opened yet |
-| ✅ | 2 | `experimental/ksa` server | Branch `cleanup-ksa-server`, stacked on `cleanup-server`: the cleanup, the client-owned objects and the connection prompt moved into `core` for both games, then four ruled bug fixes, with the unreadable settings file redesigned as a window prompt. Verified in both games, by tests and by hand. [Findings](../analysis/code-cleanup/ksa-server.md); PR not opened yet |
+| ✅ | 2 | `server/src` | Branch `cleanup-server`: the cleanup, six moves into `core`, then four bug fixes (ruled); 1093 in-game tests pass, and the server window passed a smoke test by hand. [Findings](../analysis/code-cleanup/server.md); merged as #1451 (2026-12-02) |
+| ✅ | 2 | `experimental/ksa` server | Branch `cleanup-ksa-server`: the cleanup, the client-owned objects and the connection prompt moved into `core` for both games, then four ruled bug fixes, with the unreadable settings file redesigned as a window prompt. Verified in both games, by tests and by hand. [Findings](../analysis/code-cleanup/ksa-server.md); merged as #1452 (2026-12-02) |
 | ⬜ | 3 | `tools/krpctools` clientgen, docgen, servicedefs | Goldens; the inheritance stack rebases onto it (rule 8) |
 | ⬜ | 3 | `tools/TestServer` | |
 | ⬜ | 4 | One unit per client: Python, C#, JavaScript, C++, Java, C-nano, Lua | Read the client's design page and `*-defects.md` issue first |
@@ -147,7 +147,7 @@ them (rule 8).
 
 | | # | Unit | Lines |
 | --- | --- | --- | ---: |
-| ✅ | 1 | `server/src`, branch `cleanup-server`, PR not opened yet | 4.1k |
+| ✅ | 1 | `server/src`, branch `cleanup-server`, merged as #1451 | 4.1k |
 | ⬜ | 2 | SpaceCenter `AutoPilot/` | 4.1k |
 | ⬜ | 3 | SpaceCenter `ExtensionMethods/`, `ExternalAPI/`, `Lifetime/` | 4.7k |
 | ⬜ | 4-5 | SpaceCenter `Services/Parts/`, two units | 11.7k |
