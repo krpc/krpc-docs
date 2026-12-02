@@ -4,7 +4,7 @@ Wave 2 of the [code cleanup sweep](../../design/code-cleanup.md), unit `server/s
 server plugin, `KRPC.dll`. It lands on `main` before the `release/0.8` cut, so that a move into
 `core` matches on both branches.
 
-**Status:** audited and verified (2026-12-02); waiting on the rulings.
+**Status:** ruled 2026-12-02; fixing.
 
 ## Scope
 
@@ -42,6 +42,25 @@ row is corrected. The safety net is:
  * the in-game tests that reach the changed code, and a smoke test of the server window by hand.
 
 All hold on the baseline (15e31a763).
+
+## Rulings
+
+Ruled 2026-12-02, all as recommended but one:
+
+ * **Moves into core.** The settings glue (A1, A2, E22) and the window logic (B21, B22, C9) move
+   into `core` here. The server list operations and edit model (E17, E18) and the connection
+   prompt relay (C17) go to the KSA unit, as the games differ in behavior there.
+ * **Settings file policy (A3).** One core helper, with KSP's warnings for both games: KSA's read
+   and parse lines change.
+ * **KSP restructures.** A17 (fold the storage bases), A18 (event subscribe helper) and B20
+   (`OptionDialog.Init`) go in. C14, dropping the reloads before a window or problems save, goes
+   in too, against the recommendation: a hand edit to `settings.cfg` during play is overwritten
+   by the next save of any kind. The reloads also retried a file unreadable at startup; ruled
+   in their place: `Addon.Awake` retries the load at each scene change while the file is kept. D11 is deferred to tick control, D12 goes to the KSA unit, A4
+   is rejected.
+ * **Bugs.** The server window pair, the settings load pair and the wall clock are fixed after
+   the cleanup commits. The client-owned pair stays in the issue, and the SpaceCenter pair goes
+   to its unit.
 
 ## Findings
 
@@ -95,22 +114,22 @@ unless it says so.
 
 | Id | Where | Category | Finding | Ruling |
 | --- | --- | --- | --- | --- |
-| A1, E14 | Both games' start | Duplication | `RegisterBuiltInProtocols` then `CompleteProtocolRegistration`, with KSP's guard flag | Pending: one idempotent core call |
-| A2 | Both `ConfigurationFile`s | Duplication | The expanded-server id filter | Pending: `Configuration.SetExpandedServers` |
-| E22 | `Configuration.HiddenServiceProblems` | Wrong altitude | A KSP-only setting in core | Pending: into KSP's `ConfigurationFile` |
-| B21, E15 | Both `MainWindow`s | Wrong altitude | A last-activity dictionary per window, fed by `OnClientActivity`; KSP's on the wall clock | Pending: `Core` stamps the activity, `IsClientActive` |
-| B22, E19 | Both `MainWindow`s | Duplication | The `Server.Info` line split | Pending: core function |
-| C9, E16 | Both `InfoWindow`s | Duplication | Four identical value formatters | Pending: core helpers; labels stay per window (unit 6) |
-| A3, E21 | `ConfigurationStorage`, KSA `ConfigurationFile` | Duplication | One settings-file policy (read, keep, back up, save), two wordings of the read and parse warnings | Pending: log text |
-| E17, E18 | Both `MainWindow`s, `EditServer`s | Duplication | Add, replace, remove a server; the edit form's model. The games differ in order and error handling | Pending |
-| C17, E20 | `ClientConnectingDialog`, KSA `Addon` | Duplication | The connection prompt relay. The games differ on a disconnected client, and in log text | Pending |
-| A17, E11 | `ConfigurationStorage`, `ConfigurationStorageNode` | Indirection | Two bases with one real subclass | Pending: fold into `ConfigurationFile` |
-| A18 | `Addon` game events | Duplication | 16 events listed in `InitEvents` and `OnDestroy`; eight handlers exist to be removed | Pending: a subscribe helper |
-| B20 | `OptionDialog.Init` | Indirection | An abstract `Init` and flag to set two constants | Pending |
-| C14, E13 | `Addon.PersistWindow`, `ProblemsWindow` | Inconsistency | Some saves reload the file first, picking up hand edits; the rest overwrite them | Pending: behavior change |
-| D11, E23 | `GameSceneSwitcher.QueueLoad`, SpaceCenter `EVAAddon` | Inconsistency | Two "run in `Update`" mechanisms | Proposed: deferred to tick control, whose D35 adds the one core queue |
-| D12 | `ClientOwnedObjects`, KSA `ClientObjects` | Duplication | Unit 6's deferral. The two differ in disconnect detection, owner checks and sweep timing | Proposed: to the KSA unit, which picks one model |
-| A4 | Both `Addon`s | Duplication | Version and add servers, two lines each | Proposed: rejected, two lines |
+| A1, E14 | Both games' start | Duplication | `RegisterBuiltInProtocols` then `CompleteProtocolRegistration`, with KSP's guard flag | Fix |
+| A2 | Both `ConfigurationFile`s | Duplication | The expanded-server id filter | Fix |
+| E22 | `Configuration.HiddenServiceProblems` | Wrong altitude | A KSP-only setting in core | Fix |
+| B21, E15 | Both `MainWindow`s | Wrong altitude | A last-activity dictionary per window, fed by `OnClientActivity`; KSP's on the wall clock | Fix |
+| B22, E19 | Both `MainWindow`s | Duplication | The `Server.Info` line split | Fix |
+| C9, E16 | Both `InfoWindow`s | Duplication | Four identical value formatters | Fix; labels stay per window (unit 6) |
+| A3, E21 | `ConfigurationStorage`, KSA `ConfigurationFile` | Duplication | One settings-file policy (read, keep, back up, save), two wordings of the read and parse warnings | Fix, KSP's warnings |
+| E17, E18 | Both `MainWindow`s, `EditServer`s | Duplication | Add, replace, remove a server; the edit form's model. The games differ in order and error handling | To the KSA unit |
+| C17, E20 | `ClientConnectingDialog`, KSA `Addon` | Duplication | The connection prompt relay. The games differ on a disconnected client, and in log text | To the KSA unit |
+| A17, E11 | `ConfigurationStorage`, `ConfigurationStorageNode` | Indirection | Two bases with one real subclass | Fix |
+| A18 | `Addon` game events | Duplication | 16 events listed in `InitEvents` and `OnDestroy`; eight handlers exist to be removed | Fix |
+| B20 | `OptionDialog.Init` | Indirection | An abstract `Init` and flag to set two constants | Fix |
+| C14, E13 | `Addon.PersistWindow`, `ProblemsWindow` | Inconsistency | Some saves reload the file first, picking up hand edits; the rest overwrite them | Fix, its own commit (behavior change) |
+| D11, E23 | `GameSceneSwitcher.QueueLoad`, SpaceCenter `EVAAddon` | Inconsistency | Two "run in `Update`" mechanisms | Deferred to tick control (D35) |
+| D12 | `ClientOwnedObjects`, KSA `ClientObjects` | Duplication | Unit 6's deferral. The two differ in disconnect detection, owner checks and sweep timing | To the KSA unit |
+| A4 | Both `Addon`s | Duplication | Version and add servers, two lines each | Rejected |
 
 ## For the KSA unit
 
@@ -123,7 +142,7 @@ unless it says so.
  * KSA `Addon.Core` has no users (B12 of unit 6, still open).
  * KSA's connection prompt stays open for a client that disconnected, and holds other clients
    meanwhile; KSA and KSP close it on different server stops.
- * D12, and E17, E18, C17 if not taken here.
+ * D12, E17, E18, C17 (ruled to this unit).
 
 ## Deferred to other units
 
