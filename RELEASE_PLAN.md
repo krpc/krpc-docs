@@ -21,8 +21,8 @@ Finished items are collapsed under **Done** in each section.
 | | Release | Theme | Progress |
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
-| ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; the `krpc-cnano` vcpkg port is in review |
-| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: inheritance, tick control, reverse streams, function release, breaking client fixes, transports outside `core` | 1 of 9 done; tick control has a 0.7 stopgap |
+| ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
+| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: inheritance, tick control, reverse streams, function release, breaking client fixes, transports outside `core` | 3 of 17 done; release trains, inheritance and tick control in progress |
 | ⬜ | [After the split](#after-the-split) | Each train on its own: the Go and Rust clients, custom transports, non-blocking calls, C-nano on more microcontrollers, server side function follow-ups | 0 of 17 done |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -213,12 +213,8 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 
 ### Fixes and smaller items
 
-| | Item | Issue | Design doc |
-| --- | --- | --- | --- |
-| 🚧 | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281). `krpc` merged as [microsoft/vcpkg#55210](https://github.com/microsoft/vcpkg/pull/55210), `krpc-cnano` in review as [microsoft/vcpkg#55211](https://github.com/microsoft/vcpkg/pull/55211) | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
-
 <details>
-<summary>Done (43)</summary>
+<summary>Done (45)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -265,6 +261,8 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 | ✅ | `Vessel.LaunchSite`, and a launch site's latitude, longitude and altitude | [#1363](https://github.com/krpc/krpc/issues/1363), fixed by #1366 | — |
 | ✅ | C#: keep the `.csproj` package versions in step with the Bazel lock files, through the dependency manifest | [csproj-package-versions.md](issues/csproj-package-versions.md), done by PR #1378 | — |
 | ✅ | Serial IO: RTS/CTS flow control, and Mono's serial port classes built into the net472 `KRPC.Core` in place of the prebuilt `KRPC.IO.Ports.dll`, fixing RTS/CTS on Windows | [core-serial-ports.md](issues/core-serial-ports.md), done by PR #1386 | — |
+| ✅ | Update the `krpc` and `krpc-cnano` vcpkg ports for 0.8.0: MIT licenses, copyright files, every C-nano transport (done in the repo: #1275, #1281). Merged as [microsoft/vcpkg#55210](https://github.com/microsoft/vcpkg/pull/55210) and [microsoft/vcpkg#55211](https://github.com/microsoft/vcpkg/pull/55211); vcpkg's generated usage in #1397 | [vcpkg-ports-0-8.md](issues/vcpkg-ports-0-8.md) | — |
+| ✅ | GitHub showed v0.7.0 as the latest release after v0.8.0, fixed on the release page | [#1437](https://github.com/krpc/krpc/issues/1437) | — |
 
 </details>
 
@@ -280,7 +278,7 @@ own train: see [After the split](#after-the-split) and "Before the split" in
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Release trains: one for each game mod, one per client and one for the tools, each with its own versions, tags, changelogs and docs site; the game stub packages; and a ruling on the stub-only revision, the one way to avoid a game release after a client major | — | [releases.md](design/releases.md) |
+| 🚧 | Release trains: one for each game mod, one per client and one for the tools, each with its own versions, tags, changelogs and docs site; the game stub packages; and a ruling on the stub-only revision, the one way to avoid a game release after a client major. Phase 1, one version per train, in #1424; `KRPC.Core` versioned on its own in #1408, release branches in #1419 | — | [releases.md](design/releases.md) |
 
 ### Protocol, generated code and the `KRPC` service
 
@@ -327,12 +325,18 @@ on protocol version 2, so 0.8 clients keep working: see
 ### Merged
 
 <details>
-<summary>Done (2)</summary>
+<summary>Done (9)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
 | ✅ | C++: the CMake fetch build works without protobuf installed, and the CI fetch scenarios no longer see vcpkg's packages | #1396 | — |
 | ✅ | clientgen and docgen: `float` defaults written in plain form, `10.0` in place of `1e+01`, in the stubs and the API reference | [float32-default-literals.md](issues/float32-default-literals.md), done by PR #1426 | — |
+| ✅ | A KSP settings file the server cannot read is kept, with a backup, and the edit form's Manual option fixed | #1398 | — |
+| ✅ | kRPC for KSA 0.3.0, released 2026-11-22: built with Bazel on the 0.8 core, ported to KSA v2026.11.10.5801 with life support and to v2026.11.16.5901, an HTTP docs page, doc examples run in game, and every call no longer fails with no vehicle under control. The API and `KFS` rows are under Not scheduled | #1399 to #1401, #1404 to #1407, #1409, #1421, #1422 | [ksa/README.md](design/ksa/README.md) |
+| ✅ | Generated C# without the .NET 3.5 type aliases | #1423 | — |
+| ✅ | Release: KSP-AVC download link on SpaceDock, the banner code from each game's docs example, a link to krpc-mechjeb-dev for MechJeb's development builds | #1415, #1417, #1425 | [releases.md](design/releases.md#ksp-avc) |
+| ✅ | Performance: optimized builds of the C# assemblies and the C and C++ clients, a collection's items encoded through one buffer; tests left out of the Python packages and the Lua rock | #1442 to #1444 | — |
+| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438 | — |
 
 </details>
 
@@ -417,8 +421,8 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | RP-1: pin it and its 11 dependencies for tests, then crew retirement and training, the build queue and its career systems; `LaunchVessel` bypasses the build queue | [rp1-integration.md](issues/rp1-integration.md) | — |
 | ⬜ | SCANsat phase 2: science experiments, background scanning, Breaking Ground surface features, survey waypoints | [mod-integrations-index.md](issues/mod-integrations-index.md) | [services/scansat.md](design/services/scansat.md) |
 | ⬜ | Images from more cameras: `SpaceCenter.Camera.Image` of the flight and IVA views, then Hullcam VDS and VesselView as candidates | [camera-images.md](issues/camera-images.md) | — |
-| ✅ | KSA API at game build 2026.11.16.5901: control and power state, avionics, crew forecasts, aerodynamics, solid boosters, space weather, KSP parity, mission planning | — | [ksa/api/v2026.11.16.md](design/ksa/api/v2026.11.16.md) |
-| 🚧 | A `KFS` service for kFS, the in-game flight software: program upload and control, shared globals as a two-way channel, and a launch tutorial | — | [ksa/kfs.md](design/ksa/kfs.md) |
+| ✅ | KSA API at game build 2026.11.16.5901: control and power state, avionics, crew forecasts, aerodynamics, solid boosters, space weather, KSP parity, mission planning | PR #1402 | [ksa/api/v2026.11.16.md](design/ksa/api/v2026.11.16.md) |
+| 🚧 | A `KFS` service for kFS, the in-game flight software: program upload and control, shared globals as a two-way channel, and a launch tutorial. Phases 1 and 2 and the tutorial merged | PR #1403 | [ksa/kfs.md](design/ksa/kfs.md) |
 
 ### Fixes, tests and tooling
 
@@ -471,7 +475,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | C-nano: follow-ups to server side functions: generated functions, heap use, header opt-out, examples, testee cleanups | [cnano-functions-follow-ups.md](issues/cnano-functions-follow-ups.md) | — |
 | ⬜ | Websockets testee: defects found writing the design doc | [client-websockets-defects.md](issues/client-websockets-defects.md) | — |
 | ⬜ | Clients: calls that cannot go in a server side function | [calls-a-function-cannot-make.md](issues/calls-a-function-cannot-make.md) | — |
-| 🚧 | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes as a follow-up; both in PR #1413 | [client-name-escapes.md](issues/client-name-escapes.md) | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
+| ✅ | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes; the C++ helpers kept clear of the members beside them | [client-name-escapes.md](issues/client-name-escapes.md), done by PRs #1413, #1414 | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 
 #### Services
 
@@ -484,15 +488,16 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Code cleanup sweep: component by component, behavior and API preserved, bugs and API smells recorded for their own PRs; pilot on `core` utilities first; picked up between features | — | [code-cleanup.md](design/code-cleanup.md) |
+| 🚧 | Code cleanup sweep: component by component, behavior and API preserved, bugs and API smells recorded for their own PRs; picked up between features. Wave 1, `core`, merged as #1439 to #1441 and #1445 to #1448 | — | [code-cleanup.md](design/code-cleanup.md) |
 | 🚧 | Autopilot test-plan gaps | [autopilot-test-gaps.md](issues/autopilot-test-gaps.md) | [autopilot/test-plan.md](design/autopilot/test-plan.md) |
 | ⬜ | NUnit 5 | [nunit-5-migration.md](issues/nunit-5-migration.md) | [build-tools/nunit-5-migration.md](design/build-tools/nunit-5-migration.md) |
 | ⬜ | Code coverage: a local report per component and test set, LCOV merged across all seven languages, diff coverage for agents; in game and a CI gate last. Before the cleanup sweep's test phase, which must not lower coverage | — | [build-tools/code-coverage.md](design/build-tools/code-coverage.md) |
+| 🚧 | CI jobs on macOS, in draft | PR #1412 | — |
 | ⬜ | Windows CI: C-nano serial transport tests, over a named pipe | [#1200](https://github.com/krpc/krpc/issues/1200) | — |
 | ⬜ | In-game tests for local sockets and server restarts, for what `TestServer` and the unit tests do not reach | [ingame-protocol-tests.md](issues/ingame-protocol-tests.md) | — |
 | ⬜ | In-game tests: keep each game's log in a folder per run, in place of the one `KSP.log` each launch overwrites | [ingame-test-saved-logs.md](issues/ingame-test-saved-logs.md) | — |
 | ⬜ | In-game tests: fewer scene loads per test class, as most classes reload the save and then launch, about 10 s each | [ingame-test-scene-loads.md](issues/ingame-test-scene-loads.md) | — |
-| ⬜ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md) | — |
+| ✅ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set; KSA's runner too | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md), done by PRs #1427, #1428 | — |
 | ⬜ | In-game tests: reach a parallel game from the doc examples by `XDG_RUNTIME_DIR` and a network namespace or address override, in place of the `connect` shim and its Go copy | [doc-examples-redirect-shim.md](issues/doc-examples-redirect-shim.md) | — |
 | ⬜ | CI: install each client's release package and make one call, as only C++ and C-nano are installed today | [client-package-smoke-tests.md](issues/client-package-smoke-tests.md) | — |
 | ⬜ | CI: generate `ci.yml` from the Bazel build, with a test that it is current, as its hand-kept target lists drift from the build unchecked | [ci-yml-generated-from-bazel.md](issues/ci-yml-generated-from-bazel.md) | — |
