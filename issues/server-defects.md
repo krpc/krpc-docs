@@ -1,7 +1,9 @@
 # KSP server plugin: defects found by the cleanup audit
 
 Found by the audit of `server/src` in the [code cleanup sweep](../design/code-cleanup.md)
-([findings](../analysis/code-cleanup/server.md)). None is fixed yet.
+([findings](../analysis/code-cleanup/server.md)). The branch fixes the edit save order, the
+log level, the `%2F` decoding, the wall clock and the connection prompt; `MainWindow.OnDestroy`
+went with the cleanup. The rest are open.
 
 ## Server window
 
@@ -28,7 +30,9 @@ Found by the audit of `server/src` in the [code cleanup sweep](../design/code-cl
    request event. The dialog never sees the request answered, so it holds the request until the
    client disconnects. It then logs "disconnected before the player allowed or denied it" for an
    allowed client. If auto-accept is turned off again meanwhile, the next client's prompt is
-   ignored until then. Found in the smoke test of the server cleanup.
+   ignored until then. Found in the smoke test of the server cleanup, and fixed there: the
+   button closes the dialog. KSA's prompt closes itself on any answer, and drops an answered
+   request at the next client, so it is unaffected.
 
 ## Settings
 
