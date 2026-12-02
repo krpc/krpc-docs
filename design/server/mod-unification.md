@@ -1,6 +1,6 @@
 # One mod for both games
 
-**Status:** proposal, awaiting the rulings below. Phase 0 of the
+**Status:** proposal, every difference ruled (2026-12-02), not started. Phase 0 of the
 [mod tests design](mod-tests.md). Audit: [analysis/mod-unification.md](../../analysis/mod-unification.md).
 
 The KSP and KSA mods do the same job with 3.4k and 1.9k lines of their own code. Most of it makes
@@ -28,6 +28,19 @@ Following from them:
 * **The settings format stays per game**: `settings.cfg` through `ConfigNode`, and
   `settings.toml` through Tomlet, with each format's key names. `core` holds the sequence around
   the format: read, retry, defaults, clamps, invalid entries, save.
+* **Code only one game will ever run stays in that game.** KSA's gRPC transport stays in KSA, as
+  KSP cannot host it (ruled 2026-12-02).
+* **The same assemblies in both games**, ruled 2026-12-02:
+
+  | Game | Assemblies |
+  | --- | --- |
+  | KSP | `KRPC.dll`, `KRPC.Core.dll` |
+  | KSA | `KRPC.dll`, `KRPC.Core.dll`, `KRPC.Grpc.dll` |
+
+  `KRPC.Core.dll` is one source, built for net472 and net10. KSA's `KRPC.KSA.dll` and
+  `KRPC.KSA.Grpc.dll` lose the `.KSA`. `KRPC.Grpc.dll` is its own assembly, built from
+  `experimental/ksa/server/grpc`, and stays in `kRPC/grpc/` for its load context. The services
+  keep their names.
 * **Look stays per game**: colors, sizes, lamps or status text, window chrome. The text, the
   rules and the order come from the model.
 
@@ -41,23 +54,24 @@ Following from them:
 | Drawing | IMGUI windows, `PopupDialog`s, the application launcher button | ImGui console windows, the modal popup, the Mods menu item, the status footer |
 | Problem checks | The KSP version lookup | The KSA version lookup, failed patches |
 | Logger | Unity's log | KSA's log category |
-| Packaging | | The gRPC load context and its runtime folder |
+| Transports | | gRPC, its load context and its runtime folder |
 
 ## What moves into `core`
 
 | Unit | `core` gains | Replaces |
 | --- | --- | --- |
-| Problems | A problems model: the categories from the scan, the mod bindings and the game's checks; the digest of the whole content; open at start against `HiddenProblems`; Hide; the toggle. A game version check given the game's name and both versions, and extra broken RPCs. One entry point that runs the checks, catching a failed scan | `ServicesChecker`, `ServicesProblemsAddon`, `ProblemsWindow`'s logic, `GameCompatibility`, `CompatibilityPopup`, `ignored_ksa_version` |
+| Problems | `ProblemsModel`: the categories from the scan, the mod bindings and the game's checks; the digest of the whole content; open at start against `HiddenProblems`; Hide; the toggle. A game version check given the game's name and both versions, and extra broken RPCs. One entry point that runs the checks, catching a failed scan | `ServicesChecker`, `ServicesProblemsAddon`, `ProblemsWindow`'s logic, `GameCompatibility`, `CompatibilityPopup`, `ignored_ksa_version` |
 | Settings | A settings store: the startup read with retries, Retry, Use defaults, the defaults when there is no file, clamps, tolerant server entries, the missing file and invalid setting log lines, save. The game passes a format with `Parse` and `Write` | Each `ConfigurationFile`'s sequence |
 | Startup | The start of a `Core`: check the services, read the settings, apply the log level, register the protocols, load the servers, auto-start, own the connection prompt. Leaving a game. Dispose stops the servers and closes the prompt | Each `Addon`'s startup, `NoGameAddon`'s body |
 | Main window | `ServerWindow`, `ServerRow`, `ClientRow` and `SettingsForm` models, with the per-server errors, the open edits, the number fields' validation, start and stop all, add, remove, Cancel. `ServerEdit` gains its labels, the name length and the character filters | Both `MainWindow`s and `EditServer`s, less the drawing |
-| Prompts | A prompt model: a message and its answers. The connection prompt and the disconnect confirmation both give one | The prompt text in each game, `ClientDisconnectDialog`'s logic, `Addon.ConfirmDisconnect` |
-| Info window | An info model: sections, rows, the 0.2 s refresh on an injectable clock | Both `InfoWindow`s' rows and refresh |
+| Prompts | `Prompt`: a message and its answers. The connection prompt and the disconnect confirmation both give one | The prompt text in each game, `ClientDisconnectDialog`'s logic, `Addon.ConfirmDisconnect` |
+| Info window | `InfoModel`: sections, rows, the 0.2 s refresh on an injectable clock | Both `InfoWindow`s' rows and refresh |
 | Utilities | Deferred main thread actions (one queue for the three copies), the sweep settle detector, client owned overrides over `ClientOwnedObjects`, `IsLoaded` for mod assemblies | `GameSceneSwitcher.QueueLoad`, SpaceCenter's `RunInUpdate`, KSA's `AfterFrame`, `SweepObjectStore`'s counting, `ClientOwnedOverrides`, `ModAssembly` |
-| gRPC | `ProtoCodec` in `core`, sharing `Encoder`'s helpers. The server in a net10 assembly beside `core`, with unit tests | `experimental/ksa/server/grpc/src` |
 
-The models go in a new `core/src/Windows/` folder, namespace `KRPC.Windows`. `KRPC.UI` is the UI
-service's.
+The models go in a new `core/src/UI/` folder, namespace `KRPC.UI`. KSP's windows and the UI
+service already share that namespace. A model's name must differ from each game's window classes
+in it, such as `MainWindow`, `InfoWindow` and `ProblemsWindow`. So the models are
+`ServerWindow`, `ProblemsModel`, `InfoModel` and `Prompt`.
 
 The startup unit is phase 1 of the [mod tests design](mod-tests.md), one `Core` per start, and the
 main window unit is its phase 2. This design takes both into phase 0, as the start and the window
@@ -72,53 +86,53 @@ found, with a recommendation.
 
 | # | Difference | Recommendation |
 | --- | --- | --- |
-| D1 | KSP stops the servers at the main menu; KSA runs them always | Per game: `core` gives "leave the game", and KSP calls it at the main menu. A KSP main menu has no game for the RPCs |
-| D2 | KSP auto-starts at every scene; KSA once | Auto-start once per start of a `Core`, and when entering a game after leaving one. A server stopped by hand stays stopped across scenes |
-| D3 | Start errors replace or append, kept or lost | Start all clears every error, a failure appends. The errors live in the model, so they last the session |
-| D4 | Services that fail to load | Both disable kRPC and show the failure in the problems window. KSA stops failing silently |
-| D31 | KSP loses the window's state at a scene change | Follows from the models: the errors, open edits and the advanced section last the session |
+| D1 | KSP stops the servers at the main menu; KSA runs them always | **Ruled:** neither game runs the servers at the main menu. `core` gives "enter a game" and "leave the game", which each game calls. KSA leaves when no system is loaded (`Universe.CurrentSystem` null). KSA's test launcher connects before the game loads its system, so it waits for the server |
+| D2 | KSP auto-starts at every scene; KSA once | **Ruled:** auto-start when a game starts: a new game, or a save loaded, from the main menu or within a game. A scene change starts nothing, so a server stopped by hand stays stopped until the next game or save. Also after Retry or Use defaults loads the settings. KSP hooks its game load; KSA its first system and `Universe.DeserializeSave` |
+| D3 | Auto-start keeps old errors in KSP and clears them in KSA; KSP loses every error at a scene change | **Ruled:** one rule in the window model. Any start or stop of a server, from its button, start all or auto-start, first clears its errors, then a failure records its message. Errors last until the server is next started, stopped, edited, saved, cancelled or removed, across scenes. A save with no errors leaves no entry |
+| D4 | Services that fail to load | **Ruled:** kRPC is disabled only when the KRPC service is missing, in both games. Any other exception in the scan disables only the service it came from, as that service's error: the scan catches every exception per service, not only `IsScanError`'s list. The fatal failure shows in the same problems window, always, with no Hide: only Close. KSA catches the failure in place of failing out of `OnAllModsLoaded` |
+| D31 | KSP loses the window's state at a scene change | **Ruled:** the state lasts, as the models in `core` hold it: the errors, the open edits and the advanced section, for the life of the `Core` |
 
 ### Settings
 
 | # | Difference | Recommendation |
 | --- | --- | --- |
-| D5 | Main window open on a new install: KSP yes, KSA no | Open in both, as the window is how a new player finds the servers |
-| D6 | `logLevel` against `debug_logging` | A bool in both, `debugLogging` and `debug_logging`. KSP's checkbox already turns Warning into Info. A KSP file's `logLevel` is dropped at the next save |
-| D7 | An invalid server entry | KSA's rules: drop an entry with no protocol, with a warning; a new id for a bad one; "Server N" for no name |
-| D8 | Missing file and invalid setting log lines | KSA's lines in both |
+| D5 | Main window open on a new install: KSP yes, KSA no | **Ruled:** open in both, as the window is how a new player finds the servers. KSA's `ConfigurationFile` stops setting `MainWindowVisible` false |
+| D6 | `logLevel` against `debug_logging` | **Ruled:** a bool in both, `debugLogging` and `debug_logging`. A KSP file's `logLevel` is dropped at the next save. A changelog entry, and `doc/src/extending/testing.rst` if a test settings file sets `logLevel` |
+| D7 | An invalid server entry | **Ruled:** KSA's rules in both: drop an entry with no protocol, with a warning; a new id for a bad or missing one; "Server N" for no name; the last of a repeated setting key. Fixes KSP's malformed id, which throws out of the settings read |
+| D8 | Missing file and invalid setting log lines | **Ruled:** KSA's lines in both: "No settings file at P, creating one with the defaults", and "The setting K in the settings file is not valid, using the default" |
 
 ### Problems
 
 | # | Difference | Recommendation |
 | --- | --- | --- |
-| D9 | What is shown | Everything in one window in both: scan errors and warnings, failed mod integrations, broken RPCs, failed patches (KSA) |
-| D10 | A game version change with nothing broken | A category only when the game is newer than the build, as every KSA update is. An older game within the supported range only logs, as KSP does now for 1.12.x |
-| D11 | When the broken RPC check runs | Always, as KSP does |
-| D12 | Broken RPC lines | KSP's: `Service.Class.Member: missing member`. A failed patch gives `RPC: needs the patch of X` |
-| D13 | Hiding | KSP's digest. The version is in the content, so a hide holds until the game updates, as KSA's does. `ignored_ksa_version` goes |
-| D14 | "Show problems" toggle | In both |
+| D9 | What is shown | **Ruled:** everything in one problems window in both games, the window of D4: scan errors and warnings, failed mod integrations, broken RPCs, failed patches (KSA). These problems can be hidden; D4's fatal failure cannot. `CompatibilityPopup` goes |
+| D10 | A game version change with nothing broken | **Ruled:** a problem whenever the game is not exactly the version kRPC was built and tested for, in both games. The broken RPC check is best effort, so finding nothing proves nothing. Compared as each game gives its version: KSP major.minor.revision, KSA its full version. Hidden by the digest until the version changes again. Each game has one supported version: `config.bzl`'s `ksp_version_min` and `ksp_version_max` (both 1.12.5 today) become one `ksp_version`, and the AVC file and the SpaceDock release script read it. To revisit for KSA once it is finished |
+| D11 | When the broken RPC check runs | **Ruled:** always, in both games, as KSP does |
+| D12 | Broken RPC lines | **Ruled:** KSP's, in both: `Service.Class.Member: missing member`. A failed patch gives `RPC: needs the patch of X` |
+| D13 | Hiding | **Ruled:** KSP's digest of the whole content, in both. The version is in the content, so a hide holds until the game updates. `HiddenProblems` in `Configuration`, saved as `hiddenServiceProblems` (KSP) and `hidden_problems` (KSA). `ignored_ksa_version` goes |
+| D14 | "Show problems" toggle | **Ruled:** in both, in the main window while there are problems |
 
 ### Main window
 
 | # | Difference | Recommendation |
 | --- | --- | --- |
-| D15 | Title | "kRPC v0.8.x" in both |
-| D16 | Unavailable server | The model's status is Running, Stopped or Unavailable. KSP draws Unavailable as its unlit lamp; KSA keeps "ERROR" |
-| D17 | Address row | Labeled "Address" in both, which fixes KSA's |
-| D18 | Edit | KSA's: clear the errors and expand the row |
-| D19 | Cancel | KSA's: a "Cancel" button in both |
-| D20 | Add server | KSA's: the new row expanded |
-| D21 | Advanced settings | KSP's "Show advanced settings" toggle in KSP and KSA's header in KSA are toolkit forms. One label, "Advanced settings" |
-| D22 | Pause label | KSP's "Pause the server when the game pauses", which the docs use |
-| D23 | Number fields | A digit filter and KSA's message in both, parsed in the invariant culture |
-| D24 | Unit placement | Per toolkit: the model gives the label and the unit apart |
-| D25 | "Show info" | KSP's: always shown, as the docs describe |
-| D26 | Server name | 30 characters in both. Its place is per toolkit |
-| D27 | Field labels | No colon, as KSA |
-| D28 | Manual address | KSA's: any text, so a host name or an IPv6 address can be typed. `ServerEdit` validates it on Save |
-| D29 | Field length | `Setting.MaxLength` in both. KSA's text fields size their buffer from it |
-| D30 | Disconnect confirmation | KSP's: the address in the text, one confirmation at a time |
-| D32 | KSA's repeated log prefix | KSA's writer drops the prefix its log category already gives |
+| D15 | Title | **Ruled:** "kRPC v0.8.x" in both, from `Core.Version` |
+| D16 | Unavailable server | **Ruled:** the model's status is Running, Stopped or Unavailable. KSP draws Unavailable as its unlit lamp; KSA keeps "ERROR" |
+| D17 | Address row | **Ruled:** labeled "Address" in both, which fixes KSA's unlabeled address |
+| D18 | Edit | **Ruled:** KSA's, in both: Edit clears the server's errors (as D3) and expands its row |
+| D19 | Cancel | **Ruled:** KSA's, in both: a "Cancel" button while editing, which drops the edit and clears the server's errors |
+| D20 | Add server | **Ruled:** KSA's, in both: the new row expanded |
+| D21 | Advanced settings | **Ruled:** one label, "Advanced settings", from the model. KSP keeps its toggle and KSA its header. The open state lasts the session (D31) |
+| D22 | Pause label | **Ruled:** KSA's "Pause the server with the game", in both: shorter and as clear. The KSP docs that quote the old label change with it |
+| D23 | Number fields | **Ruled:** in both: a digit filter, KSA's message "<Label> must be a whole number from A to B", and an invariant culture parse |
+| D24 | Unit placement | **Ruled:** after the field, in both. The model gives the label and the unit apart, and KSA draws the unit after its field, as KSP does |
+| D25 | "Show info" | **Ruled:** KSP's, in both: always shown, outside "Advanced settings", as the docs describe |
+| D26 | Server name | **Ruled:** 30 characters in both, from `ServerEdit`. Its place stays per toolkit: KSP's header row, KSA's "Name" row |
+| D27 | Field labels | **Ruled:** no colon, in both, as KSA and the main window's rows |
+| D28 | Manual address | **Ruled:** KSA's, in both: a "Manual address" row with no character filter, checked on Save. The address setting also accepts IPv6: 45 characters, the error text names both forms, a server shows `[::1]:50000`, and `::` counts as any client. The address list stays IPv4, with IPv6 typed by hand. Host names are [an issue](../../issues/server-host-name-address.md) |
+| D29 | Field length | **Ruled:** `Setting.MaxLength` in both. KSA sizes each field's buffer from it, so an "Origins" list of up to 1024 characters fits |
+| D30 | Disconnect confirmation | **Ruled:** KSP's, in both: "Are you sure you want to disconnect 'name' at address X?", as two clients can share a name; one confirmation at a time |
+| D32 | KSA's repeated log prefix | **Ruled:** KSA's writer drops the prefix its "kRPC" log category already gives, so each line carries it once. KSP's lines are unchanged |
 
 ## Pull requests
 
@@ -128,13 +142,13 @@ the user asked, then builds the start and the window on the settings store.
 
 | # | Unit | Rulings | Notes |
 | --- | --- | --- | --- |
+| 0 | KSA assembly names | | `KRPC.KSA` to `KRPC` and `KRPC.KSA.Grpc` to `KRPC.Grpc`, with the namespace `KRPC.Grpc`: `mod.toml`'s `EntryAssembly`, the deps and runtime config files, the gRPC load by name, the release readme. Changelog: an install over an old `kRPC` folder leaves `KRPC.KSA.dll` behind |
 | 1 | Problems | D4, D9-D14 | KSA gains the window and the toggle. The game chooses when to show it |
 | 2 | Settings store | D5-D8 | Fixes KSP's malformed id. Both formats keep their keys, except D6 |
 | 3 | Startup and one `Core` per start | D1-D3 | `Configuration.Instance` goes. Core tests of the start order |
 | 4 | Main window and prompts | D15-D31 | The largest. Both games draw the models |
 | 5 | Info window | | No ruling: the rows already match |
 | 6 | Utilities | | Deferred actions, sweep settle, client owned overrides, `IsLoaded`. Behavior unchanged, except that a failed deferred action is logged in KSP |
-| 7 | gRPC | | `ProtoCodec` into `core`, the server beside it, its unit tests and its three defects. Ruling: whether gRPC serves the KRPC service |
 
 1 to 3 change the two games' start, so each runs both games' server tests in the game. 4 needs
 the window checklist in both games.
@@ -153,7 +167,5 @@ the window checklist in both games.
 
 ## Open questions
 
-* The rulings above.
-* Whether gRPC serves the KRPC service (unit 7).
 * Whether kRPC's IMGUI windows stay usable while KSP's modal connection prompt is open. Checked in
   the game in unit 4.

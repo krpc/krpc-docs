@@ -40,6 +40,17 @@ branch `cleanup-ksa-server`, by a ruling; the rest are open.
    complete or abort. Kestrel has already aborted the requests, so only the tasks leak.
  * **A class id is decoded with no wire type check.** A length-delimited field 1 in a class
    message decodes as id 0, a null object, where it should be an error.
+ * **A call in flight can hold the game at a stop.** `GrpcServer.Stop` waits for Kestrel's
+   graceful shutdown on the main thread, before it ends the clients' streams. A call that
+   completes only on the main thread then holds the game until the shutdown timeout. Unverified in
+   the game.
+ * **A client the player disconnects keeps its connection.** `Remove` leaves it in
+   `connections`, so every later call on that connection fails with Unavailable.
+ * **`ProtoCodec` skips `Encoder`'s checks.** It accepts an undeclared enum value, and truncates an
+   out-of-range 32-bit integer, where the other protocols reject both.
+ * **The KRPC service is not served over gRPC.** HTTP serves it, except `Expression` and `Type`.
+   Ruled 2026-12-02: gRPC serves it, except the procedures marked `Internal`. `protogen.py`
+   generates it too.
  * *Fixed.* **`GrpcClient.Connected` is false while the client is pending.** Core's message clients are
    connected while pending, as the `IClient` documentation implies.
 

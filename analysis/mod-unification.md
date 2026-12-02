@@ -60,13 +60,9 @@ tests reach it.
 
 ### KSA's gRPC transport, `experimental/ksa/server/grpc/src`
 
-It uses no KSA API. It needs ASP.NET Core, so it cannot join `KRPC.Core.dll`: that assembly ships
-to KSP on net472, and it loads outside the gRPC load context.
-
-| File | Lines | Proposal |
-| --- | --- | --- |
-| `ProtoCodec.cs` | 518 | Into `core`, beside `Encoder`. It needs only Google.Protobuf. It shares tuple, struct, collection and range checks with `Encoder` |
-| `GrpcServer.cs`, `GrpcClient.cs`, `ProcedureMethods.cs` | 639 | A net10 assembly beside `core`, with unit tests that run Kestrel in process |
+It uses no KSA API, but KSP cannot host it: ASP.NET Core does not run on KSP's Mono. It stays in
+KSA, as code only one game will ever run (ruled 2026-12-02). `ProtoCodec` repeats `Encoder`'s
+tuple, struct and collection construction, and skips its range and enum checks.
 
 No C# test covers gRPC. `test_grpc.py` runs in the game.
 
@@ -78,7 +74,7 @@ Each row needs a ruling, numbered as in the plan. The plan gives a recommendatio
 | --- | --- | --- | --- |
 | D1 | Server lifetime | Stops every server at the main menu, and releases the client state | Servers run from load to unload, the main menu included |
 | D2 | Auto-start | At every scene's `Awake`, when any server is stopped: a server stopped by hand starts again at the next scene change | Once, and again when a Retry or Use defaults loads the settings |
-| D3 | Start errors | A failure replaces the server's errors. Start all keeps the others. All are lost at a scene change | Start all clears every error, then failures append. Kept for the session |
+| D3 | Start errors | Auto-start records failures beside older errors. Every error is lost at a scene change | Auto-start clears every error first, as start all does. Kept for the session. The buttons clear and record the same way in both |
 | D4 | Services that fail to load | kRPC disabled, the failure shown in the problems window | The exception leaves `OnAllModsLoaded`: no menu item, no windows, nothing logged by kRPC |
 | D5 | Main window on a new install | Open (`mainWindowVisible` true) | Closed, opened from Mods > kRPC |
 | D6 | Logging setting | `logLevel`, any severity. The window's checkbox turns Warning or Error into Info | `debug_logging`, a bool |
@@ -147,7 +143,8 @@ with counts. A model in `core` that caches its text removes them.
 
 ## Defects found
 
-Each is fixed by the unit of the plan it names.
+Each is fixed by the unit of the plan it names. The gRPC defects stay in KSA, and are in
+[ksa-server-defects.md](../issues/ksa-server-defects.md#grpc).
 
 | Defect | Fixed by |
 | --- | --- |
@@ -161,7 +158,3 @@ Each is fixed by the unit of the plan it names.
 | KSP: the problems window is off center at a UI scale other than 1 | Its drawing, in the problems unit |
 | KSP: an exception from a queued scene load escapes `Addon.Update` | The deferred actions |
 | KSA: a text field holds 256 characters, below the 1024 of "Origins". Unverified in the game | The edit form (D29) |
-| gRPC: `Stop` waits for Kestrel's graceful shutdown on the main thread before ending the clients' streams, so a call in flight can hold the game until the shutdown timeout. Unverified in the game | The gRPC unit |
-| gRPC: a client the player disconnects stays in `connections`, so every later call on that connection fails | The gRPC unit |
-| gRPC: `ProtoCodec` accepts an undeclared enum value, and truncates an out-of-range 32-bit integer, where `Encoder` rejects both | The gRPC unit |
-| gRPC: the KRPC service is not served, where HTTP serves it except `Expression` and `Type` | A ruling in the gRPC unit |
