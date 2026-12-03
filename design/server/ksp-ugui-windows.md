@@ -1,6 +1,6 @@
 # KSP windows on uGUI
 
-**Status:** proposal. KSP only. No code yet.
+**Status:** built, branch `ui-improvements`, unpushed. KSP only. All four phases checked in game: the info, server, settings and problems windows match their IMGUI screenshots, sit under the pause menu and the editor's craft browser, and hide with F2. Prompts sit on the dialog canvas, over the pause menu. The auto-pilot info window keeps its look. The IMGUI window base, `IWindow` and `GUILayoutExtensions` are deleted. The disconnect button lost its red hover, at the user's request.
 
 The kRPC windows in KSP are IMGUI (`server/src/UI/`). Unity draws IMGUI after every uGUI
 screen overlay canvas, so the windows draw over the pause menu, its settings screen and the
@@ -61,7 +61,11 @@ In game, against screenshots of the IMGUI windows taken before phase 1:
  * F2 hides the windows. The camera does not zoom while scrolling the problems list. A key typed
    in a field does not reach the game.
 
-## Open
+## Findings
 
- * The sort order of `appCanvas` against the canvas of each scene's own screens (the editor, the
-   space center buildings), checked in game in phase 1.
+ * The craft browser and `PopupDialog`s sit on the dialog canvas, over `appCanvas`.
+ * A click, or opening a window, brings it in front of the other windows on `appCanvas`. The
+   pointer-down event goes to the control clicked, so the window asks the event system what is
+   under the mouse.
+ * The stub `Button` has no public constructor, so a control's per-state text color is a
+   separate component.
