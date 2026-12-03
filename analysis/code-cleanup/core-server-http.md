@@ -3,8 +3,7 @@
 Unit 1 of the [code cleanup sweep](../../design/code-cleanup.md), with
 [shared-http-parsing.md](../../issues/shared-http-parsing.md).
 
-**Status:** built and reviewed on branch `cleanup-core-server-http`, 28 commits on `cleanup-core-utils`,
-not pushed. Gates pass on 4363e25fcc. In game, 110 tests passed on 12 games after the second
+**Status:** done, merged as #1440 (2026-11-30), 28 commits. In game, 110 tests passed on 12 games after the second
 round: the non-slow JavaScript examples over WebSockets and `index/LaunchHTTP` over HTTP
 (2026-11-30).
 

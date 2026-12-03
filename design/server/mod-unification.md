@@ -1,6 +1,7 @@
 # One mod for both games
 
-**Status:** built as a local stack of PRs 0 to 6 (2026-12-02), tested in both games, not pushed. Phase 0 of the
+**Status:** in progress. Built as a stack of PRs 0 to 6, tested in both games (2026-12-02). PR 0
+merged as [#1453](https://github.com/krpc/krpc/pull/1453) (2026-12-02); PRs 1 to 6 not yet opened. Phase 0 of the
 [mod tests design](mod-tests.md). Audit: [analysis/mod-unification.md](../../analysis/mod-unification.md).
 
 The KSP and KSA mods do the same job with 3.4k and 1.9k lines of their own code. Most of it makes
@@ -146,7 +147,7 @@ the user asked, then builds the start and the window on the settings store.
 
 | # | Unit | Rulings | Notes |
 | --- | --- | --- | --- |
-| 0 | KSA assembly names | | `KRPC.KSA` to `KRPC` and `KRPC.KSA.Grpc` to `KRPC.Grpc`, with the namespace `KRPC.Grpc`: `mod.toml`'s `EntryAssembly`, the deps and runtime config files, the gRPC load by name, the release readme. Changelog: an install over an old `kRPC` folder leaves `KRPC.KSA.dll` behind |
+| 0 | KSA assembly names, merged as #1453 | | `KRPC.KSA` to `KRPC` and `KRPC.KSA.Grpc` to `KRPC.Grpc`, with the namespace `KRPC.Grpc`: `mod.toml`'s `EntryAssembly`, the deps and runtime config files, the gRPC load by name, the release readme. Changelog: an install over an old `kRPC` folder leaves `KRPC.KSA.dll` behind |
 | 1 | Problems | D4, D9-D14 | KSA gains the window and the toggle. The game chooses when to show it |
 | 2 | Settings store | D5-D8 | Fixes KSP's malformed id. Both formats keep their keys, except D6 |
 | 3 | Startup and one `Core` per start | D1-D3 | `Configuration.Instance` goes. Core tests of the start order |

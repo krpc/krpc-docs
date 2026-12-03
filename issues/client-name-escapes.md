@@ -1,6 +1,6 @@
 # Clients: escape a service or type name that meets a client's own name
 
-**Status:** implemented in every client, in one PR with the [client reserved names](../design/protocol/client-reserved-names.md), not yet opened (2026-11-24).
+**Status:** done in every client, merged with the [client reserved names](../design/protocol/client-reserved-names.md) as [PR #1413](https://github.com/krpc/krpc/pull/1413) (2026-11-24).
 
 Some clients put public names of their own beside a service or a type. A definition with one of those names breaks the client today:
 

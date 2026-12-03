@@ -1,9 +1,11 @@
 # Client reserved names
 
-**Status:** in progress. The per-client techniques below and the
+**Status:** done. The per-client techniques below and the
 [service and type escapes](#service-and-type-escapes)
-([client name escapes](../../issues/client-name-escapes.md)) are implemented in every client, for
-one PR, not yet opened (2026-11-24). Keyword escaping predates them.
+([client name escapes](../../issues/client-name-escapes.md)) merged in every client as
+[PR #1413](https://github.com/krpc/krpc/pull/1413) (2026-11-24), and the C++ helpers kept clear of
+the members beside them as [PR #1414](https://github.com/krpc/krpc/pull/1414). Keyword escaping
+predates them.
 
 How each client keeps a name from a service definition clear of the names the client itself uses:
 its language's keywords, the library and standard types it names, the members of its base classes,

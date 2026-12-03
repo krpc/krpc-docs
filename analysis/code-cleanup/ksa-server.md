@@ -6,8 +6,7 @@ server: the kRPC for KSA mod's server, `KRPC.KSA.dll`, and its gRPC transport,
 cut, so `core` and the KSA server match on both branches. It stacks on `cleanup-server`
 (7c424cec0, 23 commits, no PR yet).
 
-**Status:** done on branch `cleanup-ksa-server` (17 commits, tip 528661453), verified in both
-games; PR not opened yet.
+**Status:** done, merged as #1452 (2026-12-02), verified in both games.
 
 ## Rulings
 

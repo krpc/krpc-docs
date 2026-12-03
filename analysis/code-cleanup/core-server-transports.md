@@ -4,10 +4,8 @@ Unit 2 of the [code cleanup sweep](../../design/code-cleanup.md). It also takes 
 of [core-server-http-defects.md](../../issues/core-server-http-defects.md) (the handshake size
 limit, ruled for this unit) and D7 of [unit 1](core-server-http.md) (one `HalfClose` fallback).
 
-**Status:** built and reviewed on branch `cleanup-core-server-transports`, 17 commits on
-`cleanup-core-server-http` (unmerged), not pushed. Ruled 2026-11-30. After the cleanup, gates
-passed on 7163951842 and 710 in-game tests on 12 games. With the eleven bug fixes, 24 commits:
-gates pass on 76795970bc, and the same 710 in-game tests pass (every client's non-slow doc
+**Status:** done, merged as #1441 (2026-11-30). Ruled 2026-11-30. The cleanup, then eleven bug
+fixes, 24 commits. 710 in-game tests pass on 12 games (every client's non-slow doc
 examples, over TCP/IP and WebSockets, 2026-11-30).
 
 ## Scope

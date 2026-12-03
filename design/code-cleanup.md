@@ -2,7 +2,8 @@
 
 **Status:** in progress. Wave 1 (`core`) is merged: the pilot and units 1 and 2 as #1439 to #1441
 (2026-11-30), units 3 to 6 as #1445 to #1448 (2026-12-01), after the performance PRs #1442 to
-#1444. The `release/0.8` cut no longer waits on the sweep. Later units are picked up between
+#1444. Wave 2, the KSP and KSA servers, is merged as #1451 and #1452 (2026-12-02). The
+`release/0.8` cut no longer waits on the sweep. Later units are picked up between
 features.
 
 A component-by-component pass over the `krpc` tree to remove the code smell built up by recent,
@@ -147,7 +148,7 @@ them (rule 8).
 
 | | # | Unit | Lines |
 | --- | --- | --- | ---: |
-| ✅ | 1 | `server/src`, branch `cleanup-server`, merged as #1451 | 4.1k |
+| ✅ | 1 | `server/src`, merged as #1451 | 4.1k |
 | ⬜ | 2 | SpaceCenter `AutoPilot/` | 4.1k |
 | ⬜ | 3 | SpaceCenter `ExtensionMethods/`, `ExternalAPI/`, `Lifetime/` | 4.7k |
 | ⬜ | 4-5 | SpaceCenter `Services/Parts/`, two units | 11.7k |

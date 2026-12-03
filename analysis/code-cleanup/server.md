@@ -4,12 +4,12 @@ Wave 2 of the [code cleanup sweep](../../design/code-cleanup.md), unit `server/s
 server plugin, `KRPC.dll`. It lands on `main` before the `release/0.8` cut, so that a move into
 `core` matches on both branches.
 
-**Status:** fixed on branch `cleanup-server` (23 commits, unpushed): the cleanup, then four
-bug fixes (ruled). Gates pass. 1093 in-game tests pass on 12 games (2026-12-02): the scene, game
+**Status:** done, merged as #1451 (2026-12-02): the cleanup, then four bug fixes (ruled).
+1093 in-game tests pass on 12 games (2026-12-02): the scene, game
 state, object lifetime, editor, orbit, resource transfer and part tests of SpaceCenter, all of
 Drawing and UI, and the doc examples but the slow ones. The server window and its two dialogs passed a smoke test
-by hand, which found one defect from #1448, fixed in the branch after the four (asked for) and
-checked in game: the prompt after re-disabling auto-accept, Deny and Allow. Gates pass on 7c424cec0.
+by hand, which found one defect from #1448, fixed after the four (asked for) and
+checked in game: the prompt after re-disabling auto-accept, Deny and Allow.
 
 ## Scope
 

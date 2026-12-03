@@ -1,6 +1,6 @@
 # Name case conversion
 
-**Status:** phases 1 to 3 merged, [PR #1339](https://github.com/krpc/krpc/pull/1339). Phase 4 dropped (see below). Phase 5 is done on the JavaScript client branch, and merges with it.
+**Status:** phases 1 to 3 merged, [PR #1339](https://github.com/krpc/krpc/pull/1339). Phase 4 dropped (see below). Phase 5 merged with the JavaScript client, [PR #1346](https://github.com/krpc/krpc/pull/1346).
 
 Clients and generators convert the names in a service definition, such as `ActiveVessel`, to their
 own case: `active_vessel`, `activeVessel`, `ACTIVE_VESSEL`. [Client naming](client-naming.md) says

@@ -1,6 +1,8 @@
 # SpaceCenter part members: defects found by the editor audit
 
 **Status:** done, merged as [PR #1436](https://github.com/krpc/krpc/pull/1436) (2026-11-30).
+`Fairing.Jettison` on the same unstaged fairing did nothing, and now throws:
+[PR #1449](https://github.com/krpc/krpc/pull/1449) (2026-12-02).
 
 The audit behind [part classes in the editor](../design/services/part-classes-in-the-editor.md)
 found these defects in part members. Each predates that work, and none blocks it. The evidence is
