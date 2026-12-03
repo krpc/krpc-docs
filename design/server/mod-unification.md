@@ -1,7 +1,8 @@
 # One mod for both games
 
-**Status:** in progress. Built as a stack of PRs 0 to 6, tested in both games (2026-12-02). PR 0
-merged as [#1453](https://github.com/krpc/krpc/pull/1453) (2026-12-02); PRs 1 to 6 not yet opened. Phase 0 of the
+**Status:** in progress. PR 0 merged as [#1453](https://github.com/krpc/krpc/pull/1453)
+(2026-12-02). PRs 1 to 6 are built and tested in both games as the branch `unify-mods` (2026-12-03),
+complete and not yet opened. Phase 0 of the
 [mod tests design](mod-tests.md). Audit: [analysis/mod-unification.md](../../analysis/mod-unification.md).
 
 The KSP and KSA mods do the same job with 3.4k and 1.9k lines of their own code. Most of it makes
@@ -158,9 +159,8 @@ the user asked, then builds the start and the window on the settings store.
 1 to 3 change the two games' start, so each runs both games' server tests in the game. 4 needs
 the window checklist in both games.
 
-PRs 0 to 6 are built as a stack of local branches: `unify-ksa-assembly-names`, `unify-problems`,
-`unify-settings`, `unify-startup`, `unify-window`, `unify-info` and `unify-utilities`. The in-game
-tests run once, at the end of the stack.
+PR 0 merged as #1453. PRs 1 to 6 go out as one pull request, from the branch `unify-mods`, one
+commit or more per part. The in-game tests ran once, on the whole branch.
 
 As built in PR 3:
 
@@ -211,17 +211,34 @@ As built in PRs 4 to 6:
  * PR 6 moves `ClientOwnedOverrides` into core with a delegate for a destroyed object. It does not
    build it on `ClientOwnedObjects`, whose list has no key lookup. A scene load keeps its own slot
    in the shared queue, so the last one queued runs, as before. The queue's failure line reads
-   "Deferred action failed" in both games, which renames KSA's "After frame action failed".
+   "Deferred action failed" in both games, which renames KSA's "After frame action fVerified on the final branch (2026-12-03): the gates; in KSA, `test_server.py`, `test_grpc.py`,
+`test_ksa.py` and `test_ui.py` (62 passed), with a save load running the deferred actions at the
+frame's end; in KSP, the full in-game suite (2788 passed, and the 5 failures, none in changed code,
+passed on a re-run). An earlier state also passed the user's manual check of the window, prompts,
+settings, start and stop, errors and IPv6 in both games. The locked settings file was checked in KSP
+only.
 
-Verified on an earlier state of the stack: the gates; in game, KSA's `test_server.py` and
-`test_grpc.py` (19 passed) and KSP's SpaceCenter tests that reach the changed code (154 passed);
-and the user's manual check of the window, prompts, settings, start and stop, errors and IPv6 in
-both games. The locked settings file was checked in KSP only. The reviews since changed the start,
-the window, the deferred actions and the sweep, so the in-game tests run again on the final
-stack. Open before the PRs: D20, the KSA number field's error, a KSA save load with the deferred
-actions run at the frame's end, and a measure of the windows' allocations in both games. The KSP
-screenshots in `doc/src/images/getting-started/` show the old window; the user
-retakes them after later UI changes, outside this stack.
+The windows' allocations were measured with the windows open, a row in its edit form, the advanced
+settings shown and a client connected. KSA's main and problems windows allocate nothing per frame,
+and its info window about 80 bytes, from its refresh five times a second. KSP's windows allocate
+about 25 KB, 11 KB and 1.3 KB per frame, most likely in Unity's GUI layout. The user ruled both
+acceptable.
+
+The user's manual check in both games (2026-12-03) passed D20 and the KSA number fields, and led
+to three changes, folded into PR 4 and checked again in both games:
+
+ * Cancel on a server just added, and not yet saved, removes the server.
+ * Each field of the edit form shows its error under it as it is typed, as the advanced settings
+   do, and "Save" is disabled until every field is valid. `ServerEdit.ErrorText` gives the
+   message, and `ServerEdit.Valid` checks every setting.
+ * Both games draw errors in one red, `KRPC.UI.ErrorColor`, the red of KSA's console style. KSP
+   drew them yellow, and KSA marked a field that is not valid in its yellow.
+
+The branch is complete, waiting only for its pull request. The KSP screenshots in
+`doc/src/images/getting-started/` show the old window; the user retakes them after the follow-up
+[server window polish](server-window-polish.md), which builds on this branch.
+
+ stack.
 
 ## Docs
 
