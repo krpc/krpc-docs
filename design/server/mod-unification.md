@@ -151,8 +151,8 @@ the user asked, then builds the start and the window on the settings store.
 | 2 | Settings store | D5-D8 | Fixes KSP's malformed id. Both formats keep their keys, except D6 |
 | 3 | Startup and one `Core` per start | D1-D3 | `Configuration.Instance` goes. Core tests of the start order |
 | 4 | Main window and prompts | D15-D31 | The largest. Both games draw the models |
-| 5 | Info window | | No ruling: the rows already match |
-| 6 | Utilities | | Deferred actions, sweep settle, client owned overrides, `IsLoaded`. Behavior unchanged, except that a failed deferred action is logged in KSP |
+| 5 | Info window | | No ruling: the rows already match. Also fixes a byte rate that underflowed when a server was removed, and "1024 KB" shown for "1 MB" |
+| 6 | Utilities | | Deferred actions, sweep settle, client owned overrides, `IsLoaded`. Behavior unchanged, except that a failed deferred action is logged in KSP, and `CrewMember.EVA` reports a failed spawn at once |
 
 1 to 3 change the two games' start, so each runs both games' server tests in the game. 4 needs
 the window checklist in both games.
@@ -165,40 +165,61 @@ As built in PR 3:
 
  * The errors are `Core.Errors`, a `ServerErrors` keyed by server id. `Core.Start` and `Core.Stop`
    clear a server's errors, and a failed start records its message.
- * KSP creates its `Core` in the loading-screen check, once the services load. Its first game scene
-   after the main menu enters the game, and so does `onGameStatePostLoad`, for a quickload or a
-   revert.
- * KSA enters the game on the frame its system first loads, and again after `DeserializeSave`.
+ * Each game starts kRPC with one call, `GameMod.Start`. It scans the services, creates the `Core`
+   when kRPC can run, and builds the `ProblemsModel`. With kRPC disabled it reads no settings file,
+   and the model has no Hide. KSP calls it in the loading-screen step, and KSA once its mods load.
+   A failure while it creates the `Core` or patches the game disables kRPC, as a problem in the
+   window with no Hide, in the same way as D4's failed scan.
+ * A scan error in a service leaves out only the members it affects. An unexpected exception
+   removes the whole service, with the members scanned before it (D4).
+ * `Core.SetInGame` takes whether a game is loaded, and starts or stops the servers on a change.
+   `Core.GameLoaded` starts them again after a save load. KSP sets the game from its game scenes
+   and `onGameStatePostLoad`, and KSA from its system each frame and `DeserializeSave`.
+   `onGameStatePostLoad` fires for a load from the main menu, a quickload, a revert and a mission
+   restart, and not when the player flies a vessel from the tracking station or the KSC.
+ * The start buttons are enabled only while a game is loaded, as KSA's window also shows at the
+   main menu (D1). Leaving a game closes the prompts of the clients it drops.
  * The connection prompt stays with each game until PR 4, and takes the `Configuration` it sets.
 
 As built in PRs 4 to 6:
 
  * The core owns `Prompts`, and the game sets its `IPromptView`. A new view shows the prompts still
    open, so a KSP scene change shows an unanswered connection prompt again.
- * The models are `ServerWindow`, `ServerRow`, `ClientRow`, `SettingsForm` and `InfoModel`. KSP keeps
-   the `ServerWindow` in a static field, for the life of the core.
+ * The models are `ServerWindow`, `ServerRow`, `ClientRow`, `SettingsForm` and `InfoModel`. The core
+   owns the `ServerWindow`, for its life. A prompt is opened for a client, and `Prompts` closes it
+   once the client leaves.
  * PR 4 also takes the IPv6 part of D28, as its own commit.
  * `ServerWindow.AddServer` opens the new row's edit form (D20, changed during the manual check).
  * While Retry reads the settings file again, the window shows "Reading settings..." in place of
    the read error. Added during the manual check.
- * KSA's text fields stop at the setting's length and refuse a letter in a number as it is typed,
-   as KSP's do. The buffer holds `MaxLength` UTF-8 bytes, so a name with other characters stops
-   sooner. A number field uses ImGui's `CharsDecimal`, which also takes '.', '+' and '-'; the
-   model drops them when the field loses focus. A filter of digits alone needs an unsafe
-   callback, which the user ruled out.
+ * KSA's text fields stop at the setting's length and refuse a letter in a number as it is typed.
+   The buffer holds `MaxLength` UTF-8 bytes, and grows to fit a longer stored value. A number field
+   uses ImGui's `CharsDecimal`, which also takes '.', '+' and '-'. The models keep the text as
+   typed, so these show the field's error. KSP's fields keep only digits as they are typed. A
+   filter of digits alone in KSA needs an unsafe callback, which the user ruled out.
+ * KSA keeps one ImGui buffer per text field, and both games' windows loop over the models by
+   index, so drawing a window allocates nothing per frame.
+ * A server row stays expanded while it is edited.
+ * The core owns the `InfoModel`, as it owns the `ServerWindow`.
  * PR 6's core types are `DeferredActions`, `SettleDetector`, `ClientOwnedOverrides` and
-   `KRPC.Mods.ModAssembly`. `ModAssembly` takes its names from the assemblies `ModAPI.LoadAll`
-   binds against.
+   `KRPC.Mods.ModAssembly`. `GameMod.Start` gives `ModAssembly` the game's loaded assemblies. The
+   core runs the deferred actions when the game ends a frame, and never from an update, which runs
+   in the physics step. `GameState.Sweep` also drops the client-owned overrides of destroyed
+   objects, so each game keeps only what triggers a sweep. `GameState.SweepObjects` sweeps the
+   object store alone, for KSA's widget removal.
  * PR 6 moves `ClientOwnedOverrides` into core with a delegate for a destroyed object. It does not
    build it on `ClientOwnedObjects`, whose list has no key lookup. A scene load keeps its own slot
    in the shared queue, so the last one queued runs, as before. The queue's failure line reads
    "Deferred action failed" in both games, which renames KSA's "After frame action failed".
 
-Verified on the stack: the gates; in game, KSA's `test_server.py` and `test_grpc.py` (19 passed)
-and KSP's SpaceCenter tests that reach the changed code (154 passed); and the user's manual
-check of the window, prompts, settings, start and stop, errors and IPv6 in both games. The locked
-settings file was checked in KSP only. Open before the PRs: D20 and the KSA field filter wait for a check
-in game. The KSP screenshots in `doc/src/images/getting-started/` show the old window; the user
+Verified on an earlier state of the stack: the gates; in game, KSA's `test_server.py` and
+`test_grpc.py` (19 passed) and KSP's SpaceCenter tests that reach the changed code (154 passed);
+and the user's manual check of the window, prompts, settings, start and stop, errors and IPv6 in
+both games. The locked settings file was checked in KSP only. The reviews since changed the start,
+the window, the deferred actions and the sweep, so the in-game tests run again on the final
+stack. Open before the PRs: D20, the KSA number field's error, a KSA save load with the deferred
+actions run at the frame's end, and a measure of the windows' allocations in both games. The KSP
+screenshots in `doc/src/images/getting-started/` show the old window; the user
 retakes them after later UI changes, outside this stack.
 
 ## Docs
