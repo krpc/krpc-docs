@@ -1,5 +1,7 @@
 # Share the HTTP code of the WebSockets and HTTP servers
 
+**Status:** done, merged with the cleanup of the HTTP and WebSockets servers as [PR #1440](https://github.com/krpc/krpc/pull/1440) (2026-11-30).
+
 The WebSockets server (`KRPC.Server.WebSockets`) and the JSON over HTTP server
 (`KRPC.Server.HTTP`) each parse HTTP requests and write HTTP responses with their own code. Move
 the common parts into one HTTP layer that both servers use. Only `AllowedOrigins` is shared today,

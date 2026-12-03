@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: inheritance, tick control, reverse streams, function release, breaking client fixes, transports outside `core` | 3 of 18 done; release trains, inheritance and tick control in progress |
+| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: inheritance, tick control, reverse streams, function release, breaking client fixes, transports outside `core` | 4 of 22 done; release trains, inheritance, tick control and the mod unification in progress |
 | ⬜ | [After the split](#after-the-split) | Each train on its own: the Go and Rust clients, custom transports, non-blocking calls, C-nano on more microcontrollers, server side function follow-ups | 0 of 18 done |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -306,6 +306,10 @@ on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ✅ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md), done by PR #1435 | — |
 | ✅ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | PRs #1429 to #1433 | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
+| 🚧 | One mod for both games: every decision of the KSP and KSA mods in `core`, with models the games draw; one problems window hidden by a digest of its content; one settings sequence around each game's format. 32 differences, all ruled. Built as PRs 0 to 6; PR 0, the KSA assembly names, merged as #1453 | — | [server/mod-unification.md](design/server/mod-unification.md), in progress; [audit](analysis/mod-unification.md) |
+| ⬜ | Tests of the mod itself: first the two mods unified, each behavior once in `core` (KSA gains the problems window); then the startup sequence, settings and prompt in one `Core` instance per start with a window model, tested in core; then a `test_mod.py` per game through a side channel to TestingTools, a reload by a new `Core`, and a recorder of what the server windows draw. No game restarts | — | [server/mod-tests.md](design/server/mod-tests.md), proposal |
+| ⬜ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items | — | [server/server-window-polish.md](design/server/server-window-polish.md) |
+| ✅ | Share the HTTP request parsing and response writing of the WebSockets and HTTP servers | [shared-http-parsing.md](issues/shared-http-parsing.md), done by PR #1440 | — |
 
 ### Services
 
@@ -390,7 +394,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items | — | [server/server-window-polish.md](design/server/server-window-polish.md) |
 | ⬜ | Host names and IPv6 for addresses: a server resolves a host name off the main thread at each start; the Python, Lua and JavaScript clients connect to an IPv6 address | [server-host-name-address.md](issues/server-host-name-address.md) | — |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
@@ -432,7 +435,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Share the HTTP request parsing and response writing of the WebSockets and HTTP servers | [shared-http-parsing.md](issues/shared-http-parsing.md) | — |
 | ⬜ | Core utilities: three small defects found by the cleanup audit, such as `Reflection.GetAttribute` misreporting a member with two attributes | [core-utils-defects.md](issues/core-utils-defects.md) | — |
 | ⬜ | HTTP and WebSockets servers: six small defects found by the cleanup audit, such as a one-byte close frame payload answered with an empty close | [core-server-http-defects.md](issues/core-server-http-defects.md) | — |
 | ⬜ | Transports and server base classes: four small defects left by the cleanup audit, such as one response over 16 MiB ending a socket client and no size limit on a session message | [core-server-transports-defects.md](issues/core-server-transports-defects.md) | — |
@@ -495,8 +497,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | --- | --- | --- | --- |
 | 🚧 | Code cleanup sweep: component by component, behavior and API preserved, bugs and API smells recorded for their own PRs; picked up between features. Wave 1, `core`, merged as #1439 to #1441 and #1445 to #1448; wave 2, the KSP and KSA servers, as #1451 and #1452 | — | [code-cleanup.md](design/code-cleanup.md) |
 | 🚧 | Autopilot test-plan gaps | [autopilot-test-gaps.md](issues/autopilot-test-gaps.md) | [autopilot/test-plan.md](design/autopilot/test-plan.md) |
-| 🚧 | One mod for both games: every decision of the KSP and KSA mods in `core`, with models the games draw; one problems window hidden by a digest of its content; one settings sequence around each game's format. 32 differences, all ruled. Built as PRs 0 to 6; PR 0, the KSA assembly names, merged as #1453 | — | [server/mod-unification.md](design/server/mod-unification.md), in progress; [audit](analysis/mod-unification.md) |
-| ⬜ | Tests of the mod itself: first the two mods unified, each behavior once in `core` (KSA gains the problems window); then the startup sequence, settings and prompt in one `Core` instance per start with a window model, tested in core; then a `test_mod.py` per game through a side channel to TestingTools, a reload by a new `Core`, and a recorder of what the server windows draw. No game restarts | — | [server/mod-tests.md](design/server/mod-tests.md), proposal |
 | ⬜ | NUnit 5 | [nunit-5-migration.md](issues/nunit-5-migration.md) | [build-tools/nunit-5-migration.md](design/build-tools/nunit-5-migration.md) |
 | ⬜ | Code coverage: a local report per component and test set, LCOV merged across all seven languages, diff coverage for agents; in game and a CI gate last. Before the cleanup sweep's test phase, which must not lower coverage | — | [build-tools/code-coverage.md](design/build-tools/code-coverage.md) |
 | 🚧 | CI jobs on macOS, in draft | PR #1412 | — |
