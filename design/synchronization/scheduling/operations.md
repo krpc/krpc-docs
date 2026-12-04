@@ -1,6 +1,7 @@
 # Operations
 
-**Status:** proposal, 2026-11-24, not started. Planned for 1.0, as part of the scheduling work.
+**Status:** proposal, 2026-11-24, not started. Planned for 0.9 with no protocol change, as PR 0 of
+the scheduling work; `Procedure.operation`, overtakeable requests and `Cancel` are in 1.0.
 Replaces `YieldException` for procedures that span several ticks. Revises D32 to D35 in the
 [scheduling index](README.md#decisions), as D36 to D41. The survey behind it is
 [analysis/yielding-calls.md](../../../analysis/yielding-calls.md).

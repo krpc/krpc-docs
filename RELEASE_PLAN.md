@@ -22,8 +22,9 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: inheritance, tick control, reverse streams, function release, breaking client fixes, transports outside `core` | 4 of 22 done; release trains, inheritance, tick control and the mod unification in progress |
-| ⬜ | [After the split](#after-the-split) | Each train on its own: the Go and Rust clients, custom transports, non-blocking calls, C-nano on more microcontrollers, server side function follow-ups | 0 of 18 done |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 0 of 10 done; inheritance and the Go and Rust clients in progress |
+| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: tick control and the rest of the synchronization work, reverse streams, function release, breaking client fixes, the mod unification | 4 of 17 done; release trains, tick control and the mod unification in progress |
+| ⬜ | [After the split](#after-the-split) | Each train on its own: custom transports, non-blocking calls, C-nano on more microcontrollers, server side function follow-ups | 0 of 16 done |
 
 ## 0.7: server-side functions, streams and events, service improvements
 
@@ -266,6 +267,32 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 
 </details>
 
+## 0.9: inheritance, the Go and Rust clients, operations
+
+A release of the clients and the KSP mod before the trains split. KSA keeps releasing from
+`release/0.8`. Operations replace yielding calls with no protocol change; the scheduling work that
+changes the protocol is in 1.0.
+
+### Features
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| 🚧 | Inheritance for remote objects; flattened copies kept, UI and Drawing first, then robotics and #900 modules. Phase 1 sends an object's class with it, a wire change. Phases 1 and 2 (UI and Drawing) built and reviewed; UI and Drawing verified in game through Python; not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
+| 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
+| 🚧 | Rust client `krpc-rust` on tokio: calls, streams and events, stubs for every service, docs; kladd, the author of the third-party `krpc-client` crate, is looking into it. Phases 0 to 6 done, one commit each, unsubmitted; 0.1.0 on crates.io; release, CI and in-game doc examples open | — | [rust-client.md](design/rust-client.md) |
+| ⬜ | Operations in place of `YieldException`: a procedure that spans several ticks is a C# iterator the core runs, and a plain call waits for it, as a yielding call does today. PR 0 of tick control, with no protocol change, so `Procedure.operation` waits for 1.0 with the rest of the scheduling work | — | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
+
+### Fixes and smaller items
+
+| | Item | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | Getter and setter forms in every client: a Python lambda or one-assignment `def` compiles to a procedure call, C# gains setter and `nameof` forms. Java method references later. The docs use the lambda forms, the alternatives stay supported. Before tick control and reverse streams, which add `submit` and reverse streams | [getter-setter-forms.md](issues/getter-setter-forms.md) | |
+| ⬜ | C-nano: the `KRPC` service's names drop the doubled service prefix, `krpc_WaitForPhase` and `KRPC_TICKPHASE_AFTERINPUT`. Breaking. Before tick control, whose C-nano constructs use them | [cnano-krpc-service-prefix.md](issues/cnano-krpc-service-prefix.md) | — |
+| ⬜ | Python server side functions: class patterns in `match`, `case Circle():`, compiled to `IsInstance` with the subject narrowed. After inheritance | [python-match-class-patterns.md](issues/python-match-class-patterns.md) | [protocol/inheritance.md](design/protocol/inheritance.md) |
+| ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
+| ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
+| ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
+
 ## 1.0: stable interfaces, then the release trains split
 
 1.0 settles what would force several trains to release together once they split: the protocol
@@ -290,20 +317,15 @@ on protocol version 2, so 0.8 clients keep working: see
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Protocol improvements (meta issue) | [#906](https://github.com/krpc/krpc/issues/906) | [protocol/improvements.md](design/protocol/improvements.md) |
-| 🚧 | Inheritance for remote objects; flattened copies kept, UI and Drawing first, then robotics and #900 modules. In 1.0 as it changes the shape of every client's generated code, and phase 1 sends an object's class with it, a wire change. Phases 1 and 2 (UI and Drawing) built and reviewed; UI and Drawing verified in game through Python; not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
-| ⬜ | Getter and setter forms in every client: a Python lambda or one-assignment `def` compiles to a procedure call, C# gains setter and `nameof` forms. Java method references later. The docs use the lambda forms, the alternatives stay supported. Before tick control and reverse streams, which add `submit` and reverse streams | [getter-setter-forms.md](issues/getter-setter-forms.md) | |
-| ⬜ | C-nano: the `KRPC` service's names drop the doubled service prefix, `krpc_WaitForPhase` and `KRPC_TICKPHASE_AFTERINPUT`. Breaking. Before tick control, whose C-nano constructs use them | [cnano-krpc-service-prefix.md](issues/cnano-krpc-service-prefix.md) | — |
-| 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, with operations in place of yielding calls. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 2 | [#251](https://github.com/krpc/krpc/issues/251) | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D41; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
+| 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, on the operations of 0.9. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 2 | [#251](https://github.com/krpc/krpc/issues/251) | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D41; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
 | ⬜ | Reverse streams: client to server streams, of a call or of a server side function, with the `KRPC` RPCs; they run at phases in the tick, as streams do | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/scheduling/reverse-streams.md](design/synchronization/scheduling/reverse-streams.md) |
 | ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
 | ⬜ | Clients: the breaking fixes to generated names, the runtime API and relied-on behavior, done in 1.0 or ruled out | [client-breaking-fixes-before-1-0.md](issues/client-breaking-fixes-before-1-0.md) | — |
-| ⬜ | Python server side functions: class patterns in `match`, `case Circle():`, compiled to `IsInstance` with the subject narrowed. After inheritance | [python-match-class-patterns.md](issues/python-match-class-patterns.md) | [protocol/inheritance.md](design/protocol/inheritance.md) |
 
 ### Server
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ✅ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md), done by PR #1435 | — |
 | ✅ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | PRs #1429 to #1433 | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 | 🚧 | One mod for both games: every decision of the KSP and KSA mods in `core`, with models the games draw; one problems window hidden by a digest of its content; one settings sequence around each game's format. 32 differences, all ruled. Built as PRs 0 to 6; PR 0, the KSA assembly names, merged as #1453 | — | [server/mod-unification.md](design/server/mod-unification.md), in progress; [audit](analysis/mod-unification.md) |
@@ -316,7 +338,6 @@ on protocol version 2, so 0.8 clients keep working: see
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
 | ✅ | SpaceCenter part members: seven defects found by the editor audit, such as `Thruster.InitialThrustPosition` on a thruster with no gimbal and velocity against a part frame in the editor | [spacecenter-part-member-defects.md](issues/spacecenter-part-member-defects.md), done by PRs #1436, #1449 | — |
 | ⬜ | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Takes over PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md) | — |
 
@@ -355,8 +376,6 @@ one train, so it ships on its own train's next release.
 
 | | Feature | Train | Issue | Design doc |
 | --- | --- | --- | --- | --- |
-| 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | Go, from `go-v1.0.0` | — | [go-client.md](design/go-client.md) |
-| 🚧 | Rust client `krpc-rust` on tokio: calls, streams and events, stubs for every service, docs; kladd, the author of the third-party `krpc-client` crate, is looking into it. Phases 0 to 6 done, one commit each, unsubmitted; 0.1.0 on crates.io; release, CI and in-game doc examples open | Rust | — | [rust-client.md](design/rust-client.md) |
 | ⬜ | Custom transports in every client, as C-nano has: the program supplies the functions that send and receive | Each client | [client-custom-transports.md](issues/client-custom-transports.md) | — |
 | ⬜ | Non-blocking calls and batching (`submit`), then fire-and-forget, negotiated in the handshake; `KRPC.RunFunction` (#1124) already runs a batch in one tick | Each client, and KSP and KSA for fire-and-forget | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/scheduling/non-blocking-calls.md](design/synchronization/scheduling/non-blocking-calls.md), [synchronization/scheduling/fire-and-forget.md](design/synchronization/scheduling/fire-and-forget.md) |
 | ⬜ | Python: asyncio conveniences over `submit` | Python | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
@@ -398,7 +417,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Host names and IPv6 for addresses: a server resolves a host name off the main thread at each start; the Python, Lua and JavaScript clients connect to an IPv6 address | [server-host-name-address.md](issues/server-host-name-address.md) | — |
 | ⬜ | Events that carry a value: a core stream of the unsent firings as a list, no protocol change; waits for a service that needs it | [events-with-values.md](issues/events-with-values.md) | — |
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
-| ⬜ | Call cancellation and deadlines, after request ids. `Cancel` for an overtakeable request lands in 1.0 with operations (PR 5 of tick control) | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
+| ⬜ | Call cancellation and deadlines, after request ids. `Cancel` for an overtakeable request lands in 1.0 with tick control (PR 5) | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 
 #### Clients
 
@@ -419,7 +438,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Autopilot extensions: bank-to-turn, heterogeneous actuators, output filter knobs, sign convention refactor | — | [autopilot/bank-to-turn.md](design/autopilot/bank-to-turn.md), [autopilot/heterogeneous-actuators.md](design/autopilot/heterogeneous-actuators.md), [autopilot/output-filter-manual-knobs.md](design/autopilot/output-filter-manual-knobs.md), [autopilot/sign-convention-refactor.md](design/autopilot/sign-convention-refactor.md) |
 | 🚧 | Index of mod integrations: what is done for 0.8, Kopernicus, RSS and RO tested in #1359, RP-1, Kerbalism, Astrogator and other compatibility checks | [mod-integrations-index.md](issues/mod-integrations-index.md) | — |
 | 🚧 | RemoteTech API bindings and KAC alarm actions | [remotetech-kac-api.md](issues/remotetech-kac-api.md) | [services/kac-remotetech-tests-and-api.md](design/services/kac-remotetech-tests-and-api.md) |
-| ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
 | ⬜ | InfernalRobotics input linking and sun tracking | [infernal-robotics-input-linking.md](issues/infernal-robotics-input-linking.md) | [services/infernal-robotics-input-linking.md](design/services/infernal-robotics-input-linking.md) |
 | 🚧 | Principia support: a docs page (written, not merged), two SpaceCenter fixes, then a `Principia` service for the flight plan, bound to internals upstream does not support | [#767](https://github.com/krpc/krpc/issues/767) | [services/principia-service.md](design/services/principia-service.md) |
 | ⬜ | MechJeb dev service: a drop-in `MechJeb` replacement for MechJeb dev builds, released best effort from `krpc/krpc-mechjeb-dev` with its own versions, built only with kRPC's public tooling to find its gaps | — | [services/mechjeb-dev.md](design/services/mechjeb-dev.md) |
