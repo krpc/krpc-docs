@@ -474,6 +474,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Conformance: coverage gaps, including skipped arguments in a call built for a server side function | [conformance-coverage-gaps.md](issues/conformance-coverage-gaps.md) | [client-conformance/](design/client-conformance/README.md) |
 | ⬜ | Conformance driver: notification waits, the serial link wait, a self-removing callback helper | [conformance-driver.md](issues/conformance-driver.md) | [client-conformance/harness.md](design/client-conformance/harness.md) |
 | ⬜ | Conformance: two program threads changing the same stream or event, and mixed requests on several threads | — | [client-conformance/concurrent-handles.md](design/client-conformance/concurrent-handles.md) |
+| ⬜ | Conformance: an extension member of a base class, called on a derived class, in the generated clients (Go, C++, C#, Java, Rust): stubs from the extended definitions, and a dispatch entry per inherited member | [conformance-extension-member-of-a-base-class.md](issues/conformance-extension-member-of-a-base-class.md) | — |
 
 #### Clients
 
