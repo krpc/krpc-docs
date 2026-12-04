@@ -1,12 +1,12 @@
 # Go client
 
-**Status:** in progress. Phases 1 to 5 and the deprecation signals are implemented and reviewed,
-on one branch that goes up as one PR (ruled 2026-12-04). The branch builds on the
-[inheritance](protocol/inheritance.md) work, and each phase has class hierarchies from the start
-(2026-12-04, not yet re-reviewed). Phase 5 lacks its user guide examples, and phase 6 is not
-started. A review against Go conventions and a general review (both 2026-12-04) changed parts of
-the API, which the branch does not have yet.
-[Open items](#open-items) lists what is left before the PR.
+**Status:** in progress. Phases 1 to 5 and the deprecation signals are implemented, on one branch
+that goes up as one PR (ruled 2026-12-04). The branch builds on the
+[inheritance](protocol/inheritance.md) work, and each phase has class hierarchies from the start.
+The branch has the changes of the Go conventions review and the general review, and each phase,
+then the whole branch, had a `/simplify` and `/code-review` pass (2026-12-04). Every Go doc
+example passed in game on 2026-12-04, and phase 6 is not started. [Open items](#open-items) lists
+what is left before the PR.
 
 ## Goal
 
@@ -365,6 +365,11 @@ defaults, 74 of them not Go's zero value):
   that tag, and `module-test` checks it.
 - Go examples keep to the 76-column limit, counting gofmt's tabs as the rendered width, with a
   check in `//doc:lint`.
+- **The examples exit on an error through two helpers** (ruled 2026-12-04). Each program defines
+  `must`, which returns a call's value, and `check`, for a call that returns only an error. The
+  longhand `if err != nil` check made each call four lines. The listings stop before the
+  helpers, and the guide shows them once. The examples about error handling, and functions that
+  return their errors, keep the longhand form.
 
 ## Phases
 
@@ -377,7 +382,7 @@ as one PR.
 | ✅ | 2 | Error types | `error-types` |
 | ✅ | 3 | Stubs for every bundled service, client guide, design page, docs API reference | — |
 | ✅ | 4 | Streams, events, update channels | `streams`, `events` |
-| 🚧 | 5 | Server side functions built with the `KRPC.Expression` API | `functions`, `function-types` |
+| ✅ | 5 | Server side functions built with the `KRPC.Expression` API | `functions`, `function-types` |
 | ✅ | 5b | Deprecation signals: the testee reports staticcheck's SA1019 messages | — (the deprecation tests in `core`) |
 | ⬜ | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, then the PR | — |
 | ⬜ | 7 | kRPC for KSA: `KSA` stubs, guide page, launch example | — |
@@ -585,10 +590,6 @@ the released clients, so this waits for the first Go release, in 0.9.
 
 ## Open items
 
-- Run the Go doc examples in game. The conventions review changed the phase 1 to 3 examples
-  after their last run, and the phase 4 and 5 ones and `ClassHierarchy.go` have not run.
-- The Go tabs of the server side function examples in the tutorials, and the home page's launch
-  example. The user guide has them.
 - Phase 6, then the PR, one for the whole branch.
 - WebSockets, and its library, are left until that transport is planned.
 
