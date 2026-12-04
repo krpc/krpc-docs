@@ -255,7 +255,8 @@ name, err := vessel.Name(ctx)
 - **A deprecated member** has a `Deprecated:` paragraph, which `gopls` and `staticcheck` report and
   the compiler does not. A deprecated service puts it on `Service` and `New`. The testee reports
   staticcheck's SA1019 messages, which the build records from a file of uses with a small driver
-  in `tools/build/go`, as nogo fails the build on a report. The deprecation tests pass (decided
+  in `tools/build/go`, as nogo fails the build on a report. The driver prints the reports, and
+  `tools/build/deprecation_signals.py` records them by the same rules as the C++ compiler's. The deprecation tests pass (decided
   2026-12-04, in place of listing them unsupported).
 - **A connection is safe for concurrent use.** Calls from several goroutines go out over the one
   connection and wait for their own responses.
@@ -529,14 +530,15 @@ err = krpc.Compile(ctx, fn)
 
 - **Package functions with a type parameter**, as Go has no generic methods. `T` is the Go type
   of the function's value, and `struct{}` for a function with no value.
-- **The codec of `T` comes by reflection.** Each service package registers its classes,
-  enumerations and structures with the runtime at init.
+- **The codec of `T` comes by reflection.** Each codec constructor, `krpc.Class`, `Enum`, `Flags`
+  and `Struct`, takes the type's service and name, and registers the type with the runtime.
 - **The server's types check `T`.** The client fetches a function's value and parameter types
   once, and caches them on the connection. A `T` that does not describe the value is a
   `*krpc.UsageError`. The cache grows for the life of the connection, as in Python, C#, C++
   and Java ([client-function-type-caches.md](../issues/client-function-type-caches.md)).
 - **`Run` takes `...any` arguments**, encoded at the parameter types the server reports. A Go
-  number of a built-in type converts to the parameter's number type when the value fits.
+  number of a built-in type converts to the parameter's number type when the value fits. An
+  object of a derived class passes for a parameter of its base class.
 - **A call template is a generated package function**, `<Class><Member>Template()`, such as
   `spacecenter.EngineHasFuelTemplate()`.
 - A Go class value holds null, so the tests of a null for a class type the server reports as not
