@@ -1,10 +1,12 @@
 # Rust client
 
 **Status:** parked, 2026-11-25. Phases 0 to 6 and the docs are implemented, and pass every
-conformance test the client supports. The work is on branch `rust-client` in `krpc`, not yet
-submitted as PRs. `krpc-rust` 0.1.0 was published to crates.io from it on 2026-11-25, at commit
-`9f744d91f`. [Implementation notes](#implementation-notes) lists where the code diverged from this
-plan, and [Open items](#open-items) what remains.
+conformance test the client supports. The work is not yet submitted as PRs. `krpc-rust` 0.1.0 was
+published to crates.io on 2026-11-25. A review on 2026-12-04, after a rebase onto main, found the
+work behind main in its release train and lint, five runtime defects, and gaps against the other
+clients: [Review 2026-12-04](#review-2026-12-04) lists what to fix before the PRs.
+[Implementation notes](#implementation-notes) lists where the code diverged from this plan, and
+[Open items](#open-items) what remains.
 
 ## Goal
 
@@ -291,6 +293,77 @@ under a mutex; waits on a `Condvar` with no predicate.
 - **The testee blocks by default**, and its `async` feature gives `conformance-async`. The
   conformance lists swap names to match.
 
+## Review 2026-12-04
+
+The branch was rebased onto main after #1457. Main had moved on by #1414 to #1457 since the
+branch began. The four Rust conformance targets pass, through both APIs and both transports, with
+empty expected-failures lists. The runtime was reviewed against
+[the shared client design](https://krpc.github.io/krpc/client-design.html), and the client's
+features, packaging, CI and docs compared with the other clients'.
+
+### Behind main
+
+| Item | Fix |
+| --- | --- |
+| `//tools/krpctools:pyright` fails, so `//:test` fails. The Rust `enum_constant` in `clientgen/dispatch.py`, added for #1450, returns `str` where the base method returns `LiteralString` | Annotate the base method's return type as `str`, in the commit that added the override |
+| #1424 gave each client a train in `config.bzl`. The crate version is a literal in `client/rust/BUILD.bazel` and `Cargo.toml`, with no dev marker and no `VERSION.txt` | A `rust` train in `config.bzl`. The crate takes `readable_version(versions["rust"])` in its generated manifest, and a `version_file`, as the other packages do. 0.1.0 is taken on crates.io, so the train starts at the next version: 0.2.0, or 1.0.0 as Go does, is the maintainer's call |
+| The branch adds entries to `client/rust/CHANGELOG.md`, under `## [v0.1.0] - unreleased`. The fragment `changelog.d/rust-client.md` holds only the `krpctools` entry | The entries move into a `## client/rust` section of the fragment, and `CHANGELOG.md` starts empty for the release fold |
+| The gates have not run on the rebased branch | `tools/gates.py` once the items above are in |
+
+Main's other client changes since the branch began are already matched:
+
+- Whole-number float defaults written as `10.0` (#1426). This closes the shared float default
+  issue in [Open items](#open-items).
+- Helper forms clear of the members beside them (#1414).
+- Declared enumeration values (#1450).
+- A refused stream rate kept: Rust stores the rate after the call succeeds.
+- `//:update-goldens` (#1418) covers the Rust goldens.
+- Tests out of the packages (#1443): the crate takes `src/` only.
+- Optimized builds (#1442): a user's cargo profile sets this. A Rust benchmark would need an
+  `optimized_binary`.
+
+### Runtime defects
+
+| # | Defect | Shared design |
+| --- | --- | --- |
+| 1 | A stream call whose future is dropped or times out, `_stream_async` or an `EventCall`, leaves the stream on the server. The `Abandon` guard drops the pending slot, and the reader discards the response, so no `RemoveStream` is sent. If the response arrives first, the reader registers a `StreamState` with no handle, which stays for the life of the connection | An abandoned call that added a stream removes it |
+| 2 | `close` ends each stream with `StreamState::end`, which leaves `removed` false. `Event::wait` after a close then returns `Ok` for a firing received before the close | A remove or a close discards an unseen firing |
+| 3 | `close` awaits the disconnect write with no timeout. A write stuck on a full send buffer blocks `close` forever. `CLOSE_WAIT` bounds only the wait for the reader | `Close` skips the disconnect when the write stays blocked past a fixed timeout |
+| 4 | On a malformed or stalled message, the reader awaits the disconnect write before it fails the pending calls. A blocked write blocks the reader too, and a server blocked on its own send deadlocks with it | A thread handling a message makes no writes |
+| 5 | A stream the server ends with an error stays in the client's registry until the connection ends. `end_removed` returns early once the error is set, so dropping the last handle leaves it too. The server removes the stream itself | The registry drops a stream the server has removed |
+
+Smaller items:
+
+- The registry reuses a state when an `AddStream` returns a known id. The server gives each
+  `AddStream` a new id, so the branch and its comment go.
+- Two concurrent `set_rate` calls each store their rate after their own response, so `rate()` can
+  disagree with the server.
+- `read_message` allocates the size from the length prefix before reading. A corrupt prefix near
+  4 GiB aborts the process. Cap the size, or grow the buffer as data arrives.
+- The handshake timeout's doc comment leaves out that it also covers the TCP connect.
+
+Defects 1 to 3 match Go's 1, 3 and 4 in its [review](go-client.md#review-2026-12-04), so the two
+clients share the new conformance tests. 1: abandon a wait on `AddStream` and count the server's
+streams. 2: a close after an unseen firing. 3 gets none, as no testee can fill the send buffer on
+demand. Each fix goes in the commit that added the code.
+
+### Parity
+
+| Area | Other clients | Rust | Plan |
+| --- | --- | --- | --- |
+| `ordering` profile | Python, C++, C#, Java, Lua | Objects and structures have no `PartialOrd` or `Ord`, and no page records a decision | `clientgen` derives `PartialOrd` and `Ord` by id, as for `Eq` and `Hash`, so an object can key a `BTreeMap`. Add the profile to both targets |
+| Extension members | C++, C#, Java, C-nano list `test_class_extension_members` and `test_members[extension-member]` as expected failures | Listed as unsupported, though the cause is the testee's dispatch | Generate the dispatch for `TestServiceExtensions`, or move both lines to the expected failures of both targets |
+| Windows CI | Every client in the Windows matrix | Linux only. The Windows build and conformance passed by hand on 2026-11-25. `CI-Guide.md` lists no Rust exception, so the branch makes it false | `test-client-rust` in the Windows matrix. Check `rust_deprecation_signals` there |
+| CI artifacts | Each Linux client job uploads its package, and `post-merge.yml` the dev build | None | Upload the `.crate` |
+| Release | A publish step per channel in `tools/release/`, the assets in `40-build-assets.py` | 0.1.0 was published by hand | `//client/rust:crate` in the assets, a `cargo publish` step and its `Release-Guide.md` entry, with [releases.md](releases.md) phase 3 |
+| Doc examples in game | Every example declared in `doc/test/examples.py` or listed in `unsupported.txt` | `.rs` is not in `LANGUAGES` in `tools/doc_examples/spec.py`, so `//doc:test` skips the 43 Rust examples, and none runs in game | `.rs` in `LANGUAGES`, a Rust runner in `tools/doc_examples/` and `doc/test/`, then each example declared or listed |
+| Tutorial and user guide examples | C++, C#, Java: 11 tutorial and about 50 user guide examples | None, so those pages have no Rust tab | A later phase, with Go's |
+| kRPC for KSA | Every other released client has stubs, a guide page and a launch example in `experimental/ksa/doc` | None | Waits for a Rust train that ships with KSA, as for Go. KSA releases from `release/0.8` |
+| Benchmarks | C++, C-nano, C#, Java, Lua and Python in `//tools/benchmarks:clients` | None | Later, as planned |
+
+The guide lacks no section the other guides have, and the shared tables in `client-design.rst`
+have their Rust rows. `callbacks` and `conditions` stay out by decision, and `races` with them.
+
 ## Implementation notes
 
 Where the code, as of 2026-11-25, diverged from or added to this plan.
@@ -342,12 +415,12 @@ Where the code, as of 2026-11-25, diverged from or added to this plan.
 
 ## Open items
 
+- Fix the items in [Review 2026-12-04](#review-2026-12-04): the lint failure, the release train
+  and the changelog fragment, the five runtime defects, the `ordering` profile and the
+  extension member lines.
+- Windows CI, and an artifact upload. macOS CI waits for the macOS runners of PR #1412.
 - An offline `cargo build` of the assembled crate in `//:test`.
-- Windows and macOS CI runs. `rust_deprecation_signals` is not yet tried on Windows.
-- A publish step in the release tooling, and a changelog entry and version bump for Windows local
-  sockets.
-- Running the doc examples in game.
-- WebSockets, Serial IO and benchmarks.
-- Splitting the branch into PRs, rebased onto `main`.
-- A `float` default of 10 renders as `1e+01` in the stubs and the API reference, a bug shared with
-  other clients: [float32-default-literals.md](../issues/float32-default-literals.md).
+- A publish step in the release tooling.
+- Running the doc examples in game, once `doc/test` knows Rust.
+- Tutorial and user guide examples, kRPC for KSA, WebSockets, Serial IO and benchmarks.
+- Splitting the branch into PRs.
