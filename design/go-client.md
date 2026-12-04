@@ -4,7 +4,8 @@
 on one branch that goes up as one PR (ruled 2026-12-04). The branch builds on the
 [inheritance](protocol/inheritance.md) work, and each phase has class hierarchies from the start
 (2026-12-04, not yet re-reviewed). Phase 5 lacks its user guide examples, and phase 6 is not
-started.
+started. A review against Go conventions (2026-12-04) changed parts of the API, which the branch
+does not have yet.
 [Open items](#open-items) lists what is left before the PR.
 
 ## Goal
@@ -44,7 +45,9 @@ Why a separate repository:
 - **`go get` runs no generator.** The stubs and `krpc.pb.go` must be committed where the module
   lives. `krpc` commits no generated code, and keeps that rule.
 - **The import path stays short**: `github.com/krpc/krpc-go` and
-  `github.com/krpc/krpc-go/spacecenter`.
+  `github.com/krpc/krpc-go/ksp/spacecenter`. The root package is named `krpc`, as a name cannot
+  hold the hyphen, and `nats.go` and `go-redis` do the same. The README and every example show
+  the import with no alias (ruled 2026-12-04).
 
 Consequences:
 
@@ -54,7 +57,9 @@ Consequences:
   a Bazel test in `//:test`, so a change that breaks the assembled module fails on the pull
   request, not at release time.
 - `pkg.go.dev` renders the API from the doc comments `clientgen` writes into the stubs. It is a
-  second reference beside the docs site, at no cost.
+  second reference beside the docs site, at no cost. The module has no `Example` functions: the
+  examples live in the docs, as for every other client, and the runtime's package comment links
+  the guide (ruled 2026-12-04).
 - **The client starts at `v0.9.0`, with the other clients.** Its train is `go` in `config.bzl`,
   and a `vx.y.z` release takes it until the trains split. Go needs no path suffix for `v0` or
   `v1`, so the module is `github.com/krpc/krpc-go`, and 1.0 keeps that path.
@@ -67,12 +72,19 @@ Consequences:
 
 Each service is one Go package, named in lower case: `krpc`, `spacecenter`, `drawing`, `ui`. The
 `KRPC` and `StdLib` stubs ship in the runtime, as for every client
-([releases.md](releases.md#client-packages)).
+([releases.md](releases.md#client-packages)). `krpc.New(conn)` and `krpc.Service` follow the
+rule of every service package, so `clientgen` and `docgen` have no special case. Their doc
+comments name them the `KRPC` service, as `krpc.New` reads as the package's constructor
+(ruled 2026-12-04).
 
-Until the release trains split, the KSP stubs sit in the root module, as other clients bundle them
-(`tools/krpctools/services.bzl`). After the split, each game's stubs become a nested module in the
-same repository, `github.com/krpc/krpc-go/ksp`, tagged `ksp/v1.0.3` on the game's train. Go
-supports a nested module tagged by path prefix, so no second repository is needed.
+The KSP stubs sit under `ksp/` from the first release, as `github.com/krpc/krpc-go/ksp/spacecenter`
+and so on. Until the release trains split, `ksp/` is a directory of the root module, as other
+clients bundle the stubs (`tools/krpctools/services.bzl`). At the split, a `ksp/go.mod` makes it a
+nested module on the game's train, tagged `ksp/v1.0.3`. No import path changes, and no second
+repository is needed (ruled 2026-12-04).
+
+The KSA stubs ship only in KSA's stubs archive, and a user copies them into their own module.
+KSA is experimental, so it gets no module path yet.
 
 ### Protobuf library
 
@@ -98,7 +110,10 @@ It is the client's one dependency until the WebSockets transport.
 - The Bazel `clientgen` rule runs its Go output through a small `//tools/build/go:gofmt` tool, as
   a template cannot align fields as gofmt does. A user of the standalone `krpc-clientgen` runs
   `gofmt` on its output.
-- The `KRPC` stubs are in the runtime's package, and the protobuf messages in `schema`.
+- The `KRPC` stubs are in the runtime's package, and the protobuf messages in `schema`. Its
+  package comment says it is internal to the client and outside the compatibility guarantee. It
+  stays public while copied KSA stubs and the `krpc` testee may import it, and moves to
+  `internal/schema` with the release that gives KSA a stubs module (ruled 2026-12-04).
 - Native tests sit beside the code, as `_test.go` files of the package. The stream tests run under
   the race detector.
 - `go.sum` regenerates with `go mod tidy -e` in `client/go`, which passes over the generated
@@ -129,6 +144,15 @@ name, err := vessel.Name(ctx)
 - **The context bounds the wait.** A cancelled context returns at once, and the server still runs
   the call. Once the protocol has [call cancellation](../issues/call-cancellation-and-deadlines.md),
   the client sends a `Cancel` and a deadline from the same context, with no API change.
+- **The errors follow the standard library** (ruled 2026-12-04):
+
+  | Failure | Error | Matched with |
+  | --- | --- | --- |
+  | The context ends | `ctx.Err()` itself, as `net/http` and `database/sql` return it | `errors.Is(err, context.DeadlineExceeded)` |
+  | A call, `Get`, wait or second `Close` after `Close` | the sentinel `krpc.ErrClosed`, as `net.ErrClosed` | `errors.Is(err, krpc.ErrClosed)` |
+  | The connection is lost | `*krpc.ConnectionError`, wrapping the I/O error, for every call waiting | `errors.As`, or `errors.Is(err, io.EOF)` |
+
+  None of them is a `RemoteError`.
 - **`krpc.Connect(ctx, ...)` uses the context for the dial and the handshake only.** The
   connection outlives it.
 - **A stream's `Get()` reads the local value** and takes no context. `Stream.Wait(ctx)` and
@@ -139,21 +163,58 @@ name, err := vessel.Name(ctx)
   objects, an object is a map key, and the zero value is null. Two objects from two connections
   are not equal, so `test_equality_across_connections` and
   `test_equality_as_base_class_across_connections` are expected failures.
+- **`krpc.Object` exports two methods**, promoted to every class (ruled 2026-12-04):
+  `IsNull() bool`, and `String()` for `%v`, such as `spacecenter.Vessel#42`. `clientgen` rejects a
+  service member of either name, as a member would hide the method on its class.
 - **An enumeration** is a named integer type with constants: `spacecenter.VesselSituationOrbiting`.
-- **A structure** is a Go struct. **A tuple** is a generic `krpc.Tuple3[A, B, C]` in the runtime.
+  Its generated `String()` gives the member's name, `Orbiting`, and an unknown value from a newer
+  server as `VesselSituation(42)`, as the `stringer` tool prints it (ruled 2026-12-04).
+- **A structure** is a Go struct.
+- **A tuple of one element type is a Go array**, such as `[3]float64` for a vector and
+  `[2][3]float64` for a bounding box. An array indexes, compares with `==`, is a map key and
+  converts to a vector library's type, such as `mgl64.Vec3(pos)`. A tuple of mixed element types
+  is a generic `krpc.Tuple3[A, B, C]` in the runtime, with fields `V0`, `V1` and `V2` (ruled
+  2026-12-04). `clientgen` and `docgen` share the rule, so the API reference names the type the
+  stubs have.
 - **Collections**: a list is a slice, a dictionary a map, a set a `map[T]struct{}`. A nil slice or
   map encodes as empty, so the null-for-a-collection tests are unsupported.
-- **A nullable value** is a pointer, apart from an object, whose zero value is null.
+- **A nullable value** is a pointer, apart from an object, whose zero value is null. An argument
+  is written with Go 1.26's `new(expr)`, as in `new(int32(5))`, so the client has no `Ptr`
+  helper (ruled 2026-12-04).
+- **The type mapping**, shared by `clientgen` and `docgen`. Integers keep their exact size, as
+  `protoc-gen-go` generates them, so a value round-trips with no range check (ruled 2026-12-04):
+
+  | kRPC | Go |
+  | --- | --- |
+  | `double`, `float` | `float64`, `float32` |
+  | `sint32`, `sint64`, `uint32`, `uint64` | `int32`, `int64`, `uint32`, `uint64` |
+  | `bool`, `string`, `bytes` | `bool`, `string`, `[]byte` |
+  | class | its struct type, a value whose zero is null |
+  | enumeration | its named `int32` type |
+  | structure | its Go struct |
+  | tuple | an array for one element type, else `krpc.TupleN` |
+  | list, dictionary, set | `[]T`, `map[K]V`, `map[T]struct{}` |
+  | nullable | `*T`, apart from a class |
 - **Errors** implement the interface `krpc.RemoteError`, as `KRPC` has an exception named `Error`.
-  `errors.As(err, &invalidOp)` matches `*krpc.InvalidOperationException`. Go has no native type
+  `errors.As(err, &invalidOp)` matches `*krpc.InvalidOperationError`. Go has no native type
   for a mapped .NET exception, so each raises its `KRPC` type. A service's own exceptions are
   generated types wrapping `*krpc.ServerError`, registered as the package initializes. A failure
-  the client finds before a call is a `*krpc.ArgumentError`, which is not a `RemoteError`.
+  the client finds before a call is a `*krpc.UsageError`, which is not a `RemoteError`.
+- **An exception type's name ends in `Error`**, as Go error types do (`*os.PathError`,
+  `*net.OpError`). A trailing `Exception` becomes `Error`, as in `ArgumentOutOfRangeError`, and
+  a name that does not end in `Error` gains it. C# and Java keep `Exception` by their own
+  conventions (ruled 2026-12-04).
 - **A static method** is a package function named after the class, with the connection after the
   context: `spacecenter.OrbitReferencePlaneDirection(ctx, conn, frame)`. `BindOrbit(conn)` gives
-  the bound form, as C#, Java and C++ have.
+  the bound form, as C#, Java and C++ have. Go has no static methods, and a prefixed package
+  function is its idiom, as in `time.Unix`. `docgen` lists the function on its class's page, so
+  the reference keeps the layout of the other languages (ruled 2026-12-04, over a method on the
+  service and a per-class value).
 - **Timeouts** in `Options`, `HandshakeTimeout` and `StallTimeout`, follow Go's network settings:
-  zero is the default and negative is no limit. The zero, negative and NaN timeout tests are
+  zero is the default and negative is no limit, as `net.Dialer.KeepAlive` has it. The handshake
+  ends at the earlier of `HandshakeTimeout` and the deadline of `Connect`'s context, as
+  `net.Dialer.DialContext` treats its `Timeout`. The default protects a program that passes
+  `context.Background()` (ruled 2026-12-04). The zero, negative and NaN timeout tests are
   unsupported.
 - **A deprecated member** has a `Deprecated:` paragraph, which `gopls` and `staticcheck` report and
   the compiler does not. A deprecated service puts it on `Service` and `New`. The testee reports
@@ -195,7 +256,7 @@ if panel, ok := krpc.As[spacecenter.SolarPanel](deployables[0]); ok {
 | Object path | A codec reaches the `krpc.Object` through each base's field, as in `x.DeployablePart.Object` | The `UI` service has a base class named `Object`, which `x.Object` would name |
 | `Call` forms | Named apart from the members of the class's bases and of its service's derived classes | A promoted method of the same name hides the form or is hidden by it |
 | Deprecated class | Only the class's name warns, as in C#, C++ and Java | The inherited member is the base's method |
-| Making an object | Only a codec makes one | An object made without its class compares unequal to the same object decoded |
+| Making an object | Only a codec makes one. Go cannot stop `spacecenter.Vessel{Object: part.Object}`, as the embedded `krpc.Object` is exported, so `krpc.Object`'s doc comment says to get an object from a call or `krpc.As` only (ruled 2026-12-04) | An object made without its class compares unequal to the same object decoded |
 
 Profiles: `inheritance` passes. `test_deprecated_class_inherited_member` and
 `test_extension_member_of_a_base_class` are expected failures, as in C#, C++ and Java.
@@ -225,6 +286,11 @@ line, err := d.AddLine(ctx, a, b, rf, drawing.WithVisible(false))
   options it takes. An option a procedure lacks fails to compile. OpenTelemetry's Go API shares
   options across interfaces the same way.
 - **An unset option leaves the argument out of the call**, and the server fills in the default.
+- **The doc comments list the options**, as pkg.go.dev cannot list a marker interface's
+  implementations (ruled 2026-12-04). A method's comment ends with its options and their defaults,
+  as `[WithReferenceFrame]` doc links. The option interface's comment lists the same options, and
+  each `With…` function's comment the procedures that take it. `docgen` gives the reference the
+  same lists.
 - **Adding a defaulted parameter breaks no code.** Services add parameters this way, and with
   every argument required each addition would be a major version of the stubs.
 - **Profiles:** `defaults` passes, as does `skipped-arguments`, since any subset of options can be
@@ -237,7 +303,8 @@ defaults, 74 of them not Go's zero value):
 - **Every argument required, as in Java.** A null object argument is an empty value such as
   `spacecenter.ReferenceFrame{}`, and each new defaulted parameter breaks user code.
 - **An options struct per procedure.** A field with a non-zero default needs a pointer to tell
-  unset from `false` or `0`, as in `MaxRailsRate: krpc.Ptr(1000.0)`.
+  unset from `false` or `0`. Go 1.26's `new(1000.0)` makes that easy to write, but each procedure
+  needs a struct type of its own, and a call with no options passes `nil`.
 - **Zero-value defaults positional, the rest as options.** A later parameter addition still breaks
   code, and procedures follow two rules.
 
@@ -250,6 +317,9 @@ defaults, 74 of them not Go's zero value):
 - The API reference needs a Sphinx domain for Go, and none is maintained. Phase 3 writes a minimal
   one in `krpc`, `doc/sphinx_go`, with only the directives and roles `docgen` emits, and a Go
   target in `docgen`. It moves to a `sphinx-go` package on PyPI later, as `sphinx-java` did.
+- **`docgen` names each type and member as the stubs do.** The Go type mapping and naming rules
+  are written once and shared by `clientgen` and `docgen`, so the reference cannot drift from the
+  generated code.
 - The in-game doc tests move an example's connection with `LD_PRELOAD` over libc's `connect`,
   which Go never calls. The Go examples run in game from a build with the `krpc_test_redirect`
   tag, which compiles the same move into the client.
@@ -326,20 +396,34 @@ A `krpc.Stream[T]` with `Get` and a wait under a context. An event is a `krpc.Ev
 no stream conditions: the `conditions` profile tests a lock held across a wait, the monitor idiom
 of Python, Java and C#. A Go program uses the channel or `Wait`.
 
-Both also offer `Updates() <-chan T`, so a `select` waits on a stream beside timers, other streams
-and `ctx.Done()`:
+Both also offer `Updates() <-chan krpc.Update[T]`, so a `select` waits on a stream beside timers,
+other streams and `ctx.Done()`. An event's channel carries `krpc.Update[struct{}]`:
 
 ```go
 for {
 	select {
-	case a := <-alt.Updates():
+	case u := <-alt.Updates():
+		if u.Err != nil {
+			return u.Err
+		}
 		...
 	case <-ctx.Done():
-		return
+		return ctx.Err()
 	}
 }
 ```
 
+Ruled 2026-12-04:
+
+- **`Get()` returns `(T, error)`**: the latest value, or the error if the latest update was one.
+- **An `Update[T]` holds `Value T` and `Err error`**, so the channel carries every update a `Get`
+  would see, errors included.
+- **`Updates()` returns the same channel on every call**, as `ctx.Done()` does, so a loop that
+  calls it in each `select` registers nothing new. A stream has one reader of its channel. The
+  channel closes when the stream is closed or the connection ends, so a `range` over it ends.
+- **`Close() error` removes a stream or an event**, so each is an `io.Closer`.
+- **`Wait(ctx)` returns an `error`**: nil on an update, `ctx.Err()` when the context ends, and
+  `ErrClosed` after a close.
 - **The channel holds the latest value.** It has one slot, and a new update replaces an unread one.
   A slow reader never blocks the receive loop, and reads what `Get()` would. `time.Ticker` drops
   ticks for a slow receiver in the same way, and `signal.Notify` never blocks on its channel.
@@ -430,5 +514,26 @@ the released clients, so this waits for the first Go release, in 0.9.
   examples pass.
 - The Go tabs of the server side function examples in the user guide and tutorials, and the home
   page's launch example.
+- Bring the branch in line with the 2026-12-04 conventions review:
+  - Error type names end in `Error`, and the client's misuse error is `UsageError`.
+  - Tuples of one element type are arrays in `clientgen` and `docgen`. `TupleN` fields are
+    `V0`, `V1`, ...
+  - `docgen` lists a static method's package function on its class's page.
+  - The KSP stubs move under `ksp/`, in the module, the guide and the examples.
+  - A context's end returns `ctx.Err()`, a use after `Close` returns `ErrClosed`, and a lost
+    connection a `*ConnectionError` wrapping its cause.
+  - Streams and events: `Get() (T, error)`, a channel of `Update[T]` that is the same on each
+    call and closes, `Close() error`, and `Wait(ctx) error`.
+  - `krpc.Object` exports `IsNull` and `String`, and `clientgen` rejects members of those names.
+  - The handshake ends at the earlier of `HandshakeTimeout` and the context's deadline, and the
+    guide says so.
+  - Option lists in the doc comments of methods, option interfaces and `With…` functions, and in
+    `docgen`.
+  - No `Ptr` helper. The guide writes nullable arguments with `new(expr)`.
+  - The `schema` package comment excludes it from the compatibility guarantee.
+  - The doc comments of `krpc.New` and `krpc.Service` name the `KRPC` service.
+  - A generated `String()` on each enumeration.
+  - The runtime's package comment links the guide.
+  - `krpc.Object`'s doc comment says to get an object from a call or `krpc.As` only.
 - Phase 6, then the PR, one for the whole branch.
 - WebSockets, and its library, are left until that transport is planned.
