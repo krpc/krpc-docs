@@ -1,6 +1,6 @@
 # Kitten Engineer Redux service
 
-**Status:** done, tested in game.
+**Status:** built and tested in game, not yet in a PR.
 
 The KSA equivalent of the KSP [Kerbal Engineer Redux service](../services/kerbal-engineer-redux.md).
 It also exercises the [binding of mod members](../services/mod-integration-framework/binding.md)

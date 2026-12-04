@@ -22,8 +22,8 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 16 of 26 done; inheritance and the Go and Rust clients in progress |
-| ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod unification, then the release trains split | 0 of 13 done; release trains, tick control and the mod unification in progress |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 19 of 29 done; inheritance and the Go and Rust clients in progress |
+| ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
 
@@ -295,7 +295,7 @@ changes the protocol is in 1.0.
 ### Merged
 
 <details>
-<summary>Done (16)</summary>
+<summary>Done (19)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
@@ -315,6 +315,9 @@ changes the protocol is in 1.0.
 | ✅ | Core update loop: three small defects found by the cleanup audit, such as a throw while answering a call running the update's calls again | [core-core-defects.md](issues/core-core-defects.md), fixed by #1448 | — |
 | ✅ | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes; the C++ helpers kept clear of the members beside them | [client-name-escapes.md](issues/client-name-escapes.md), done by PRs #1413, #1414 | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 | ✅ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set; KSA's runner too | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md), done by PRs #1427, #1428 | — |
+| ✅ | One mod for both games: every decision of the KSP and KSA mods in `core`, with models the games draw; one problems window hidden by a digest of its content; one settings sequence around each game's format. 32 differences, all ruled. | #1453, #1454 | [server/mod-unification.md](design/server/mod-unification.md); [audit](analysis/mod-unification.md) |
+| ✅ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items. Done on uGUI, except right aligned numbers | #1456 | [server/server-window-polish.md](design/server/server-window-polish.md) |
+| ✅ | KSP server windows on uGUI, under the pause menu and dialogs, with the look and behavior of the IMGUI windows | #1456 | [server/ksp-ugui-windows.md](design/server/ksp-ugui-windows.md) |
 
 </details>
 
@@ -354,10 +357,7 @@ on protocol version 2, so 0.8 clients keep working: see
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | One mod for both games: every decision of the KSP and KSA mods in `core`, with models the games draw; one problems window hidden by a digest of its content; one settings sequence around each game's format. 32 differences, all ruled. Built as PRs 0 to 6; PR 0, the KSA assembly names, merged as #1453 | — | [server/mod-unification.md](design/server/mod-unification.md), in progress; [audit](analysis/mod-unification.md) |
-| ⬜ | Tests of the mod itself: first the two mods unified, each behavior once in `core` (KSA gains the problems window); then the startup sequence, settings and prompt in one `Core` instance per start with a window model, tested in core; then a `test_mod.py` per game through a side channel to TestingTools, a reload by a new `Core`, and a recorder of what the server windows draw. No game restarts | — | [server/mod-tests.md](design/server/mod-tests.md), proposal |
-| ⬜ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items | — | [server/server-window-polish.md](design/server/server-window-polish.md) |
-| ⬜ | KSP server windows on uGUI, under the pause menu and dialogs, with the look and behavior of the IMGUI windows | — | [server/ksp-ugui-windows.md](design/server/ksp-ugui-windows.md) |
+| 🚧 | Tests of the mod itself: first the two mods unified, each behavior once in `core` (KSA gains the problems window), done by #1453 and #1454; then the startup sequence, settings and prompt in one `Core` instance per start with a window model, tested in core; then a `test_mod.py` per game through a side channel to TestingTools, a reload by a new `Core`, and a recorder of what the server windows draw. No game restarts | — | [server/mod-tests.md](design/server/mod-tests.md) |
 
 ### Services
 
@@ -443,6 +443,8 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Images from more cameras: `SpaceCenter.Camera.Image` of the flight and IVA views, then Hullcam VDS and VesselView as candidates | [camera-images.md](issues/camera-images.md) | — |
 | ✅ | KSA API at game build 2026.11.16.5901: control and power state, avionics, crew forecasts, aerodynamics, solid boosters, space weather, KSP parity, mission planning | PR #1402 | [ksa/api/v2026.11.16.md](design/ksa/api/v2026.11.16.md) |
 | 🚧 | A `KFS` service for kFS, the in-game flight software: program upload and control, shared globals as a two-way channel, and a launch tutorial. Phases 1 and 2 and the tutorial merged | PR #1403 | [ksa/kfs.md](design/ksa/kfs.md) |
+| 🚧 | KSA API at game build 2026.11.25.5949: the port, then the destinations registry and the other additions of the build. Port and phase 1 built and tested in game, not yet in a PR | — | [ksa/api/v2026.11.25.md](design/ksa/api/v2026.11.25.md) |
+| 🚧 | A `KittenEngineerRedux` service for the Kitten Engineer Redux mod in KSA, bound through `MemberBinder`. Built and tested in game, not yet in a PR | — | [ksa/kitten-engineer-redux.md](design/ksa/kitten-engineer-redux.md) |
 
 ### Fixes, tests and tooling
 
@@ -512,7 +514,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | 🚧 | Code cleanup sweep: component by component, behavior and API preserved, bugs and API smells recorded for their own PRs; picked up between features. Wave 1, `core`, merged as #1439 to #1441 and #1445 to #1448; wave 2, the KSP and KSA servers, as #1451 and #1452 | — | [code-cleanup.md](design/code-cleanup.md) |
 | 🚧 | Autopilot test-plan gaps | [autopilot-test-gaps.md](issues/autopilot-test-gaps.md) | [autopilot/test-plan.md](design/autopilot/test-plan.md) |
 | ⬜ | NUnit 5 | [nunit-5-migration.md](issues/nunit-5-migration.md) | [build-tools/nunit-5-migration.md](design/build-tools/nunit-5-migration.md) |
-| ⬜ | Code coverage: a local report per component and test set, LCOV merged across all seven languages, diff coverage for agents; in game and a CI gate last. Before the cleanup sweep's test phase, which must not lower coverage | — | [build-tools/code-coverage.md](design/build-tools/code-coverage.md) |
+| 🚧 | Code coverage: a local report per component and test set, LCOV merged across all seven languages, diff coverage for agents; in game and a CI gate last. Before the cleanup sweep's test phase, which must not lower coverage. Phase 0 built, not yet in a PR | — | [build-tools/code-coverage.md](design/build-tools/code-coverage.md) |
 | 🚧 | CI jobs on macOS, in draft | PR #1412 | — |
 | ⬜ | Windows CI: C-nano serial transport tests, over a named pipe | [#1200](https://github.com/krpc/krpc/issues/1200) | — |
 | ⬜ | In-game tests for local sockets and server restarts, for what `TestServer` and the unit tests do not reach | [ingame-protocol-tests.md](issues/ingame-protocol-tests.md) | — |
