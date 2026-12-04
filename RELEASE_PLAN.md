@@ -269,8 +269,8 @@ Released as v0.8.0 on 2026-11-20, PRs on milestone `ksp-v0.8.0`.
 
 ## 0.9: inheritance, the Go and Rust clients, operations
 
-A release of the clients and the KSP mod before the trains split. KSA keeps releasing from
-`release/0.8`. Operations replace yielding calls with no protocol change; the scheduling work that
+A release of the clients and the KSP mod before the trains split. KSA releases from `main` on its
+own tags, for the 0.8 clients and then the 0.9 ones, until the split. Operations replace yielding calls with no protocol change; the scheduling work that
 changes the protocol is in 1.0.
 
 ### Features

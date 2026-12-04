@@ -2,8 +2,8 @@
 
 **Status:** in progress. Wave 1 (`core`) is merged: the pilot and units 1 and 2 as #1439 to #1441
 (2026-11-30), units 3 to 6 as #1445 to #1448 (2026-12-01), after the performance PRs #1442 to
-#1444. Wave 2, the KSP and KSA servers, is merged as #1451 and #1452 (2026-12-02). The
-`release/0.8` cut no longer waits on the sweep. Later units are picked up between
+#1444. Wave 2, the KSP and KSA servers, is merged as #1451 and #1452 (2026-12-02). No
+`release/0.8` is cut (ruled 2026-12-04): KSA releases from `main`. Later units are picked up between
 features.
 
 A component-by-component pass over the `krpc` tree to remove the code smell built up by recent,
@@ -124,7 +124,8 @@ a unit's fixes split cleanly.
 
 ### Before the `release/0.8` cut
 
-Ruled 2026-11-30. `release/0.8` carries what KSA needs for 0.8 clients: `core/`,
+The cut was dropped on 2026-12-04, so the ordering below no longer constrains anything. Ruled
+2026-11-30. `release/0.8` carries what KSA needs for 0.8 clients: `core/`,
 `experimental/ksa/`, clientgen and the protocol. Cleanup there after the cut would conflict when
 the branch merges forward at 1.0. So the pilot and all of wave 1 (`core`) land on `main` before
 the cut, and `core` then matches on both branches. The cut, and with it the first 1.0 break, waits

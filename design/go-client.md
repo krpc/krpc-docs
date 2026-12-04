@@ -360,8 +360,8 @@ err = krpc.Compile(ctx, fn)
 ### Phase 7: kRPC for KSA
 
 A `clientgen_go` target for the `KSA` service in its stubs archive,
-`experimental/ksa/doc/src/go.rst`, a Go launch example and its in-game run. KSA releases from
-`release/0.8`, so this waits until a Go train ships with KSA.
+`experimental/ksa/doc/src/go.rst`, a Go launch example and its in-game run. KSA ships stubs for
+the released clients, so this waits for the first Go release, in 0.9.
 
 ## Open items
 

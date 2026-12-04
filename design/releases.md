@@ -66,12 +66,10 @@ The tags are examples. Every train starts at the versions in
 * **Every release is cut from `main`.** A train's release ships every unreleased change to that
   train on `main`, and the `core` on `main` with it. A hotfix branch off a release tag is an
   exception, made only when `main` cannot be released.
-* **KSA releases from `release/0.8` until 1.0.** Weekly KSA updates cannot wait for the 1.0
-  work, and a KSA release for the 0.8 clients needs the 0.8 `core`, clientgen and protocol. So the
-  maintenance branch `release/0.8` is cut from `main` before the first 1.0 break, and KSA updates
-  land there first. It merges forward into `main` after each one, and is deleted once KSA
-  releases from `main` on 1.0. The policy is in `Release-Guide.md`, "Release Branches", from the
-  PR that adds it.
+* **KSA releases from `main` until the split**, for the 0.8 clients and then the 0.9 ones
+  (ruled 2026-12-04). KSA is early pre-alpha, so its updates can wait for `main`. A maintenance
+  branch `release/0.8` for KSA was planned and dropped as not worth its merges. The mechanism stays
+  in `Release-Guide.md`, "Release Branches", for a series `main` can no longer release.
 * **Every tag gets a GitHub release**, which carries the release notes. Assets go only where a
   channel or a manual install needs a download: the mod archives, the C++ and C-nano source
   archives and the Lua source archive. A game release also attaches its C++ and C-nano stub
