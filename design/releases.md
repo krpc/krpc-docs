@@ -9,7 +9,8 @@ marked latest, labels as on GitHub, `core` entries per game, trusted publishers 
 full tag, the client guide examples left open), 2026-11-26 (the full-tag pick accepted) and
 2026-11-27 (a dev marker per format, the commit in every package's `VERSION.txt`) and
 2026-11-28 (`core` at a fixed version with no tags, its changelog merged into the server's, and
-KSA's entries in fragments, in phase 1; no `buildenv` changelog). Phase 1 merged as PR #1424
+KSA's entries in fragments, in phase 1; no `buildenv` changelog) and 2026-12-04 (only game
+releases marked latest). Phase 1 merged as PR #1424
 (2026-11-28), with `core_version` in PR #1408.
 Covers every component. Started for
 [kRPC for KSA](ksa/README.md).
@@ -126,10 +127,14 @@ Package files keep their ecosystem's name: `krpc-1.2.3.tar.gz`, `KRPC.Client.1.2
 
 * **Release titles name the train**: "kRPC for KSP v1.0.3", "kRPC for KSA v0.2.0", "kRPC Python
   client v1.4.2", "krpctools v1.1.0".
-* **Each release is marked latest when published**, whatever its train. GitHub keeps one latest
-  release per repository, and with `--latest=false` it stays on the last release that set it,
-  `v0.7.0` today. Nothing links to `releases/latest`, so it only labels the newest release. Links
-  point at a train's tag.
+* **KSP and KSA releases are marked latest when published.** Client and `krpctools` releases
+  publish with `--latest=false`. GitHub keeps one latest release per repository, and it stays on
+  the last release that set it.
+  * The repository sidebar shows the latest release by title. Most visitors to the releases page
+    are players looking for a mod, and client users install from their package manager.
+  * The latest release moves between KSP and KSA, as both are mods a player wants.
+  * Nothing links to `releases/latest`, so the mark only labels a release. Links point at a
+    train's tag.
 
 ### Dev builds
 
@@ -513,7 +518,7 @@ publishes.
 | `BUILD.bazel`, `40-build-assets.py`, `72-announcements.py` | Assets per train. The mod archives are `krpc-ksp-v1.0.0.zip` and `krpc-ksa-v0.4.0.zip`, replacing `krpc-0.8.0.zip` and `krpc-ksa-0.3.0.zip`. Announcements are for game releases |
 | `tools/release/lib.py` | `TAG = "v" + VERSION` becomes one tag per train |
 | `40-build-assets.py`, `doc/src/krpc-development/building.rst`, `doc/src/java.rst` | Drops `krpc-genfiles-<version>.zip`, the Java jar, and the GitHub assets of the PyPI, NuGet and npm packages. `building.rst` points at the genfiles CI artifact, and `java.rst` at the jar on Maven Central |
-| `50-release-github.py` | Drops `--latest=false`, so each release is marked latest |
+| `50-release-github.py` | Marks game releases latest, and passes `--latest=false` for client and `krpctools` releases |
 | `client/{cpp,cnano}/vcpkg-port/portfile.cmake` | The download URL takes the train's tag and archive name, `cpp-v${VERSION}/krpc-cpp-v${VERSION}.zip` |
 | `tools/release/github-changes.tmpl` | Each train's release notes link its own package, in place of one list of every client |
 | `client/lua/rockspec.tmpl`, `64-release-lua.py` | The rockspec's source URL is the Lua release's GitHub asset, in place of `s3://krpc/lua/`. The S3 upload and the AWS keys go |
@@ -843,7 +848,8 @@ archives:
   stay CI artifacts, and `building.rst` and `java.rst` point at them.
 * The Lua source archive moves from S3 to the Lua release. The rockspec points at it, and the AWS
   keys leave `release-credentials.toml.template`.
-* `50-release-github.py` drops `--latest=false`, so each release is marked latest.
+* `50-release-github.py` marks game releases latest. Client and `krpctools` releases keep
+  `--latest=false`.
 * The vcpkg portfiles download from the train's tag and archive name.
 * The KSA archive ships `krpc.proto`.
 * `68-release-ckan.py` waits for `kRPC-v1.0.0.ckan`.
