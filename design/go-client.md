@@ -1,7 +1,8 @@
 # Go client
 
-**Status:** in progress. Phases 1 to 4 are implemented, not yet submitted as PRs. Phase 5 lacks
-its user guide examples, and phase 6 is not started. [Open items](#open-items) lists what is left before the PRs.
+**Status:** in progress. Phases 1 to 5 and the deprecation signals are implemented and reviewed,
+on one branch that goes up as one PR (ruled 2026-12-04). Phase 5 lacks its user guide examples,
+and phase 6 is not started. [Open items](#open-items) lists what is left before the PR.
 
 ## Goal
 
@@ -93,15 +94,14 @@ It is the client's one dependency until the WebSockets transport.
   2026-12-04).
 - Lint: `gofmt` as a Bazel test in `//client/go`, and `go vet` through `nogo` as each package
   compiles.
-- `clientgen` runs its Go output through `go/format`, by a small `//tools/build/go:gofmt` tool, as
-  a template cannot align fields as gofmt does.
+- The Bazel `clientgen` rule runs its Go output through a small `//tools/build/go:gofmt` tool, as
+  a template cannot align fields as gofmt does. A user of the standalone `krpc-clientgen` runs
+  `gofmt` on its output.
 - The `KRPC` stubs are in the runtime's package, and the protobuf messages in `schema`.
 - Native tests sit beside the code, as `_test.go` files of the package. The stream tests run under
   the race detector.
 - `go.sum` regenerates with `go mod tidy -e` in `client/go`, which passes over the generated
   packages missing from the directory.
-- The `go` directive in `go.mod` names the oldest Go release still supported upstream. Go supports
-  the two newest releases, so the client follows that.
 
 ### API
 
@@ -220,7 +220,8 @@ defaults, 74 of them not Go's zero value):
 
 ## Phases
 
-Each phase is implementable and mergeable on its own. None is scheduled yet.
+Each phase builds on the one before and passes its tests on its own. The phases go up together
+as one PR.
 
 | | Phase | Adds | Conformance profiles |
 | --- | --- | --- | --- |
@@ -229,7 +230,8 @@ Each phase is implementable and mergeable on its own. None is scheduled yet.
 | ✅ | 3 | Stubs for every bundled service, client guide, design page, docs API reference | — |
 | ✅ | 4 | Streams, events, update channels | `streams`, `events` |
 | 🚧 | 5 | Server side functions built with the `KRPC.Expression` API | `functions`, `function-types` |
-| ⬜ | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, phases 1 to 6 submitted as PRs | — |
+| ✅ | 5b | Deprecation signals: the testee reports staticcheck's SA1019 messages | — (the deprecation tests in `core`) |
+| ⬜ | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, then the PR | — |
 | ⬜ | 7 | kRPC for KSA: `KSA` stubs, guide page, launch example | — |
 | ⬜ | later | WebSockets transport, not planned yet | `websockets` |
 | ⬜ | later | Serial IO transport | `serialio` |
@@ -256,7 +258,9 @@ detector runs over its native tests.
 - `client/go/` with the runtime: handshake, the single connection, request ids, the value codec,
   objects, `Close` with a disconnect.
 - `clientgen go`: one package per service, objects, enumerations, structures, exceptions.
-  `ConformanceService` and `TestService` stubs for the tests.
+  `ConformanceService` and `TestService` stubs for the tests. `--include` takes another
+  service's import path, or the path of its generated file in the module, as Python takes a
+  module or a `.py` path.
 - `client/go/conformance/`: the testee, implementing `client/conformance/testee.proto`, with
   `expected-failures.txt` and `unsupported.txt`.
 - Native tests for the codec and the client's own API only.
@@ -338,7 +342,8 @@ err = krpc.Compile(ctx, fn)
   enumerations and structures with the runtime at init.
 - **The server's types check `T`.** The client fetches a function's value and parameter types
   once, and caches them on the connection. A `T` that does not describe the value is an
-  `*krpc.ArgumentError`.
+  `*krpc.ArgumentError`. The cache grows for the life of the connection, as in Python, C#, C++
+  and Java ([client-function-type-caches.md](../issues/client-function-type-caches.md)).
 - **`Run` takes `...any` arguments**, encoded at the parameter types the server reports. A Go
   number of a built-in type converts to the parameter's number type when the value fits.
 - **A call template is a generated package function**, `<Class><Member>Template()`, such as
@@ -347,6 +352,12 @@ err = krpc.Compile(ctx, fn)
   nullable are unsupported.
 - The guide gets a Server Side Functions section, and the user guide and tutorial examples that
   use server side functions get Go tabs, as does the home page's launch example.
+
+### Phase 5b: deprecation signals
+
+The deprecation tests pass, in place of listing them unsupported (ruled 2026-12-04). The design is
+under [API](#api). The phase uses exception types, `Call` forms and call templates, so it comes
+after phase 5.
 
 ### Phase 6: release
 
@@ -362,7 +373,7 @@ err = krpc.Compile(ctx, fn)
 - `//client/go:module-test` in `//:test`: build and vet the assembled tree as a user's
   `go build` would, offline, with the hermetic SDK.
 - `Release-Guide.md` and `design/releases.md` gain the Go train and channel.
-- A first Windows CI run, then the PRs.
+- A first Windows CI run, then the PR.
 
 ### Phase 7: kRPC for KSA
 
@@ -375,5 +386,5 @@ the released clients, so this waits for the first Go release, in 0.9.
 - Run the phase 4 and 5 doc examples in game. The phase 1 to 3 examples pass.
 - The Go tabs of the server side function examples in the user guide and tutorials, and the home
   page's launch example.
-- Phase 6, then the PRs, which stack on main.
+- Phase 6, then the PR, one for the whole branch.
 - WebSockets, and its library, are left until that transport is planned.
