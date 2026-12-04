@@ -189,9 +189,10 @@ name, err := vessel.Name(ctx)
   objects, an object is a map key, and the zero value is null. Two objects from two connections
   are not equal, so `test_equality_across_connections` and
   `test_equality_as_base_class_across_connections` are expected failures.
-- **`krpc.Object` exports two methods**, promoted to every class (ruled 2026-12-04):
-  `IsNull() bool`, and `String()` for `%v`, such as `spacecenter.Vessel#42`. `clientgen` rejects an
-  instance method or property of either name, as it would hide the method on its class. A static
+- **`krpc.Object` exports four methods**, promoted to every class: `ID() uint64`, `Conn() *Conn`,
+  and (ruled 2026-12-04) `IsNull() bool` and `String()` for `%v`, such as
+  `spacecenter.Vessel#42`. `clientgen` rejects an instance method or property of any of these
+  names, as it would hide the method on its class. A static
   method is a package function and hides nothing, as `KRPC`'s `Expression.IsNull` and
   `Type.String` (ruled 2026-12-04).
 - **An enumeration** is a named integer type with constants: `spacecenter.VesselSituationOrbiting`.
@@ -398,7 +399,6 @@ Tests outside those profiles that Go leaves out (ruled 2026-12-04):
 
 | Test | List | Reason |
 | --- | --- | --- |
-| `test_drop_last_handle`, streams and events | expected failure | Dropping the last handle leaves the stream on the server, as in C#, Java, Python and JS |
 | `test_static_method_through_an_object_connection` | unsupported | A static method is a package function, called through no object |
 | `test_hash`, `test_hash_across_connections`, `test_structure_hash` | unsupported | Go has no hash of a value |
 
@@ -492,6 +492,7 @@ Ruled 2026-12-04:
   ticks for a slow receiver in the same way, and `signal.Notify` never blocks on its channel.
 - **No callbacks.** A Go program follows updates through a channel, and a callback API would be a
   second way to do the same. The `callbacks` profile is optional, as C-nano and Lua leave it out.
+  Its tests include `test_drop_last_handle`, so Go lists it nowhere.
 - **The testee covers `Get` and `Wait`.** The channel has native tests until a conformance profile
   covers it.
 - **A stream comes from a `Call`.** Each method and property getter has a generated
@@ -584,37 +585,9 @@ the released clients, so this waits for the first Go release, in 0.9.
 
 - Re-review each phase with `/simplify` and `/code-review`, now that class hierarchies are in
   them.
-- Run the phase 4 and 5 doc examples, and `ClassHierarchy.go`, in game. The other phase 1 to 3
-  examples pass.
+- Run the Go doc examples in game. The conventions review changed the phase 1 to 3 examples
+  after their last run, and the phase 4 and 5 ones and `ClassHierarchy.go` have not run.
 - The Go tabs of the server side function examples in the user guide and tutorials, and the home
   page's launch example.
-- Bring the branch in line with the 2026-12-04 conventions review:
-  - Error type names end in `Error`, and the client's misuse error is `UsageError`.
-  - Tuples of one element type are arrays in `clientgen` and `docgen`. `TupleN` fields are
-    `V0`, `V1`, ...
-  - `docgen` lists a static method's package function on its class's page.
-  - The KSP stubs move under `ksp/`, in the module, the guide and the examples.
-  - A context's end returns `ctx.Err()`. A use after `Close` returns a `*ConnectionError` with
-    no cause, whose `Is` matches `ErrClosed`, and a lost connection one wrapping its cause.
-    `ConnectionError` is a `RemoteError`. A second `Close` returns nil.
-  - `StreamError` and `EncodingError`, both `RemoteError`s.
-  - A `Call[struct{}]` form for each procedure with no return value.
-  - A generated `Equal` on each structure.
-  - A null object at a non-nullable position returns a `UsageError` before the request is sent.
-  - Streams and events: `Get(ctx) (T, error)`, blocking only for the first value, a channel
-    of `Update[T]` that is the same on each call and closes, `Close() error`, and
-    `Wait(ctx) error`. An error result ends a stream, with the end errors in the phase 4 table.
-  - `krpc.Object` exports `IsNull` and `String`, and `clientgen` rejects instance members of
-    those names.
-  - The handshake ends at the earlier of `HandshakeTimeout` and the context's deadline, and the
-    guide says so.
-  - Option lists in the doc comments of methods, option interfaces and `With…` functions, and in
-    `docgen`.
-  - No `Ptr` helper. The guide writes nullable arguments with `new(expr)`.
-  - The `schema` package comment excludes it from the compatibility guarantee.
-  - The doc comments of `krpc.New` and `krpc.Service` name the `KRPC` service.
-  - A generated `String()` on each enumeration.
-  - The runtime's package comment links the guide.
-  - `krpc.Object`'s doc comment says to get an object from a call or `krpc.As` only.
 - Phase 6, then the PR, one for the whole branch.
 - WebSockets, and its library, are left until that transport is planned.
