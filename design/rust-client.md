@@ -102,7 +102,10 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
   serde has it. The generated code reaches the codec, the object constructor and the exception
   registry through it, and a program never does. It is stable within a major version, so the
   stubs crates and a mod's stubs depend on the runtime with a caret requirement, `"1"`. The
-  testee's hooks, such as `arm_write_fault`, sit behind a hidden `test-hooks` feature.
+  testee's hooks, such as `arm_write_fault`, sit behind a hidden `test-hooks` feature. Bazel
+  builds the crate twice (ruled 2026-12-04): `//client/rust:krpc` without the feature, as users
+  get it, and a testonly `:krpc-test-hooks` with it for the testees and the test stubs. Clippy
+  checks both.
 - **Public dependencies:** `prost`, `bitflags` and `futures-core` appear in the API, so `krpc`
   re-exports each one. A major bump of any of them is a major bump of the crate. `tokio` appears
   in no signature.
@@ -194,7 +197,9 @@ let altitude = vessel.flight(Some(&frame))?.mean_altitude_call().stream()?;
   waits on a channel, so smol and async-std programs use them too.
 - **The docs mark each async method's cancel safety**, as tokio's do. `changed_async`,
   `wait_async` and an awaited `Call<T>` are cancel safe: a dropped future loses no update and
-  sends no second request. `close_async` is not.
+  sends no second request. So is `close_async` (ruled 2026-12-04): the close runs as a task on
+  the connection's runtime, which finishes it when the future is dropped, and which lets it run
+  on any executor.
 - **`#[must_use]`** marks `Call<T>`, `Stream<T>`, `Event`, `Options`' builder methods and `bind`.
   A stream dropped at once is removed at once, a silent mistake without it.
 
@@ -243,7 +248,8 @@ generates them:
 - **Enumerations are `#[non_exhaustive]`** (ruled 2026-12-04), so a service adding a value breaks
   no program, which matters once the KSP stubs release on their own train. A `match` takes a `_`
   arm. A value the enumeration does not declare is the encoding error, as the spec requires.
-  Structures are not `#[non_exhaustive]`, as a program builds them as arguments. A structure
+  An enumeration converts to its number with `From<Enum> for i32`, and from it with
+  `TryFrom<i32>`, whose error is that encoding error (ruled 2026-12-04). Structures are not `#[non_exhaustive]`, as a program builds them as arguments. A structure
   derives `Default` when every field type has it, for `..Default::default()`.
 - **A flags enumeration is a `bitflags` struct** (ruled 2026-12-04), through `krpc`'s re-export:
   `|`, `&`, `contains` and `iter`. `from_bits` rejects an undeclared bit, which gives the encoding
@@ -254,7 +260,10 @@ generates them:
 - **An object** is a struct holding the client and the id. Equality, hashing and ordering are by
   id, whichever connection returned the object. A nullable object is `Option<Vessel>`.
   `krpc::object_id(&obj)` gives the id, as a free function, as three bundled members already
-  take the method name `id` (ruled 2026-12-04).
+  take the method name `id` (ruled 2026-12-04). `object_id` and `krpc::cast` take any
+  `impl krpc::RemoteObject`, a trait every class implements, whose items are all hidden, so no
+  name of it collides with a member. The untyped object is in `__private`. A program has no
+  object without a class, and none from a bare id (ruled 2026-12-04).
 - **Classes, enumerations and flags are `Ord`.** A structure derives `PartialOrd` when each field
   type has it, and `Ord` when it is also `Eq`. This gives the `ordering` profile.
 - **A null where Rust has no null.** A non-`Option` object, collection or field cannot hold one,
@@ -320,7 +329,7 @@ if let Some(panel) = krpc::cast::<SolarPanel>(&part) {
 | Inherited members | Left out of the class, reached through `Deref`, so a call uses the declaring class's procedure, the rule of every client with inheritance |
 | Upcast | `From<SolarPanel> for DeployablePart` and `AsRef<DeployablePart>`, for each base. A `&SolarPanel` coerces to `&DeployablePart` through `Deref` |
 | Runtime class | Decoded from the protocol 3 `Object` message. The object keeps its own class's ids, as C++ keeps them. `krpc::cast::<T>` converts to that class or a base, and returns `None` for another |
-| Class registry | The generated code registers each class by its service and class ids, linked to its base. A class the client does not know decodes as the declared class |
+| Class registry | The generated code registers each class by its service and class ids, linked to its base, through the `inventory` crate, re-exported in `__private` (ruled 2026-12-04). A class the client does not know decodes as the declared class. The linker may drop the registration of a class the program never names, whose objects then decode as their declared class, a difference only `Debug` shows |
 | Equality | By id, as for every object, so a class and its base compare equal for one id |
 | Deprecated class | Only the class's name warns, as in C#, C++, Java and Go |
 
