@@ -1,6 +1,6 @@
 # KSP windows on uGUI
 
-**Status:** built, branch `ui-improvements`, unpushed. KSP only. All four phases checked in game: the info, server, settings and problems windows match their IMGUI screenshots, sit under the pause menu and the editor's craft browser, and hide with F2. Prompts sit on the dialog canvas, over the pause menu. The auto-pilot info window keeps its look. The IMGUI window base, `IWindow` and `GUILayoutExtensions` are deleted. The disconnect button lost its red hover, at the user's request.
+**Status:** done, merged as [#1456](https://github.com/krpc/krpc/pull/1456) (2026-12-03). KSP only. All four phases checked in game: the info, server, settings and problems windows match their IMGUI screenshots, sit under the pause menu and the editor's craft browser, and hide with F2. Prompts sit on the dialog canvas, over the pause menu. The auto-pilot info window keeps its look. The IMGUI window base, `IWindow` and `GUILayoutExtensions` are deleted. The disconnect button lost its red hover, at the user's request.
 
 The kRPC windows in KSP are IMGUI (`server/src/UI/`). Unity draws IMGUI after every uGUI
 screen overlay canvas, so the windows draw over the pause menu, its settings screen and the

@@ -1,7 +1,7 @@
 # Single connection review: open findings
 
 **Status:** open. The findings of the 2026-10-30 review of the
-[single connection](single-connection.md) PR (#1219, predicted) and the client conformance stack
+[single connection](single-connection.md) PR (#1219) and the client conformance stack
 above it. The conformance suite at the stack tip served as the spec. Paths are as of the single
 connection PR unless noted, and line numbers may drift.
 

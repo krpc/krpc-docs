@@ -1,6 +1,9 @@
 # Server window polish
 
-**Status:** proposal. KSP only. No code yet.
+**Status:** superseded by [#1456](https://github.com/krpc/krpc/pull/1456) (2026-12-03). The KSP
+windows moved to uGUI ([ksp-ugui-windows.md](ksp-ugui-windows.md)), drawn with the game's styles,
+and took the KSA layout: advanced settings, info and problems open their own windows. Item 4,
+right aligned number fields, is not done.
 
 The KSP server window looks dated next to MechJeb's overhauled UI (dev build 2160). This doc
 lists the changes we take from it, grouped into three PRs that each stand alone.

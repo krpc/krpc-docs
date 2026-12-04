@@ -1,8 +1,8 @@
 # Static method binding
 
-**Status:** in progress. Issue [#1195](https://github.com/krpc/krpc/issues/1195). Phase 2 done by
-[#1302](https://github.com/krpc/krpc/pull/1302). Phases 1, 3 and 4 implemented together, not yet
-in a PR. [Implementation notes](#implementation-notes) lists where they diverge from the plan.
+**Status:** done. Issue [#1195](https://github.com/krpc/krpc/issues/1195). Phase 2 done by
+[#1302](https://github.com/krpc/krpc/pull/1302), and phases 1, 3 and 4 together by
+[#1321](https://github.com/krpc/krpc/pull/1321). [Implementation notes](#implementation-notes) lists where they diverge from the plan.
 
 A static class method has no object to carry the connection. This doc audits how each client binds
 one to a connection, for a call, a stream and a call builder, and plans one rule for all of them.

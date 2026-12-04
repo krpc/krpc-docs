@@ -1,8 +1,8 @@
 # One mod for both games
 
-**Status:** in progress. PR 0 merged as [#1453](https://github.com/krpc/krpc/pull/1453)
-(2026-12-02). PRs 1 to 6 are built and tested in both games as the branch `unify-mods` (2026-12-03),
-complete and not yet opened. Phase 0 of the
+**Status:** done. PR 0 merged as [#1453](https://github.com/krpc/krpc/pull/1453) (2026-12-02),
+and PRs 1 to 6 as one pull request, [#1454](https://github.com/krpc/krpc/pull/1454) (2026-12-03).
+Phase 0 of the
 [mod tests design](mod-tests.md). Audit: [analysis/mod-unification.md](../../analysis/mod-unification.md).
 
 The KSP and KSA mods do the same job with 3.4k and 1.9k lines of their own code. Most of it makes

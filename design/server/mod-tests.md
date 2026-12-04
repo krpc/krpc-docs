@@ -1,6 +1,7 @@
 # Tests of the mod itself
 
-**Status:** proposal, not started.
+**Status:** in progress. Phases 0 to 2 are done by [One mod for both games](mod-unification.md),
+merged as #1453 and #1454 (2026-12-03). Phases 3 to 7 are not started.
 
 The server window, the connection prompt and the settings file have no automated tests in either
 game. The KSA server cleanup checked them by hand, which took about twenty rounds with the user.

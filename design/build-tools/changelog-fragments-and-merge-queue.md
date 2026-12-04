@@ -1,8 +1,8 @@
 # Changelog fragments and a merge queue
 
 **Status:** deployed, 2026-11-01. Phases 1-3 merged as krpc #1239, #1240 and #1242, and the merge
-queue is on. Open: the batching measurements of phase 3, a direct push to `main`, and the first
-release with fragments. See [Deployment](#deployment).
+queue is on. Open: the batching measurements of phase 3. Direct pushes to `main` work, and v0.8.0
+(#1394) was the first release built from fragments. See [Deployment](#deployment).
 **Scope:** the changelog tooling (`doc/changeloggen.py`, `doc/changelog.bzl`, `tools/release/`), the
 changelog rules in the `krpc` `CLAUDE.md`, `.github/workflows/ci.yml`, and the branch protection
 settings of `main`.

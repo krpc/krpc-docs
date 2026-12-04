@@ -1,9 +1,9 @@
 # Transports Outside Core
 
 **Status:** done. All six phases merged on `main` in five pull requests, #1429 to #1433
-(2026-11-29), before `release/0.8` was cut. Rulings
-2026-11-25: the gRPC server stays in KSA, protocols take an open id, and third-party transports
-are supported. Ruling 2026-11-28: all six phases go before the cut, in five pull requests.
+(2026-11-29). Rulings 2026-11-25: the gRPC server stays
+in KSA, protocols take an open id, and third-party transports are supported. Ruling 2026-11-28:
+all six phases go in five pull requests, before a `release/0.8` cut, which was later dropped.
 
 Related: [ksa/grpc.md](../ksa/grpc.md) (the KSA gRPC server, the transport this is for),
 [protocol/http-gateway.md](../protocol/http-gateway.md) (the HTTP server, which has the same shape
