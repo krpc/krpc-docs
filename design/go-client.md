@@ -85,8 +85,12 @@ It is the client's one dependency until the WebSockets transport.
 
 ### Build
 
-- `rules_go` with the hermetic Go SDK, and `go_deps` from `client/go/go.mod`. The pins go in
-  `tools/deps/deps.toml`.
+- `rules_go` with the hermetic Go SDK, and `go_deps` from a root `go.work` naming `client/go` and
+  `tools/build/go`, the module of the build's Go tools. The pins go in `tools/deps/deps.toml`.
+- **The build uses the oldest Go that Go supports**, which is also the `go` line of `go.mod`: 1.26
+  now, held by `below` in `deps.toml`. Go supports its latest two releases, so the client works on
+  both, and CI checks the oldest. Both move to 1.27 when 1.26 goes out of support (decided
+  2026-12-04).
 - Lint: `gofmt` as a Bazel test in `//client/go`, and `go vet` through `nogo` as each package
   compiles.
 - `clientgen` runs its Go output through `go/format`, by a small `//tools/build/go:gofmt` tool, as
@@ -150,7 +154,10 @@ name, err := vessel.Name(ctx)
   zero is the default and negative is no limit. The zero, negative and NaN timeout tests are
   unsupported.
 - **A deprecated member** has a `Deprecated:` paragraph, which `gopls` and `staticcheck` report and
-  the compiler does not. The deprecation signal tests are unsupported.
+  the compiler does not. A deprecated service puts it on `Service` and `New`. The testee reports
+  staticcheck's SA1019 messages, which the build records from a file of uses with a small driver
+  in `tools/build/go`, as nogo fails the build on a report. The deprecation tests pass (decided
+  2026-12-04, in place of listing them unsupported).
 - **A connection is safe for concurrent use.** Calls from several goroutines go out over the one
   connection and wait for their own responses.
 
