@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 19 of 29 done; inheritance and the Go and Rust clients in progress |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 19 of 30 done; inheritance and the Go and Rust clients in progress |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -290,6 +290,7 @@ changes the protocol is in 1.0.
 | ⬜ | Python server side functions: class patterns in `match`, `case Circle():`, compiled to `IsInstance` with the subject narrowed. After inheritance | [python-match-class-patterns.md](issues/python-match-class-patterns.md) | [protocol/inheritance.md](design/protocol/inheritance.md) |
 | ⬜ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
+| ⬜ | C++: `x_call()` returns a typed `Call<T>` with `.stream()`, and the `x_stream()` members go, as in the Go and Rust clients. Breaking | [cpp-stream-on-call.md](issues/cpp-stream-on-call.md) | — |
 | ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
 
 ### Merged
