@@ -4,8 +4,9 @@
 schema, every client and the HTTP gateway. Phases 2 to 8 are built too, on top of it. A review on
 2026-11-24 ruled on the points below, and its fixes are folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
 Python client, and are due again before the pull request. Written against `krpc` at
-version 0.8.0. Targets 1.0. Phase 1 changes how an object is encoded, a breaking change that 1.0
-allows (ruled 2026-11-24). The other phases break no client (ruled 2026-11-11).
+version 0.8.0. Targets 0.9, as the release plan has it since 2026-12-04. The rulings below say
+1.0, the target when they were made. Phase 1 changes how an object is encoded, a breaking change
+that 0.9 allows (ruled 2026-11-24). The other phases break no client (ruled 2026-11-11).
 
 [Issue #905](https://github.com/krpc/krpc/issues/905) asks for service class hierarchies to reach
 the clients. Today the scanner flattens them, so each class carries a copy of every inherited
