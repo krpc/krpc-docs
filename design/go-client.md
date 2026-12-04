@@ -1,8 +1,11 @@
 # Go client
 
 **Status:** in progress. Phases 1 to 5 and the deprecation signals are implemented and reviewed,
-on one branch that goes up as one PR (ruled 2026-12-04). Phase 5 lacks its user guide examples,
-and phase 6 is not started. [Open items](#open-items) lists what is left before the PR.
+on one branch that goes up as one PR (ruled 2026-12-04). The branch builds on the
+[inheritance](protocol/inheritance.md) work, and each phase has class hierarchies from the start
+(2026-12-04, not yet re-reviewed). Phase 5 lacks its user guide examples, and phase 6 is not
+started.
+[Open items](#open-items) lists what is left before the PR.
 
 ## Goal
 
@@ -133,10 +136,11 @@ name, err := vessel.Name(ctx)
 - **A stream's `Get()` reads the local value** and takes no context. `Stream.Wait(ctx)` and
   `Event.Wait(ctx)` take a context in place of a timeout.
 - **A property** is a getter `Name(ctx)` and a setter `SetName(ctx, v)`.
-- **An object** is a comparable value type embedding `krpc.Object`, which holds the connection and
-  the id. `==` compares two objects, an object is a map key, and the zero value is null. Two
-  objects from two connections are not equal, so `test_equality_across_connections` is an
-  expected failure.
+- **An object** is a comparable value type embedding `krpc.Object`, through its base classes.
+  `krpc.Object` holds the connection, the id and the object's own class. `==` compares two
+  objects, an object is a map key, and the zero value is null. Two objects from two connections
+  are not equal, so `test_equality_across_connections` and
+  `test_equality_as_base_class_across_connections` are expected failures.
 - **An enumeration** is a named integer type with constants: `spacecenter.VesselSituationOrbiting`.
 - **A structure** is a Go struct. **A tuple** is a generic `krpc.Tuple3[A, B, C]` in the runtime.
 - **Collections**: a list is a slice, a dictionary a map, a set a `map[T]struct{}`. A nil slice or
@@ -160,6 +164,8 @@ name, err := vessel.Name(ctx)
   2026-12-04, in place of listing them unsupported).
 - **A connection is safe for concurrent use.** Calls from several goroutines go out over the one
   connection and wait for their own responses.
+- **A class embeds its base class**, as in `type SolarPanel struct { DeployablePart }`, and a class
+  with no base embeds `krpc.Object`. See [Class hierarchies](#class-hierarchies).
 
 Ruled out for the context:
 
@@ -168,6 +174,38 @@ Ruled out for the context:
   per-call contexts later would change every signature.
 - **Both forms, `Name()` and `NameContext(ctx)`, as `database/sql` has.** It doubles the generated
   API and its reference for little gain.
+
+### Class hierarchies
+
+A class embeds its base, which promotes the members the class inherits, as the
+[inheritance](protocol/inheritance.md) design has the other static clients derive theirs:
+
+```go
+deployables := []spacecenter.DeployablePart{panel.DeployablePart, antenna.DeployablePart}
+deployed, err := deployables[0].Deployed(ctx) // DeployablePart_get_Deployed
+if panel, ok := krpc.As[spacecenter.SolarPanel](deployables[0]); ok {
+	flow, err := panel.EnergyFlow(ctx)
+}
+```
+
+| Point | Decision | Reason |
+| --- | --- | --- |
+| Inherited members | Left out of the class, promoted from the embedded base, so a call uses the declaring class's procedure | The rule every client with inheritance follows |
+| Upcast | The embedded field, `panel.DeployablePart` | Go converts no struct type to another. An interface per class would double the generated API |
+| Runtime class | `krpc.Object` holds a pointer to its own class. `krpc.As[T]` converts to that class or a base, comma-ok like a type assertion, and `krpc.ClassOf` names it | A Go value cannot change its type, as in C++. `==` stays a plain comparison, as the server gives an id one class |
+| Class registry | `krpc.Class` takes the class's names, ids and the codec of its base, and registers the class by its ids and its Go type. Phase 1 keeps the Go types in a table of its own, which phase 5's type registry takes over | The base's codec orders Go's package initialization, so a base links before the class |
+| Object path | A codec reaches the `krpc.Object` through each base's field, as in `x.DeployablePart.Object` | The `UI` service has a base class named `Object`, which `x.Object` would name |
+| `Call` forms | Named apart from the members of the class's bases and of its service's derived classes | A promoted method of the same name hides the form or is hidden by it |
+| Deprecated class | Only the class's name warns, as in C#, C++ and Java | The inherited member is the base's method |
+| Making an object | Only a codec makes one | An object made without its class compares unequal to the same object decoded |
+
+Profiles: `inheritance` passes. `test_deprecated_class_inherited_member` and
+`test_extension_member_of_a_base_class` are expected failures, as in C#, C++ and Java.
+`test_equality_as_base_class_across_connections` fails for the reason
+`test_equality_across_connections` does.
+
+Not handled: a member named as its class's base class, which would clash with the embedded field.
+No bundled service has one.
 
 ### Optional arguments: typed functional options
 
@@ -225,7 +263,7 @@ as one PR.
 
 | | Phase | Adds | Conformance profiles |
 | --- | --- | --- | --- |
-| ✅ | 1 | TCP and local socket, unary calls, the runtime, a Go target in `clientgen` | `core`, `defaults`, `skipped-arguments`, `connections`, `concurrency`, `bound-classes`, `tcpip`, `localsocket` |
+| ✅ | 1 | TCP and local socket, unary calls, the runtime, a Go target in `clientgen` | `core`, `defaults`, `skipped-arguments`, `connections`, `inheritance`, `concurrency`, `bound-classes`, `tcpip`, `localsocket` |
 | ✅ | 2 | Error types | `error-types` |
 | ✅ | 3 | Stubs for every bundled service, client guide, design page, docs API reference | — |
 | ✅ | 4 | Streams, events, update channels | `streams`, `events` |
@@ -256,8 +294,10 @@ detector runs over its native tests.
 ### Phase 1: TCP, local socket, unary calls
 
 - `client/go/` with the runtime: handshake, the single connection, request ids, the value codec,
-  objects, `Close` with a disconnect.
-- `clientgen go`: one package per service, objects, enumerations, structures, exceptions.
+  objects, `Close` with a disconnect. Protocol 3 from the start: an object is an `Object` message,
+  keeps its own class, and converts with `krpc.As`.
+- `clientgen go`: one package per service, objects, enumerations, structures, exceptions. Each
+  class embeds its base, as under [Class hierarchies](#class-hierarchies).
   `ConformanceService` and `TestService` stubs for the tests. `--include` takes another
   service's import path, or the path of its generated file in the module, as Python takes a
   module or a `.py` path.
@@ -278,7 +318,9 @@ Typed errors for the server's exception types and the client's own failures, mat
 
 - The KSP service stubs in the module, from `tools/krpctools/services.bzl`.
 - The client guide, with a getting-started example, and the design page.
-- The minimal Go domain and the `docgen` target, then a Go tab on each API page.
+- The minimal Go domain and the `docgen` target, then a Go tab on each API page. A class's page
+  lists its base classes and the members it inherits.
+- The guide's class hierarchy section, with `ClassHierarchy.go`.
 - Go doc examples and tutorials, in step with the other languages.
 
 ### Phase 4: streams, events, update channels
@@ -311,6 +353,8 @@ for {
   covers it.
 - **A stream comes from a `Call`.** Each member that returns a value has a generated
   `<Member>Call` form returning a `krpc.Call[T]`, which `krpc.AddStream(ctx, call)` takes.
+- **A `Call` form is named apart from the members of the class's bases and derived classes**,
+  as under [Class hierarchies](#class-hierarchies).
 - **A wait compares counts.** A stream counts its values and an event its firings. Each wait
   compares with the count when it began, so several waits all return on one value.
 - **Shared conformance changes.** Two driver helpers that watch a stream with a callback read the
@@ -357,7 +401,8 @@ err = krpc.Compile(ctx, fn)
 
 The deprecation tests pass, in place of listing them unsupported (ruled 2026-12-04). The design is
 under [API](#api). The phase uses exception types, `Call` forms and call templates, so it comes
-after phase 5.
+after phase 5. `test_deprecated_class_inherited_member` moves from `unsupported.txt` to the
+expected failures.
 
 ### Phase 6: release
 
@@ -383,7 +428,10 @@ the released clients, so this waits for the first Go release, in 0.9.
 
 ## Open items
 
-- Run the phase 4 and 5 doc examples in game. The phase 1 to 3 examples pass.
+- Re-review each phase with `/simplify` and `/code-review`, now that class hierarchies are in
+  them.
+- Run the phase 4 and 5 doc examples, and `ClassHierarchy.go`, in game. The other phase 1 to 3
+  examples pass.
 - The Go tabs of the server side function examples in the user guide and tutorials, and the home
   page's launch example.
 - Phase 6, then the PR, one for the whole branch.

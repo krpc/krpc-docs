@@ -79,7 +79,7 @@ declaring class and keeps `Button_get_Visible`. Each client picks the form it us
 2026-11-11.
 
 * A client without class inheritance calls the flattened copies and ignores `base`. This covers
-  cnano and third-party clients in languages such as Rust or Go.
+  cnano and third-party clients in languages such as Rust.
 * A client with inheritance reads `base` and filters out each member already declared on an
   exposed ancestor, in its stubs and its docs. The match is by member name. It is unambiguous
   because overriding and hiding are scanner errors, so a matching name is always a copy.
@@ -222,6 +222,7 @@ class that declares extension members. On a member it takes effect only on an RP
 | Java | `class Button extends Control` | `Bound` extends the nearest base's `Bound`, as a hiding static `bind` must return a subtype. It is never final, as a class of a service generated later can derive from its class (ruled 2026-11-25). `equals` compares ids alone. C# and C++ hide the base's `Bound`, so it holds the class's own static methods, as a static method belongs to its declaring class. Documented, not aligned (ruled 2026-11-24) |
 | Lua | `_base` set, and the base's instance members copied | Dynamic, so no clientgen. Penlight copies members when it creates a class, so the client derives each class once every service has its members |
 | JavaScript | `interface Circle extends DerivedObject<Shape, "TestService.Circle">`. Each connection links the prototype of `Circle` to that of `Shape` | A brand maps the class's own name to `boolean` and each base's name to `true`, so a `Circle` passes as a `Shape` and not the reverse. The object cache moves an object of a base class to a derived class when one arrives as that |
+| Go | `type Circle struct { Shape }`, the base embedded | Promotes the inherited members. An object keeps a pointer to its own class, which `krpc.As[T]` converts to, as C++ keeps its ids. The codec of each class registers it, linked to its base's codec. See [go-client.md](../go-client.md) |
 | cnano | No change | Objects are `typedef krpc_object_t`, so base functions already accept a derived handle. Keeps the flattened functions, as C has no classes to hang the base functions on |
 | docgen | Base class and derived classes lines, plus an Inherited Members list | Members are listed on the declaring class. After its description, a class page has a "Base class:" line and a "Derived classes:" line naming the classes derived directly from it, in any service. An "Inherited Members" heading follows, with one bullet per base, nearest first, linking each member to its entry on that base (ruled 2026-11-25). Each language shows the base once its client derives its classes, as the docs then promise that a derived object goes where its base is expected |
 | HTTP gateway | No change: a path per procedure, flattened copies included | A base path takes a derived object's id. Ruled 2026-11-23, with cnano: the API pages list every function and path, and mark each one a class has for an inherited member, so a program knows the hierarchy is there |
