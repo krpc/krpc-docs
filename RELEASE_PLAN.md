@@ -22,9 +22,8 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 0 of 10 done; inheritance and the Go and Rust clients in progress |
-| ⬜ | [1.0](#10-stable-interfaces-then-the-release-trains-split) | Stable interfaces, then the release trains split: tick control and the rest of the synchronization work, reverse streams, function release, breaking client fixes, the mod unification | 4 of 17 done; release trains, tick control and the mod unification in progress |
-| ⬜ | [After the split](#after-the-split) | Each train on its own: custom transports, non-blocking calls, C-nano on more microcontrollers, server side function follow-ups | 0 of 16 done |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 16 of 26 done; inheritance and the Go and Rust clients in progress |
+| ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod unification, then the release trains split | 0 of 13 done; release trains, tick control and the mod unification in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
 
@@ -293,13 +292,42 @@ changes the protocol is in 1.0.
 | ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
 | ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
 
-## 1.0: stable interfaces, then the release trains split
+### Merged
 
-1.0 settles what would force several trains to release together once they split: the protocol
+<details>
+<summary>Done (16)</summary>
+
+| | Item | PRs | Design doc |
+| --- | --- | --- | --- |
+| ✅ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md), done by PR #1435 | — |
+| ✅ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | PRs #1429 to #1433 | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
+| ✅ | Share the HTTP request parsing and response writing of the WebSockets and HTTP servers | [shared-http-parsing.md](issues/shared-http-parsing.md), done by PR #1440 | — |
+| ✅ | SpaceCenter part members: seven defects found by the editor audit, such as `Thruster.InitialThrustPosition` on a thruster with no gimbal and velocity against a part frame in the editor | [spacecenter-part-member-defects.md](issues/spacecenter-part-member-defects.md), done by PRs #1436, #1449 | — |
+| ✅ | C++: the CMake fetch build works without protobuf installed, and the CI fetch scenarios no longer see vcpkg's packages | #1396 | — |
+| ✅ | clientgen and docgen: `float` defaults written in plain form, `10.0` in place of `1e+01`, in the stubs and the API reference | [float32-default-literals.md](issues/float32-default-literals.md), done by PR #1426 | — |
+| ✅ | A KSP settings file the server cannot read is kept, with a backup, and the edit form's Manual option fixed | #1398 | — |
+| ✅ | kRPC for KSA 0.3.0, released 2026-11-22: built with Bazel on the 0.8 core, ported to KSA v2026.11.10.5801 with life support and to v2026.11.16.5901, an HTTP docs page, doc examples run in game, and every call no longer fails with no vehicle under control. The API and `KFS` rows are under Not scheduled | #1399 to #1401, #1404 to #1407, #1409, #1421, #1422 | [ksa/README.md](design/ksa/README.md) |
+| ✅ | Generated C# without the .NET 3.5 type aliases | #1423 | — |
+| ✅ | Conformance: an enumeration with values out of order and negative, which a client numbering values by position fails | #1450 | — |
+| ✅ | Release: KSP-AVC download link on SpaceDock, the banner code from each game's docs example, a link to krpc-mechjeb-dev for MechJeb's development builds | #1415, #1417, #1425 | [releases.md](design/releases.md#ksp-avc) |
+| ✅ | Performance: optimized builds of the C# assemblies and the C and C++ clients, a collection's items encoded through one buffer; tests left out of the Python packages and the Lua rock | #1442 to #1444 | — |
+| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438 | — |
+| ✅ | Core update loop: three small defects found by the cleanup audit, such as a throw while answering a call running the update's calls again | [core-core-defects.md](issues/core-core-defects.md), fixed by #1448 | — |
+| ✅ | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes; the C++ helpers kept clear of the members beside them | [client-name-escapes.md](issues/client-name-escapes.md), done by PRs #1413, #1414 | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
+| ✅ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set; KSA's runner too | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md), done by PRs #1427, #1428 | — |
+
+</details>
+
+## 1.0: synchronization, stable interfaces, then the release trains split
+
+Synchronization is the headline feature of 1.0. Tick control says which tick and which phase of
+it a client's work runs in, and reverse streams send values from the client once per tick. The
+design is in [synchronization/scheduling/](design/synchronization/scheduling/README.md).
+
+1.0 also settles what would force several trains to release together once they split: the protocol
 version, the interface between generated stubs and each client runtime, and the `KRPC` and
 `StdLib` services that ship in every runtime. Then the trains split. Additive work ships after the split, on its
-own train: see [After the split](#after-the-split) and "Before the split" in
-[releases.md](design/releases.md#before-the-split).
+own train: see "Before the split" in [releases.md](design/releases.md#before-the-split).
 
 ### Release trains
 
@@ -326,19 +354,15 @@ on protocol version 2, so 0.8 clients keep working: see
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ✅ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md), done by PR #1435 | — |
-| ✅ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | PRs #1429 to #1433 | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 | 🚧 | One mod for both games: every decision of the KSP and KSA mods in `core`, with models the games draw; one problems window hidden by a digest of its content; one settings sequence around each game's format. 32 differences, all ruled. Built as PRs 0 to 6; PR 0, the KSA assembly names, merged as #1453 | — | [server/mod-unification.md](design/server/mod-unification.md), in progress; [audit](analysis/mod-unification.md) |
 | ⬜ | Tests of the mod itself: first the two mods unified, each behavior once in `core` (KSA gains the problems window); then the startup sequence, settings and prompt in one `Core` instance per start with a window model, tested in core; then a `test_mod.py` per game through a side channel to TestingTools, a reload by a new `Core`, and a recorder of what the server windows draw. No game restarts | — | [server/mod-tests.md](design/server/mod-tests.md), proposal |
 | ⬜ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items | — | [server/server-window-polish.md](design/server/server-window-polish.md) |
 | ⬜ | KSP server windows on uGUI, under the pause menu and dialogs, with the look and behavior of the IMGUI windows | — | [server/ksp-ugui-windows.md](design/server/ksp-ugui-windows.md) |
-| ✅ | Share the HTTP request parsing and response writing of the WebSockets and HTTP servers | [shared-http-parsing.md](issues/shared-http-parsing.md), done by PR #1440 | — |
 
 ### Services
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| ✅ | SpaceCenter part members: seven defects found by the editor audit, such as `Thruster.InitialThrustPosition` on a thruster with no gimbal and velocity against a part frame in the editor | [spacecenter-part-member-defects.md](issues/spacecenter-part-member-defects.md), done by PRs #1436, #1449 | — |
 | ⬜ | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Takes over PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md) | — |
 
 ### Tests
@@ -347,64 +371,6 @@ on protocol version 2, so 0.8 clients keep working: see
 | --- | --- | --- | --- |
 | ⬜ | In-game service tests on the scheduling features: waits in ticks, frames and holds in place of wall-clock sleeps, with `--slow-game` and `--slow-client` runs to find pace-dependent tests. Fixes needing nothing new first | — | [synchronization/scheduling/service-tests.md](design/synchronization/scheduling/service-tests.md), proposal |
 | ⬜ | Conformance: race points in C# and Python, forced orders in place of guessed sleeps, and wait points for the threads a test waits on to block | [conformance-race-points.md](issues/conformance-race-points.md) | [client-conformance/harness.md](design/client-conformance/harness.md) |
-
-### Merged
-
-<details>
-<summary>Done (9)</summary>
-
-| | Item | PRs | Design doc |
-| --- | --- | --- | --- |
-| ✅ | C++: the CMake fetch build works without protobuf installed, and the CI fetch scenarios no longer see vcpkg's packages | #1396 | — |
-| ✅ | clientgen and docgen: `float` defaults written in plain form, `10.0` in place of `1e+01`, in the stubs and the API reference | [float32-default-literals.md](issues/float32-default-literals.md), done by PR #1426 | — |
-| ✅ | A KSP settings file the server cannot read is kept, with a backup, and the edit form's Manual option fixed | #1398 | — |
-| ✅ | kRPC for KSA 0.3.0, released 2026-11-22: built with Bazel on the 0.8 core, ported to KSA v2026.11.10.5801 with life support and to v2026.11.16.5901, an HTTP docs page, doc examples run in game, and every call no longer fails with no vehicle under control. The API and `KFS` rows are under Not scheduled | #1399 to #1401, #1404 to #1407, #1409, #1421, #1422 | [ksa/README.md](design/ksa/README.md) |
-| ✅ | Generated C# without the .NET 3.5 type aliases | #1423 | — |
-| ✅ | Conformance: an enumeration with values out of order and negative, which a client numbering values by position fails | #1450 | — |
-| ✅ | Release: KSP-AVC download link on SpaceDock, the banner code from each game's docs example, a link to krpc-mechjeb-dev for MechJeb's development builds | #1415, #1417, #1425 | [releases.md](design/releases.md#ksp-avc) |
-| ✅ | Performance: optimized builds of the C# assemblies and the C and C++ clients, a collection's items encoded through one buffer; tests left out of the Python packages and the Lua rock | #1442 to #1444 | — |
-| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438 | — |
-
-</details>
-
-## After the split
-
-Work planned once the trains split. Each item is an addition on protocol version 2, or stays inside
-one train, so it ships on its own train's next release.
-
-### Clients
-
-| | Feature | Train | Issue | Design doc |
-| --- | --- | --- | --- | --- |
-| ⬜ | Custom transports in every client, as C-nano has: the program supplies the functions that send and receive | Each client | [client-custom-transports.md](issues/client-custom-transports.md) | — |
-| ⬜ | Non-blocking calls and batching (`submit`), then fire-and-forget, negotiated in the handshake; `KRPC.RunFunction` (#1124) already runs a batch in one tick | Each client, and KSP and KSA for fire-and-forget | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/scheduling/non-blocking-calls.md](design/synchronization/scheduling/non-blocking-calls.md), [synchronization/scheduling/fire-and-forget.md](design/synchronization/scheduling/fire-and-forget.md) |
-| ⬜ | Python: asyncio conveniences over `submit` | Python | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
-
-### C-nano on microcontrollers
-
-| | Feature | Train | Issue | Design doc |
-| --- | --- | --- | --- | --- |
-| ⬜ | CI: compile the Arduino library with arduino-cli for each board, as the library failed to compile from 0.5.4 to 0.7.0 unnoticed (phase 2) | C-nano | [cnano-arduino-ci.md](issues/cnano-arduino-ci.md) | [cnano-arduino.md](design/cnano-arduino.md) |
-| ⬜ | More Arduino boards: the unchecked official boards, then the ESP32, RP2040, Teensy and STM32 cores | C-nano | [cnano-arduino-boards.md](issues/cnano-arduino-boards.md) | [cnano-arduino.md](design/cnano-arduino.md) |
-| ⬜ | An ESP-IDF component with UART and TCP/IP transports, published to the ESP Component Registry | C-nano | [cnano-esp-idf.md](issues/cnano-esp-idf.md) | — |
-| ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | C-nano | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
-| ⬜ | C-nano: streams and events on every transport, polled from the program's loop with no thread; TCP/IP first, serial IO once #1204 is in | C-nano | [cnano-streams-and-events.md](issues/cnano-streams-and-events.md) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
-| ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit (phases 1 and 2; the C-nano client API is the row above) | KSP, then each client for phase 2 | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
-
-### Server side function follow-ups
-
-Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Function release is in
-1.0, as it changes the `KRPC` service.
-
-| | Feature | Train | Issue | Design doc |
-| --- | --- | --- | --- | --- |
-| ⬜ | Shared nodes compiled once, removing the `MaxNodes` bound | KSP and KSA | — | [server-side-functions/shared-nodes.md](design/server-side-functions/shared-nodes.md) |
-| ⬜ | Batched tree construction, gated on measuring real tree sizes | Each client | — | [server-side-functions/batched-tree-construction.md](design/server-side-functions/batched-tree-construction.md) |
-| ⬜ | C# functions with statements | C# | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
-| ⬜ | Resumable functions: `RunFunction` as an operation, waiting on operations and wait nodes, lowered to a state machine. Deferred calls land in 1.0 as `Expression.Start`, with operations | KSP and KSA, then each client | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
-| ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | KSP and KSA, then each client | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
-| ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | KSP and KSA | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
-| ⬜ | Pause a function stream or event: a function raises a pause exception, and the stream keeps its last value | KSP and KSA, then each client | [function-stream-pause.md](issues/function-stream-pause.md) | — |
 
 ## Not scheduled
 
@@ -419,6 +385,21 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Dead peer detection: a heartbeat drops a client that vanished, so its disconnect cleanup runs | [dead-peer-detection.md](issues/dead-peer-detection.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 | ⬜ | Call cancellation and deadlines, after request ids. `Cancel` for an overtakeable request lands in 1.0 with tick control (PR 5) | [call-cancellation-and-deadlines.md](issues/call-cancellation-and-deadlines.md) | [protocol/grpc-support.md](design/protocol/grpc-support.md#grpc-features-krpc-lacks) |
 
+#### Server side function follow-ups
+
+Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Function release is in
+1.0, as it changes the `KRPC` service.
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | Shared nodes compiled once, removing the `MaxNodes` bound | — | [server-side-functions/shared-nodes.md](design/server-side-functions/shared-nodes.md) |
+| ⬜ | Batched tree construction, gated on measuring real tree sizes | — | [server-side-functions/batched-tree-construction.md](design/server-side-functions/batched-tree-construction.md) |
+| ⬜ | C# functions with statements | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
+| ⬜ | Resumable functions: `RunFunction` as an operation, waiting on operations and wait nodes, lowered to a state machine. Deferred calls land in 1.0 as `Expression.Start`, with operations | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
+| ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
+| ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
+| ⬜ | Pause a function stream or event: a function raises a pause exception, and the stream keeps its last value | [function-stream-pause.md](issues/function-stream-pause.md) | — |
+
 #### Clients
 
 | | Feature | Issue | Design doc |
@@ -430,6 +411,20 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | C++: whether destroying the last handle removes a stream or reverse stream, and cancels a call; revisit after the C++ client's 1.0 | [cpp-handle-destruction.md](issues/cpp-handle-destruction.md) | [cpp.md](design/synchronization/scheduling/clients/cpp.md) |
 | ⬜ | Lua: streams, events and reverse streams, after 1.0 | [lua-streams.md](issues/lua-streams.md) | [lua.md](design/synchronization/scheduling/clients/lua.md) |
 | ⬜ | Python declarations follow-ups: escape a class named `<Service>Client`, `krpc-clientgen python --bundle`, a connect per game before the KSA client types | [python-declarations.md](issues/python-declarations.md) | [python-declarations.md](design/python-declarations.md) |
+| ⬜ | Custom transports in every client, as C-nano has: the program supplies the functions that send and receive | [client-custom-transports.md](issues/client-custom-transports.md) | — |
+| ⬜ | Non-blocking calls and batching (`submit`), then fire-and-forget, negotiated in the handshake; `KRPC.RunFunction` (#1124) already runs a batch in one tick | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/scheduling/non-blocking-calls.md](design/synchronization/scheduling/non-blocking-calls.md), [synchronization/scheduling/fire-and-forget.md](design/synchronization/scheduling/fire-and-forget.md) |
+| ⬜ | Python: asyncio conveniences over `submit` | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
+
+#### C-nano on microcontrollers
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| ⬜ | CI: compile the Arduino library with arduino-cli for each board, as the library failed to compile from 0.5.4 to 0.7.0 unnoticed (phase 2) | [cnano-arduino-ci.md](issues/cnano-arduino-ci.md) | [cnano-arduino.md](design/cnano-arduino.md) |
+| ⬜ | More Arduino boards: the unchecked official boards, then the ESP32, RP2040, Teensy and STM32 cores | [cnano-arduino-boards.md](issues/cnano-arduino-boards.md) | [cnano-arduino.md](design/cnano-arduino.md) |
+| ⬜ | An ESP-IDF component with UART and TCP/IP transports, published to the ESP Component Registry | [cnano-esp-idf.md](issues/cnano-esp-idf.md) | — |
+| ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
+| ⬜ | C-nano: streams and events on every transport, polled from the program's loop with no thread; TCP/IP first, serial IO once #1204 is in | [cnano-streams-and-events.md](issues/cnano-streams-and-events.md) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
+| ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit (phases 1 and 2; the C-nano client API is the row above) | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
 
 #### Services and mod integrations
 
@@ -459,7 +454,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | HTTP and WebSockets servers: six small defects found by the cleanup audit, such as a one-byte close frame payload answered with an empty close | [core-server-http-defects.md](issues/core-server-http-defects.md) | — |
 | ⬜ | Transports and server base classes: four small defects left by the cleanup audit, such as one response over 16 MiB ending a socket client and no size limit on a session message | [core-server-transports-defects.md](issues/core-server-transports-defects.md) | — |
 | ⬜ | Service layer: small defects left by the cleanup audits, such as `KRPC.GameScene` throwing in KSA with no system loaded | [core-service-defects.md](issues/core-service-defects.md) | — |
-| ✅ | Core update loop: three small defects found by the cleanup audit, such as a throw while answering a call running the update's calls again | [core-core-defects.md](issues/core-core-defects.md), fixed by #1448 | — |
 | ⬜ | KSP server plugin: small defects found by the cleanup audit, such as the server window throwing when a scene change destroys it before its first frame | [server-defects.md](issues/server-defects.md) | — |
 | ⬜ | KSA server: small defects found by the cleanup audit, such as the connection prompt losing an answer when another client asks first | [ksa-server-defects.md](issues/ksa-server-defects.md) | — |
 | ⬜ | Expression builder: two defects found by the cleanup audit, such as an event on a nullable boolean function reporting a false error | [core-service-expression-defects.md](issues/core-service-expression-defects.md) | — |
@@ -502,7 +496,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | C-nano: follow-ups to server side functions: generated functions, heap use, header opt-out, examples, testee cleanups | [cnano-functions-follow-ups.md](issues/cnano-functions-follow-ups.md) | — |
 | ⬜ | Websockets testee: defects found writing the design doc | [client-websockets-defects.md](issues/client-websockets-defects.md) | — |
 | ⬜ | Clients: calls that cannot go in a server side function | [calls-a-function-cannot-make.md](issues/calls-a-function-cannot-make.md) | — |
-| ✅ | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes; the C++ helpers kept clear of the members beside them | [client-name-escapes.md](issues/client-name-escapes.md), done by PRs #1413, #1414 | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 
 #### Services
 
@@ -524,7 +517,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | In-game tests for local sockets and server restarts, for what `TestServer` and the unit tests do not reach | [ingame-protocol-tests.md](issues/ingame-protocol-tests.md) | — |
 | ⬜ | In-game tests: keep each game's log in a folder per run, in place of the one `KSP.log` each launch overwrites | [ingame-test-saved-logs.md](issues/ingame-test-saved-logs.md) | — |
 | ⬜ | In-game tests: fewer scene loads per test class, as most classes reload the save and then launch, about 10 s each | [ingame-test-scene-loads.md](issues/ingame-test-scene-loads.md) | — |
-| ✅ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set; KSA's runner too | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md), done by PRs #1427, #1428 | — |
 | ⬜ | In-game tests: reach a parallel game from the doc examples by `XDG_RUNTIME_DIR` and a network namespace or address override, in place of the `connect` shim and its Go copy | [doc-examples-redirect-shim.md](issues/doc-examples-redirect-shim.md) | — |
 | ⬜ | CI: install each client's release package and make one call, as only C++ and C-nano are installed today | [client-package-smoke-tests.md](issues/client-package-smoke-tests.md) | — |
 | ⬜ | CI: generate `ci.yml` from the Bazel build, with a test that it is current, as its hand-kept target lists drift from the build unchecked | [ci-yml-generated-from-bazel.md](issues/ci-yml-generated-from-bazel.md) | — |
