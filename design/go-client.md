@@ -1,8 +1,9 @@
 # Go client
 
-**Status:** in progress, 2026-11-18. Phases 1 to 4 are implemented and pass their conformance
-profiles and the repository's test and build gates. They are not yet submitted as PRs. Phases 5
-and 6 are not started. [Implementation notes](#implementation-notes) lists where the code
+**Status:** in progress. Phases 1 to 4 are implemented, but not yet submitted as PRs. Phases 5
+and 6 are not started. A review on 2026-12-04, after a rebase onto main, found the work behind
+main and some defects in streams and `Close`: [Review 2026-12-04](#review-2026-12-04) lists what
+to fix before phase 5. [Implementation notes](#implementation-notes) lists where the code
 diverged from this plan.
 
 ## Goal
@@ -200,6 +201,7 @@ Each phase is implementable and mergeable on its own. None is scheduled yet.
 | 🚧 | 4 | Streams, events, update channels. Its doc examples are not yet run in game | `streams`, `events` |
 | ⬜ | 5 | Server side functions built with the `KRPC.Expression` API | `functions`, `function-types` |
 | ⬜ | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, phases 1 to 6 submitted as PRs | — |
+| ⬜ | 7 | kRPC for KSA: `KSA` stubs, guide page, launch example | — |
 | ⬜ | later | WebSockets transport, not planned yet | `websockets` |
 | ⬜ | later | Serial IO transport | `serialio` |
 | ⬜ | later | Benchmarks: a Go client in `//tools/benchmarks` | — |
@@ -339,11 +341,65 @@ Where the code, as of phase 4, diverged from or added to this plan.
   libc's `connect`, which Go never calls. The Go examples run in game from a build with the
   `krpc_test_redirect` tag, which compiles the same move into the client.
 
+## Review 2026-12-04
+
+The branch was rebased onto main after the server and UI cleanups (#1450 to #1457). Of these,
+only #1450 changes what clients do. The Go conformance run passes 423 tests and fails one. The
+other clients' features and docs were compared with Go's, and the runtime was reviewed against
+[the shared client design](https://krpc.github.io/krpc/client-design.html).
+
+### Behind main
+
+| Item | Fix |
+| --- | --- |
+| `test_enum_declared_values` (#1450) fails on both transports. The testee ignores `Enum.member` and sends 0, which `SparseEnum` does not declare | `go-dispatch.tmpl` emits a member table per enumeration from the `enums` context `DispatchGenerator` now gives, as for C++, C-nano and Java. `argEnum` in `conformance/values.go` builds the value from `member` when it is set |
+| The Go clientgen and docgen goldens lack the `SparseEnum` fixtures, so `//tools/krpctools:test` and the gates fail | `bazel run //:update-goldens`, folded into the commits that add the Go goldens |
+| The gates have not run on the rebased branch | `tools/gates.py` once the two items above are in |
+
+Main's other client changes since the branch began are already matched: a refused stream rate
+is kept (Go stores the rate after the call succeeds), the call that throws after a yield, the
+reserved-name escapes, the train versions and the guide's Values section.
+
+### Runtime defects
+
+| # | Defect | Shared design |
+| --- | --- | --- |
+| 1 | An `AddStream` whose context ends leaves the stream on the server. If the response comes later, `deliver` drops it as abandoned and sends no `RemoveStream`. If the response and the cancel are ready at once, `onDone` registers the stream and `invoke` can still return `ctx.Err()`, so the stream is registered with no handle | An abandoned call that added a stream removes it |
+| 2 | `Event.Updates()` sends nothing for a firing received before the call. An event whose condition is already true never fires again, so the receive blocks forever | A late callback runs once for an unseen firing (`test_callback_after_unseen_firing`) |
+| 3 | `Close` ends the streams with `removed` false, so `Event.Wait` returns nil for a firing seen before the close | A remove or a close discards an unseen firing |
+| 4 | `Close` writes the disconnect under `writeMu` with no timeout. A write blocked on a full send buffer blocks `Close` forever (plausible, not reproduced) | `Close` skips the disconnect when the write lock stays held past a fixed timeout |
+| 5 | `fail` writes the disconnect from the reading goroutine. A caller blocked in a write then stops the reads too, and a server blocked on its own send deadlocks with it (plausible) | A thread handling a message makes no writes |
+| 6 | A stream the server ends with an error stays in `c.streams` until its id is reused | The registry drops a stream the server has removed |
+
+The `Options.StallTimeout` comment says a message must arrive in full within the timeout. The
+code, correctly, resets the deadline on each read, so the comment is the fix.
+
+Each defect gets a conformance test where the suite has none: 1 by cancelling a wait on
+`AddStream` and counting the server's streams, 3 by a close after a firing. 2 is Go's own API, so
+it gets a native test, until a profile covers update channels. Each fix goes in the commit that
+added the code.
+
+### Parity
+
+| Area | Other clients | Go | Plan |
+| --- | --- | --- | --- |
+| Conformance profiles | C++, C#: all but the dynamic ones | `functions`, `function-types` missing; `callbacks`, `conditions`, `ordering`, `races` out by decision | Phase 5 |
+| Server side function examples | 40 user guide and tutorial examples, the home page's launch example, `Event` in the streams guide | none | Phase 5 |
+| Guide sections | Java, Python: Server Side Functions | missing | Phase 5 |
+| Windows CI | every client in the Windows matrix | Linux only | Phase 6 |
+| kRPC for KSA | every other client has stubs, a guide page and a launch example in `experimental/ksa/doc` | none | New phase 7, below. KSA releases from `release/0.8`, so it waits until a Go train ships with KSA |
+| Benchmarks | C++, C-nano, C#, Java and Lua in `//tools/benchmarks:clients`, Python and HTTP in process | none | Later, as planned |
+| Phase 4 doc examples in game | the others run in `doc/test` | not yet run | Before the PRs |
+
+Phase 7, kRPC for KSA: a `clientgen_go` target for the `KSA` service in its stubs archive,
+`experimental/ksa/doc/src/go.rst`, a Go launch example and its in-game run.
+
 ## Open items
 
+- Fix the items in [Review 2026-12-04](#review-2026-12-04).
 - Run the phase 4 doc examples in game. The phase 1 to 3 examples pass.
 - The examples that use server side functions, including the home page's launch example, wait
   for phase 5.
-- Phases 5 and 6, then the PRs. The work so far stacks on the parallel in-game test runner, which
-  merges first.
+- Phases 5 and 6, then the PRs. The parallel in-game test runner merged as #1427, so the work
+  stacks on main.
 - WebSockets, and its library, are left until that transport is planned.
