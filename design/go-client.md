@@ -13,15 +13,13 @@ An official Go client, released as the module `github.com/krpc/krpc-go`. Its tar
 line tools, ground station services and anything else that runs as a native binary. Go builds one
 static binary per platform, so a tool built on the client ships without a runtime to install.
 
-The phases follow the order of the [JavaScript client](javascript-client.md), adapted where Go
-differs: Go is statically typed, so the stubs come first, and Go has no runtime view of a
-function's source, so there is no function compiler.
+Go is statically typed, so the stubs come first. Go has no runtime view of a function's source,
+so there is no function compiler.
 
 ## Prior art
 
 Third-party Go clients exist. None speaks the 0.8 protocol, which replaced separate RPC and stream
-connections with one connection (#1174). The client guide links none of them once the official
-client ships.
+connections with one connection (#1174).
 
 ## Decisions
 
@@ -36,7 +34,7 @@ the same with `krpc/krpc-go`.
 | Holds | `client/go/` sources, tests, testee, Bazel targets | the module tree only, one commit per release |
 | Generated code | built by Bazel, never committed | committed: `krpc.pb.go` and the service stubs |
 | Module path | none of its own; Bazel builds the package | `github.com/krpc/krpc-go` at the root |
-| Tag | `go-v1.0.0`, the client's train ([releases.md](releases.md)) | `v1.0.0`, the form the Go proxy reads |
+| Tag | `go-v0.9.0`, the client's train ([releases.md](releases.md)) | `v0.9.0`, the form the Go proxy reads |
 
 Why a separate repository:
 
@@ -57,9 +55,9 @@ Consequences:
   request, not at release time.
 - `pkg.go.dev` renders the API from the doc comments `clientgen` writes into the stubs. It is a
   second reference beside the docs site, at no cost.
-- **The client starts at `v1.0.0`, with the other clients.** Its train is `go` in `config.bzl`,
-  and a `vx.y.z` release takes it until the trains split. Go needs no path suffix for `v1`, so
-  the module is `github.com/krpc/krpc-go`.
+- **The client starts at `v0.9.0`, with the other clients.** Its train is `go` in `config.bzl`,
+  and a `vx.y.z` release takes it until the trains split. Go needs no path suffix for `v0` or
+  `v1`, so the module is `github.com/krpc/krpc-go`, and 1.0 keeps that path.
 - **A `v2` changes the module path** to `github.com/krpc/krpc-go/v2`, and every user edits their
   imports. A breaking protocol change bumps every client's major ([releases.md](releases.md)), so
   this comes only with the next protocol break after 1.0. The release script and the generated
@@ -277,15 +275,14 @@ as one PR.
 
 ✅ implemented, not yet submitted · 🚧 in progress · ⬜ not started
 
-Compared with the JavaScript phases:
+What Go leaves out:
 
-| JavaScript phase | Go |
+| Feature | Go |
 | --- | --- |
-| 1: dynamic stubs | Stubs are generated from phase 1. Go cannot build types at run time, so `dynamic`, `definitions` and `declarations` stay out |
-| 2: named arguments | Out: Go has none |
-| 3: generated stubs and declarations | Phase 3 covers the docs and the remaining services only |
-| 3b: importable types | Out: Go types exist without a connection by construction |
-| 6: function compiler | Out: Go has no runtime access to a function's source. A `go generate` tool reading annotated functions is possible later |
+| Dynamic stubs | Stubs are generated from phase 1. Go cannot build types at run time, so `dynamic`, `definitions` and `declarations` stay out |
+| Named arguments | Out: Go has none |
+| Importable types | Out: Go types exist without a connection by construction |
+| Function compiler | Out: Go has no runtime access to a function's source. A `go generate` tool reading annotated functions is possible later |
 
 `ordering` stays out unless a Go idiom calls for it: Go has no comparison operator for structs.
 `races` stays out too: the client has no hooks to pause its reading goroutine, and the race
@@ -327,8 +324,7 @@ Typed errors for the server's exception types and the client's own failures, mat
 
 A `krpc.Stream[T]` with `Get` and a wait under a context. An event is a `krpc.Event`. There are
 no stream conditions: the `conditions` profile tests a lock held across a wait, the monitor idiom
-of Python, Java and C#. A Go program uses the channel or `Wait`, and the JavaScript client also
-leaves the profile out.
+of Python, Java and C#. A Go program uses the channel or `Wait`.
 
 Both also offer `Updates() <-chan T`, so a `select` waits on a stream beside timers, other streams
 and `ctx.Done()`:
