@@ -406,8 +406,13 @@ The `futures_core::Stream` impl and the awaitable event are ideas from the third
 - **An exception type's name ends in `Error`**, as `ParseIntError` does and as Go ruled: a
   trailing `Exception` becomes `Error`, as in `InvalidOperationError`, and a name that does not
   end in `Error` gains it.
-- A message leaves out `Service.Name:` for an exception with a type. Each module lists its
-  exceptions for this, and the testee registers those of the test services.
+  The rule holds where a name matches one at the crate root (ruled 2026-12-04):
+  `krpc::krpc::Error` and `krpc::krpc::ArgumentError` sit beside `krpc::Error` and
+  `krpc::ArgumentError`, as in Go. A program names them by path, as glob imports of both modules
+  make the names ambiguous.
+- A message leaves out `Service.Name:` for an exception with a type. Each exception type submits
+  its service and name to an `inventory` registry, as a class does, so stubs built outside the
+  crate need no registration call.
 - **Every error is a `krpc::Error`**, so the enum cannot be the remote error type.
   `Error::is_remote` stands for it, true for every variant but `Argument`.
 
