@@ -135,7 +135,7 @@ let sc = SpaceCenter::new(&client);
 let vessel = sc.active_vessel()?.expect("no active vessel");
 println!("{}", vessel.name()?);
 vessel.control()?.set_throttle(1.0)?;
-let altitude = vessel.flight(Some(&frame))?.mean_altitude_call().stream()?;
+let altitude = vessel.flight(Some(Some(&frame)))?.mean_altitude_call().stream()?;
 ```
 
 #### Forms and arguments
@@ -191,7 +191,7 @@ let altitude = vessel.flight(Some(&frame))?.mean_altitude_call().stream()?;
   `Cancel` for its request, with no API change (ruled 2026-12-04).
 - **A `Client` is `Clone` and `Send + Sync`.** One reader task routes each response to its call by
   request id, so calls from many threads or tasks share the one connection.
-- **Every handle is `Send + Sync`**: the client, objects, `Stream<T>` for a `Send` value, `Event`
+- **Every handle is `Send + Sync`**: the client, objects, `Stream<T>` for a `Send + Sync` value, `Event`
   and `Call<T>`. Every future is `Send + 'static`, so `tokio::spawn` takes it.
 - **The async forms run on any executor.** The connection drives its own runtime, and a future
   waits on a channel, so smol and async-std programs use them too.
@@ -347,8 +347,9 @@ flattened copies, which leave Rust a client without inheritance.
 ### Streams and events
 
 - `Stream<T>` holds the latest value. `get()` returns a clone of it, and waits only until the
-  first value arrives. `borrow()` returns a read guard in place of a clone, as
-  `tokio::sync::watch::Receiver` has it, for a large value such as a `Vec<Part>`. `changed()`
+  first value arrives. `borrow()` returns a `StreamRef<T>` in place of a clone, for a large
+  value such as a `Vec<Part>`: a shared pointer to the value decoded from one update, which holds
+  no lock (ruled 2026-12-04, see [Revisit later](#revisit-later)). `changed()`
   waits for the next update. `rate`, `set_rate` and `remove` as elsewhere.
   The reader stores a rate as the server's response arrives, so of two sets the later one wins.
 - **`Stream<T>` implements `futures_core::Stream` with `Item = Result<T, krpc::Error>`** (ruled
@@ -372,7 +373,9 @@ flattened copies, which leave Rust a client without inheritance.
   state, so copies are equal and two adds of one call are not.
 - Dropping the last handle of a stream queues its `RemoveStream` at once, so it reaches the server
   before any later call. A block scope is the scoping construct.
-- A value that fails to decode is dropped, and the stream keeps its last value.
+- A value that fails to decode is dropped, and the stream keeps its last value. A null is kept,
+  so reading it at a type that cannot hold null gives the encoding error, as
+  `test_stream_null_for_non_nullable_type` requires.
 
 The `futures_core::Stream` impl and the awaitable event are ideas from the third-party
 `stayputnik` crate, which the client does not depend on.
@@ -590,3 +593,12 @@ for the released clients, so this waits for the first Rust release, in 0.9.
   source-based coverage as for C++.
 - WebSockets, Serial IO, and a Rust benchmark in `//tools/benchmarks:clients`, which needs an
   `optimized_binary`.
+
+## Revisit later
+
+Decisions accepted as built, with a cost to weigh again later.
+
+| Decision | As built | Cost | Alternative |
+| --- | --- | --- | --- |
+| What `Stream::borrow` returns (ruled 2026-12-04) | `StreamRef<T>`, an `Arc` of the value decoded from one update, shared by the borrows of that update. A read guard, as `watch::Receiver::borrow` has, deadlocked a second borrow on the same thread and held up the stream's other borrows | A stream's value type is `Send + Sync`, where `Send` would do with a guard. Every type a service returns is both | A guard over a lock, documented as one borrow at a time |
+| Each stream update is decoded twice (ruled 2026-12-04) | The reader decodes each value to check it, so a value that fails to decode is dropped and the stream keeps its last value. A read decodes it again | A large value at a high rate, such as a 500-part `Vec<Part>`, costs two decodes, and the first delays the reader and every response behind it. A stream rate limits it | Keep the reader's decode, type-erased in the stream, so a read costs none. Or decode only on read, which loses "keeps its last value" |
