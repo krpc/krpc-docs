@@ -2,8 +2,9 @@
 
 **Status:** in progress. Phases 0 to 6 are built, before the 2026-12-04 design review. The stack
 rebases onto the Go client's branch, which builds on [inheritance](protocol/inheritance.md), and
-then takes the review's rulings: class hierarchies, the type mapping, flags, the error and stream
-end tables, and drop semantics. Each phase then has its `/simplify` and `/code-review` pass. The
+then takes the rulings of the two 2026-12-04 reviews, the second on Rust conventions: class
+hierarchies, the type mapping, flags, the member forms, Rust casing, the error and stream end
+tables, and drop semantics. Each phase then has its `/simplify` and `/code-review` pass. The
 phases go up as one PR. `krpc-rust` 0.1.0 was published to crates.io by hand on 2026-11-25, to
 hold the name. [Open items](#open-items) lists what remains.
 
@@ -43,6 +44,7 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
   (`GetServices`, `AddStream`, `AddEvent`). Its doc comment puts it outside the compatibility
   guarantee, as Go's `schema` package. `krpc` re-exports `prost`, so a user needs no matching
   `prost` version, and a `prost` major bump needs no major bump of the crate (ruled 2026-12-04).
+  A call template is a `krpc::CallTemplate`, so no stable API returns a `schema` type.
 - **The testee maps proto3 JSON with `prost-reflect`**, from the descriptor set of
   `testee.proto`. It is a test dependency only. `pbjson` was ruled out: it writes a non-finite
   float as `null`, where the mapping writes `"NaN"` and `"Infinity"`. `serde_json` needs its
@@ -96,17 +98,26 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
   re-export from `krpc-rust` was ruled out: it would tie the runtime's releases to the games'.
 - Until the split, the KSA stubs ship only in KSA's stubs archive. A user generates or copies
   them into their own crate, where they name the runtime as `krpc`.
+- **The stub-to-runtime interface is `krpc::__private`** (ruled 2026-12-04), `#[doc(hidden)]`, as
+  serde has it. The generated code reaches the codec, the object constructor and the exception
+  registry through it, and a program never does. It is stable within a major version, so the
+  stubs crates and a mod's stubs depend on the runtime with a caret requirement, `"1"`. The
+  testee's hooks, such as `arm_write_fault`, sit behind a hidden `test-hooks` feature.
+- **Public dependencies:** `prost`, `bitflags` and `futures-core` appear in the API, so `krpc`
+  re-exports each one. A major bump of any of them is a major bump of the crate. `tokio` appears
+  in no signature.
 
 ### Crate and modules
 
 - One crate, `krpc-rust`. The library is `krpc`, through `[lib] name`, and the runtime is its
   root: `krpc::Client` and friends. crates.io forces the package name, as `krpc` is taken. The
   maintainer chose the short library name on 2026-11-25, as the other `krpc` crates are unlikely
-  in the same build. The `KRPC` service is then `krpc::krpc`.
+  in the same build. The `KRPC` service is then `krpc::krpc::Krpc`.
 - Each service is a module named in snake case, `krpc::space_center`, re-exported at the root
   from `src/services/`. `KRPC` and `StdLib` are always built.
 - Each service of the game sits behind a cargo feature, on by default, so a user who needs one
-  service compiles only that one.
+  service compiles only that one. A feature is named in kebab case, `space-center`, as tokio's
+  are.
 - **Stubs outside the crate** name the client's crate as `krpc` by default, so a mod's stubs from
   `krpc-clientgen rust` build in a program's crate. The shipped stubs pass
   `--client-module crate`. A mod's service can use the types of the shipped services only.
@@ -116,25 +127,29 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
 Each member of a service makes its call and blocks:
 
 ```rust
-let client = krpc::connect(Options::new().name("Example"))?;
+let client = Client::connect(Options::new().name("Example"))?;
 let sc = SpaceCenter::new(&client);
 let vessel = sc.active_vessel()?.expect("no active vessel");
 println!("{}", vessel.name()?);
 vessel.control()?.set_throttle(1.0)?;
-let altitude = vessel.flight(Some(&frame))?.mean_altitude_stream()?;
+let altitude = vessel.flight(Some(&frame))?.mean_altitude_call().stream()?;
 ```
 
 #### Forms and arguments
 
-- **Each member has three more forms**, in the shape of the C++ stubs: `name_stream(...)` adds a
-  stream, `name_call(...)` returns the `Call<T>`, and `name_call_template()` returns the call's
-  `ProcedureCall` with no arguments. A `Call<T>` implements `IntoFuture`, so async code awaits
-  it, and a server side function takes its message. A member that returns an event returns an
-  `EventCall`, and has no template.
+- **Each member has two more forms** (ruled 2026-12-04): `name_call(...)` returns the `Call<T>`,
+  and the associated `name_call_template()` returns a `krpc::CallTemplate<T>`, the call with no
+  object and no arguments. `Expression::call_with_arguments` takes the template.
+- **A `Call<T>` does the rest**, as a request builder ends in `send()`: `.stream()` and
+  `.stream_async()` add a stream, `.wait()` makes the call and blocks, and `IntoFuture` makes it
+  and awaits. A server side function takes it as an argument. A member that returns an event
+  returns an `EventCall`, with `.event()` and `.event_async()`, and has no template.
+- **A `name_stream` form per member was ruled out** (2026-12-04, over the C++ shape ruled on
+  2026-11-25). It doubled the methods on docs.rs, needed escapes such as `count__stream`, which
+  `non_snake_case` rejects, and had no async form.
 - **A setter has `set_name(v)`, `set_name_call(v)` and `set_name_call_template()`**, as C++ and
-  the [getter and setter forms](../issues/getter-setter-forms.md) have them, and no `_stream`
-  form. The rare setter stream goes through `client.add_stream(call)`, which
-  `test_property_setter` uses (ruled 2026-12-04).
+  the [getter and setter forms](../issues/getter-setter-forms.md) have them. A setter stream,
+  which `test_property_setter` uses, is `set_name_call(v).stream()`.
 - **A property** is a getter `name()` and a setter `set_name(v)`. Getters are plain `name()`, the
   Rust convention, not `krpc-client`'s `get_name()`.
 - **Arguments are borrowed** (ruled 2026-12-04): an object as `&Vessel`, a string as `&str`, a
@@ -144,17 +159,21 @@ let altitude = vessel.flight(Some(&frame))?.mean_altitude_stream()?;
   server applies the default: `vessel.flight(None)`. 95 of 3,208 procedures have defaults, 144
   arguments in all. Adding a defaulted parameter is then a breaking change to the stubs, as in
   C#, Java and C++. A `_with` builder per member with defaults was ruled out as a second API
-  style.
+  style, and `impl Into<Option<&T>>` as a generic parameter on every such member.
+- **A nullable parameter with a default is an `Option<Option<&T>>`** (ruled 2026-12-04): `None`
+  leaves it out, `Some(None)` sends null. No bundled service has one. A default of `null` on a
+  parameter that is not nullable is a plain `Option`, as omitting it sends the default.
 - **A static method is an associated function with the client first**:
-  `Orbit::reference_plane_direction(&client, &frame)`, and its forms take the client the same way.
+  `Orbit::reference_plane_direction(&client, &frame)`, and its `_call` form takes the client the
+  same way.
   `Orbit::bind(&client)` returns a struct whose methods leave the client out, the bound form C#,
   Java, C++ and Go have. A method on the service was ruled out, as Go ruled it out (ruled
   2026-12-04). `test_static_method_through_an_object_connection` is unsupported, as for Go.
 
 #### Blocking and async
 
-- **The client's own methods block, with `_async` forms**: `connect` and `connect_async`,
-  `Stream::get` and `get_async`, `Event::wait` and `wait_async`, `Expression::run` and
+- **The client's own methods block, with `_async` forms**: `Client::connect` and
+  `Client::connect_async`, as constructors are associated functions, `Stream::get` and `get_async`, `Event::wait` and `wait_async`, `Expression::run` and
   `run_async`, `Client::close` and `close_async`. Timed waits, `Stream::changed_timeout` and
   `Event::wait_timeout`, return whether the wait ended before the timeout. An async program wraps
   a wait in `tokio::time::timeout`.
@@ -169,11 +188,21 @@ let altitude = vessel.flight(Some(&frame))?.mean_altitude_stream()?;
   `Cancel` for its request, with no API change (ruled 2026-12-04).
 - **A `Client` is `Clone` and `Send + Sync`.** One reader task routes each response to its call by
   request id, so calls from many threads or tasks share the one connection.
+- **Every handle is `Send + Sync`**: the client, objects, `Stream<T>` for a `Send` value, `Event`
+  and `Call<T>`. Every future is `Send + 'static`, so `tokio::spawn` takes it.
+- **The async forms run on any executor.** The connection drives its own runtime, and a future
+  waits on a channel, so smol and async-std programs use them too.
+- **The docs mark each async method's cancel safety**, as tokio's do. `changed_async`,
+  `wait_async` and an awaited `Call<T>` are cancel safe: a dropped future loses no update and
+  sends no second request. `close_async` is not.
+- **`#[must_use]`** marks `Call<T>`, `Stream<T>`, `Event`, `Options`' builder methods and `bind`.
+  A stream dropped at once is removed at once, a silent mistake without it.
 
 #### Connection
 
 - **`Options` is a builder**: the name, the address and port (default `127.0.0.1:50000`),
-  `handshake_timeout` and `stall_timeout`. `connect`, `connect_async` and `connect_local` take it.
+  `handshake_timeout` and `stall_timeout`. It implements `Default`. `Client::connect`,
+  `connect_async` and `connect_local` take it.
 - **A timeout is an `Option<Duration>`** (ruled 2026-12-04). `Options::new()` holds the defaults,
   `Some(d)` sets one and `None` is no limit, as `TcpStream::set_read_timeout` takes it. A zero
   `Duration` is the argument error. A `Duration` cannot be negative or NaN, so those cases of the
@@ -205,6 +234,7 @@ generates them:
 | list, dictionary, set | `Vec<T>`, `HashMap<K, V>`, `HashSet<T>` |
 | nullable | `Option<T>` |
 | a `krpc.proto` message | its `krpc::schema` type |
+| call template | `krpc::CallTemplate<T>` |
 
 - **A tuple of one element type is an array** (ruled 2026-12-04, as Go): `[f64; 3]` for a vector,
   `[[f64; 3]; 2]` for a bounding box. An array indexes, iterates and destructures with
@@ -213,7 +243,8 @@ generates them:
 - **Enumerations are `#[non_exhaustive]`** (ruled 2026-12-04), so a service adding a value breaks
   no program, which matters once the KSP stubs release on their own train. A `match` takes a `_`
   arm. A value the enumeration does not declare is the encoding error, as the spec requires.
-  Structures are not `#[non_exhaustive]`, as a program builds them as arguments.
+  Structures are not `#[non_exhaustive]`, as a program builds them as arguments. A structure
+  derives `Default` when every field type has it, for `..Default::default()`.
 - **A flags enumeration is a `bitflags` struct** (ruled 2026-12-04), through `krpc`'s re-export:
   `|`, `&`, `contains` and `iter`. `from_bits` rejects an undeclared bit, which gives the encoding
   error.
@@ -234,12 +265,19 @@ generates them:
 
 The Rust section of [client-reserved-names.md](protocol/client-reserved-names.md):
 
+- **Types and enumeration values are in Rust's case** (ruled 2026-12-04): UpperCamelCase from
+  the shared word splitting, with an acronym as one word, as RFC 430 and clippy's
+  `upper_case_acronyms` expect. `KRPC` is `Krpc`, `UI` is `Ui`, `SASMode` is `SasMode` and
+  `CameraMode.IVA` is `CameraMode::Iva`. `docgen` writes the same names, so the reference matches
+  the code, and differs from the C#, C++ and Java pages.
 - **The generated code names every std type by its full path**, such as `::std::string::String`,
   as `TestService` declares classes named `String`, `None` and `Object`.
 - **A keyword takes a trailing `_`**, the shared rule: `type_`, `ref_`, `self_` (ruled
   2026-12-04). A raw identifier was ruled out: `self`, `super`, `crate` and `Self` cannot be raw,
   so it would need the trailing `_` as a second rule.
-- **A helper form that would meet another member's name takes `__`** in place of `_`, as in C++.
+- **A `_call` or `_call_template` form that would meet another member's name takes `__`** in
+  place of `_`, as in C++. Only a member named `FooCall` or `FooCallTemplate` beside `Foo` needs
+  it.
 - **Deprecated members carry `#[deprecated]`**, which rustc reports at each use. As for C++, the
   build compiles a file of uses with rustc (`rust_deprecation_signals`), and the testee reports
   the warnings it records.
@@ -289,17 +327,25 @@ if let Some(panel) = krpc::cast::<SolarPanel>(&part) {
 Profiles: `inheritance` passes. `test_deprecated_class_inherited_member` and
 `test_extension_member_of_a_base_class` are expected failures, as in C#, C++, Java and Go.
 
+The API guidelines keep `Deref` for smart pointers. `web-sys` sets the precedent for a class
+hierarchy, and the guide states the one limit: `Deref` converts a reference, never a collection,
+so a `Vec<SolarPanel>` takes `.into_iter().map(Into::into)` to become a `Vec<DeployablePart>`.
+There is no `DerefMut`.
+
 Ruled out: a trait per class, which doubles the generated API and needs a prelude import, and
 flattened copies, which leave Rust a client without inheritance.
 
 ### Streams and events
 
-- `Stream<T>` holds the latest value. `get()` returns it, and waits only until the first value
-  arrives. `changed()` waits for the next update. `rate`, `set_rate` and `remove` as elsewhere.
+- `Stream<T>` holds the latest value. `get()` returns a clone of it, and waits only until the
+  first value arrives. `borrow()` returns a read guard in place of a clone, as
+  `tokio::sync::watch::Receiver` has it, for a large value such as a `Vec<Part>`. `changed()`
+  waits for the next update. `rate`, `set_rate` and `remove` as elsewhere.
   The reader stores a rate as the server's response arrives, so of two sets the later one wins.
 - **`Stream<T>` implements `futures_core::Stream` with `Item = Result<T, krpc::Error>`** (ruled
   2026-12-04), so it is a `TryStream`, and `try_next()?` works. Each poll yields the latest value,
-  and a slow reader skips the values in between.
+  and a slow reader skips the values in between. The guide notes that `krpc::Stream` shares its
+  name with the `futures::Stream` trait, which a program imports under an alias.
 - **How a stream ends**, from the conformance tests:
 
   | End | `get` and `changed` from then on | Iteration |
@@ -319,13 +365,17 @@ flattened copies, which leave Rust a client without inheritance.
   before any later call. A block scope is the scoping construct.
 - A value that fails to decode is dropped, and the stream keeps its last value.
 
-The `futures_core::Stream` and the awaitable event come from the third-party `stayputnik` crate.
+The `futures_core::Stream` impl and the awaitable event are ideas from the third-party
+`stayputnik` crate, which the client does not depend on.
 
 ### Errors
 
-- **Errors are `Result<T, krpc::Error>`**, one `#[non_exhaustive]` enum: connection, server,
-  stream, encoding and argument errors. A server error carries the service, name, description and
-  stack trace.
+- **Errors are `krpc::Result<T>`, an alias of `Result<T, krpc::Error>`.** The error is one
+  `#[non_exhaustive]` enum: connection, server, stream, encoding and argument errors. Each
+  variant holds an opaque struct, `Error::Connection(ConnectionError)`, so fields can grow. A
+  server error carries the service, name, description and stack trace.
+- **`krpc::Error` implements `std::error::Error` and `Display`, and is `Send + Sync + 'static`**,
+  so `?` converts it into `anyhow::Error` and `Box<dyn Error>`. `source()` gives the cause.
 - **Each failure's error** (ruled 2026-12-04):
 
   | Failure | Error |
@@ -341,6 +391,9 @@ The `futures_core::Stream` and the awaitable event come from the third-party `st
   implementing the `Exception` trait. `Error::is` and `Error::downcast` match it by service and
   name, so no registry builds the error. Rust has no native error type for any mapped .NET
   exception, so each is its `KRPC` type, as in Go.
+- **An exception type's name ends in `Error`**, as `ParseIntError` does and as Go ruled: a
+  trailing `Exception` becomes `Error`, as in `InvalidOperationError`, and a name that does not
+  end in `Error` gains it.
 - A message leaves out `Service.Name:` for an exception with a type. Each module lists its
   exceptions for this, and the testee registers those of the test services.
 - **Every error is a `krpc::Error`**, so the enum cannot be the remote error type.
@@ -436,7 +489,8 @@ Milestone: `bazel build //client/rust/...` and its lint tests pass, hermetically
   API over the connection's runtime.
 - `clientgen rust`: one module per service, objects, class hierarchies, static methods and their
   bound form, enumerations, flags, structures, exceptions as server errors, each member with its
-  `_call` and `_call_template` forms. The type mapping and the names are shared with `docgen`.
+  `_call` and `_call_template` forms, and Rust's case for types. The type mapping and the names
+  are shared with `docgen`. The generated code reaches the runtime through `krpc::__private`.
   Goldens in `tools/krpctools/krpctools/test/`, and a `tools/krpctools` changelog entry.
 - `ConformanceService` and `TestService` stubs, and a Rust `dispatch` generator for the testee.
 - `client/rust/conformance/`: the testee, blocking, and its `async` feature for
@@ -450,8 +504,8 @@ Milestone: `bazel build //client/rust/...` and its lint tests pass, hermetically
 
 ### Phase 2: streams and events
 
-The `_stream` form of each member, `Stream<T>` as a `TryStream`, `Event`, stream rates, removal on
-drop, and the stream end table.
+`Call::stream` and `stream_async`, `Stream<T>` as a `TryStream` with `borrow`, `Event`, stream
+rates, removal on drop, and the stream end table.
 
 ### Phase 3: services and crate
 
@@ -511,6 +565,10 @@ for the released clients, so this waits for the first Rust release, in 0.9.
   `#[non_exhaustive]`, `bitflags`, `Debug` with the runtime class, `krpc::object_id`,
   `krpc::schema` and the `prost` re-export, setter forms, `Option<Duration>` timeouts, drop
   semantics, `is_closed`, `TryStream`, and the train at 0.9.0.
+- Then the rulings on Rust conventions: `_call` and `_call_template` only, with `Call::stream`;
+  Rust's case for types; `Option<Option<&T>>`; `CallTemplate<T>`; `krpc::__private` and the
+  `test-hooks` feature; `Client::connect`; the error trait impls and `...Error` names;
+  `#[must_use]`; `Stream::borrow`; kebab-case features; and `Default` on structures.
 - Phases 7 and 8.
 
 ### After 0.9
