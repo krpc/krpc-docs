@@ -585,11 +585,70 @@ the released clients, so this waits for the first Go release, in 0.9.
 
 ## Open items
 
-- Re-review each phase with `/simplify` and `/code-review`, now that class hierarchies are in
-  them.
 - Run the Go doc examples in game. The conventions review changed the phase 1 to 3 examples
   after their last run, and the phase 4 and 5 ones and `ClassHierarchy.go` have not run.
-- The Go tabs of the server side function examples in the user guide and tutorials, and the home
-  page's launch example.
+- The Go tabs of the server side function examples in the tutorials, and the home page's launch
+  example. The user guide has them.
 - Phase 6, then the PR, one for the whole branch.
 - WebSockets, and its library, are left until that transport is planned.
+
+## Skipped review findings
+
+The 2026-12-04 `/simplify` and `/code-review` passes, per phase and over the whole branch, left
+these as they are. Each is a candidate to revisit, with the reason it was left.
+
+Runtime (`client/go`):
+
+- `readMessage` reads each message with a syscall per read and four allocations, with no
+  buffered reader. Small next to a round trip.
+- A nullable nested value is copied a second time, to prefix its null flag.
+- A stream boxes each value into `any`, and `deliver` builds a scratch slice of listeners.
+  Removing either is a generic refactor of `streamState`.
+- `deliver` could hold the stream lock for less time. A restructure of the locking was judged
+  riskier than the gain.
+- `Stream.Close` and `Event.Close` wait for `KRPC.RemoveStream` with no time limit, as the doc
+  states. `Conn.Close` waits at most a second.
+- `krpc.Run` rebuilds the codec of each argument by reflection on every run. The value codec is
+  cached.
+- `krpc.AddEvent` fetches the function's value type, only to check that the function has no
+  parameters.
+- The list, set and dictionary decodes are written twice, in `codec.go` and `typecodec.go`. The
+  encodes share `encodeItems` and `encodeEntries`.
+- `errors.As` with `*ArgumentError` does not match an `ArgumentOutOfRangeError`, as the exception
+  types form no hierarchy. A design question.
+- The default host and port are literals, not named constants.
+
+Generator (`tools/krpctools`):
+
+- The module's package layout is encoded in three places, including `ROOT_SERVICES` in
+  `lang/go.py`, a copy of the game-less services in `tools/krpctools/services.bzl`. External
+  clientgen users need `ROOT_SERVICES`.
+- `GoLanguage.check_class_member` and `check_struct_field` live in `lang/go.py`, while
+  `_check_names` is in `clientgen/go.py`.
+- The generator writes gofmt's indentation by hand before gofmt runs.
+- `GO_MODULE` is defined twice, and the lists of services with events are kept by hand.
+- The C++ and Go generators each have their own name helpers.
+- C++, Java and C# each override `exception_alias` with the same native-exception fallback.
+- `clientgen_dispatch` takes a `services` flag that only Go sets. The formatter is looked up in
+  two places in `clientgen.bzl`.
+
+Testee (`client/go/conformance`):
+
+- The testee keeps two type tables, `codecs` and `functionTypes`, over one set of conversions.
+- The generated dispatch has two switches, `addStream<Svc>` and `call<Svc>`, that build the same
+  stream call.
+- `values.go` lists TestService's structures and enumerations by hand.
+- `deprecations/uses.go` is hand-written, where the dispatch generator could emit the procedure
+  lines.
+- The codecs have no native tests of their own beyond the conformance tests.
+
+Build and docs:
+
+- `testredirect.go` is compiled through `gotags`, which builds the Go SDK, the runtime and every
+  service package a second time for the doc examples. It also copies the LD_PRELOAD shim's port
+  list.
+- The deprecations driver type-checks the standard library and protobuf from source, where
+  export data would do for the packages outside kRPC.
+- `doc/sphinx_go` repeats the skeleton of the KSA gRPC Sphinx domain.
+- A member a deprecated class inherits is the base class's member, so its use carries no
+  deprecation (an expected failure). A generated forwarder on the derived class would carry it.
