@@ -143,6 +143,11 @@ let altitude = vessel.flight(Some(Some(&frame)))?.mean_altitude_call().stream()?
 - **Each member has two more forms** (ruled 2026-12-04): `name_call(...)` returns the `Call<T>`,
   and the associated `name_call_template()` returns a `krpc::CallTemplate<T>`, the call with no
   object and no arguments. `Expression::call_with_arguments` takes the template.
+- **A member that takes a call takes `&impl krpc::Procedure`** (ruled 2026-12-04), a sealed
+  trait of `Call<T>`, `EventCall` and `CallTemplate<T>`, as in
+  `Expression::call(&client, &vessel.flight_call(None))`. `Expression::call`,
+  `call_with_arguments` and `Krpc::add_stream` take it in place of a `schema::ProcedureCall`, so
+  the message of a call is `krpc::__private` only.
 - **A `Call<T>` does the rest**, as a request builder ends in `send()`: `.stream()` and
   `.stream_async()` add a stream, `.wait()` makes the call and blocks, and `IntoFuture` makes it
   and awaits. A server side function takes it as an argument. A member that returns an event
