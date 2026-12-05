@@ -1,11 +1,8 @@
 # Rust client
 
-**Status:** in progress. Phases 0 to 6 are built, before the 2026-12-04 design review. The stack
-rebases onto the Go client's branch, which builds on [inheritance](protocol/inheritance.md), and
-then takes the rulings of the two 2026-12-04 reviews, the second on Rust conventions: class
-hierarchies, the type mapping, flags, the member forms, Rust casing, the error and stream end
-tables, and drop semantics. Each phase then has its `/simplify` and `/code-review` pass. The
-phases go up as one PR. `krpc-rust` 0.1.0 was published to crates.io by hand on 2026-11-25, to
+**Status:** in progress. Phases 0 to 6 are built on the Go client's branch, which builds on
+[inheritance](protocol/inheritance.md). They follow the rulings of the two 2026-12-04 reviews, and
+each phase has had its `/simplify` and `/code-review` pass. The phases go up as one PR. `krpc-rust` 0.1.0 was published to crates.io by hand on 2026-11-25, to
 hold the name. [Open items](#open-items) lists what remains.
 
 ## Goal
@@ -198,8 +195,10 @@ let altitude = vessel.flight(Some(Some(&frame)))?.mean_altitude_call().stream()?
   request id, so calls from many threads or tasks share the one connection.
 - **Every handle is `Send + Sync`**: the client, objects, `Stream<T>` for a `Send + Sync` value, `Event`
   and `Call<T>`. Every future is `Send + 'static`, so `tokio::spawn` takes it.
-- **The async forms run on any executor.** The connection drives its own runtime, and a future
-  waits on a channel, so smol and async-std programs use them too.
+- **The async forms run on any executor.** A future waits on a channel, so smol and async-std
+  programs use them too. `connect_async` runs the connection on the caller's tokio runtime, or on
+  a thread of its own when awaited on another executor. When the caller's runtime shuts down,
+  every call fails with a connection error.
 - **The docs mark each async method's cancel safety**, as tokio's do. `changed_async`,
   `wait_async` and an awaited `Call<T>` are cancel safe: a dropped future loses no update and
   sends no second request. So is `close_async` (ruled 2026-12-04): the close runs as a task on
@@ -449,8 +448,8 @@ The `futures_core::Stream` impl and the awaitable event are ideas from the third
 - **The user guide, tutorials and home page get Rust tabs in 0.9**, as Go's do (ruled
   2026-12-04), and the examples run in game with the other languages.
 - The in-game doc tests move a connection with `LD_PRELOAD` over libc's `connect`. tokio calls
-  it, and a Rust binary links glibc dynamically, so the Rust examples need no build tag. The first
-  in-game run checks this.
+  it, and a Rust binary links glibc dynamically, so the Rust examples need no build tag. The
+  in-game runs on 2026-12-05 confirm it.
 
 ## What Rust leaves out
 
@@ -481,17 +480,17 @@ add and an event's unseen firing at close.
 | | Phase | Adds | Conformance profiles |
 | --- | --- | --- | --- |
 | ✅ | 0 | Toolchain: `rules_rust`, `crate_universe`, prost code for `krpc.proto`, lint targets, a CI job | — |
-| 🚧 | 1 | Calls: the runtime, TCP/IP and local sockets, the blocking API and its async forms, class hierarchies, static methods, a Rust target in `clientgen`, both testees, deprecation signals, object ordering | `core`, `defaults`, `skipped-arguments`, `connections`, `inheritance`, `concurrency`, `bound-classes`, `ordering`, `tcpip`, `localsocket` |
-| 🚧 | 2 | Streams and events | `streams`, `events` |
-| 🚧 | 3 | Stubs for every bundled service, the assembled crate, the release train | — |
-| 🚧 | 4 | Error types | `error-types` |
+| ✅ | 1 | Calls: the runtime, TCP/IP and local sockets, the blocking API and its async forms, class hierarchies, static methods, a Rust target in `clientgen`, both testees, deprecation signals, object ordering | `core`, `defaults`, `skipped-arguments`, `connections`, `inheritance`, `concurrency`, `bound-classes`, `ordering`, `tcpip`, `localsocket` |
+| ✅ | 2 | Streams and events | `streams`, `events` |
+| ✅ | 3 | Stubs for every bundled service, the assembled crate, the release train | — |
+| ✅ | 4 | Error types | `error-types` |
 | ✅ | 5 | Server side functions with the `KRPC.Expression` API | `functions`, `function-types` |
-| 🚧 | 6 | `docgen` for Rust, the guide, design page, API reference, user guide and tutorial examples, in game | — |
+| ✅ | 6 | `docgen` for Rust, the guide, design page, API reference, user guide and tutorial examples, in game | — |
 | ⬜ | 7 | Release: the publish step, CI artifact, offline crate test, Windows and macOS CI, then the PR | — |
 | ⬜ | 8 | kRPC for KSA: `KSA` stubs, guide page, launch example | — |
 | ⬜ | later | WebSockets, Serial IO, benchmarks, coverage | `websockets`, `serialio` |
 
-✅ built, not yet submitted · 🚧 built, the 2026-12-04 rulings to apply · ⬜ not started
+✅ built, not yet submitted · ⬜ not started
 
 ### Phase 0: toolchain
 
@@ -582,15 +581,6 @@ for the released clients, so this waits for the first Rust release, in 0.9.
 
 ## Open items
 
-- Rebase the stack onto the Go client's branch, then apply the 2026-12-04 rulings: class
-  hierarchies, static methods and `bind`, arrays for tuples, borrowed arguments,
-  `#[non_exhaustive]`, `bitflags`, `Debug` with the runtime class, `krpc::object_id`,
-  `krpc::schema` and the `prost` re-export, setter forms, `Option<Duration>` timeouts, drop
-  semantics, `is_closed`, `TryStream`, and the train at 0.9.0.
-- Then the rulings on Rust conventions: `_call` and `_call_template` only, with `Call::stream`;
-  Rust's case for types; `Option<Option<&T>>`; `CallTemplate<T>`; `krpc::__private` and the
-  `test-hooks` feature; `Client::connect`; the error trait impls and `...Error` names;
-  `#[must_use]`; `Stream::borrow`; kebab-case features; and `Default` on structures.
 - Phases 7 and 8.
 
 ### After 0.9
