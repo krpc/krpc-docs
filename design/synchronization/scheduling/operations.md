@@ -1,7 +1,8 @@
 # Operations
 
-**Status:** proposal, 2026-11-24, not started. Planned for 0.9 with no protocol change, as PR 0 of
-the scheduling work; `Procedure.operation`, overtakeable requests and `Cancel` are in 1.0.
+**Status:** in progress. PR 0 built 2026-12-05, not yet opened, with no protocol change.
+`Procedure.operation`, its docgen and clientgen notes, overtakeable requests and `Cancel` are in 1.0.
+See [As built in PR 0](#as-built-in-pr-0).
 Replaces `YieldException` for procedures that span several ticks. Revises D32 to D35 in the
 [scheduling index](README.md#decisions), as D36 to D41. The survey behind it is
 [analysis/yielding-calls.md](../../../analysis/yielding-calls.md).
@@ -213,10 +214,31 @@ In the [work table](README.md#work):
 
 | PR | Content |
 | --- | --- |
-| 0 | `Operation<T>`, `Step`, the core runner, plain-call waiting, `NotReadyException`, the scanner and `Procedure.operation`. Every yielding procedure moved to an operation, each with a test that waits. `YieldException` removed. docgen and clientgen notes |
-| 5 | Overtakeable requests, `Response.tick` and `phase`, `Cancel` for an overtakeable request, `ServerStatistics.Operations` |
+| 0 | `Operation<T>`, `Step`, the core runner, plain-call waiting, `NotReadyException`, the scanner. Every yielding procedure moved to an operation, each with a test that waits. `YieldException` removed |
+| 5 | `Procedure.operation`, with docgen and clientgen notes. Overtakeable requests, `Response.tick` and `phase`, `Cancel` for an overtakeable request, `ServerStatistics.Operations` |
 | 10 | Clients with streams: `submit` with overtakeable requests and `Cancel` (D40). Conformance tests |
 | 11 | Functions starting operations (D41): `Expression.Start`, `RunFunction` completing with its operations, the refusal in streams and events, Python `krpc.start` and C# `Function.Start` |
+
+## As built in PR 0
+
+Where PR 0 departs from the design above, or settles what it left open:
+
+* **No phases yet.** There is no `Step.Phase`. A tick is a server update in which the game is not
+  paused, until PR 1 adds the tick counter. `Step.Next` resumes in the next update, paused or not.
+* **Batch order is unchanged.** A request's later calls still run in the first update, behind a
+  waiting call. D32 comes with PR 2.
+* **Iterators are `IEnumerable<Step>`**, so helpers compose with `foreach`. `Operation.Of` takes
+  one, or a `params Step[]`.
+* **`Step.Until (condition, timeoutTicks, message)`** fails with `TimeoutException` and the message.
+  Waits that failed with `InvalidOperationException` before now time out with `TimeoutException`.
+* **Streams refuse an operation** when added. **Functions refuse one** when built.
+* **`NotReadyException`**: a plain call retries the procedure each update up to the tick limit, then
+  fails with `TimeoutException`. A stream holds its last value. In a function it is an error, which
+  only a catch-all handler catches.
+* **A failure in a `finally`** run by a disconnect is logged.
+* **KSP `WarpTo`** stops the warp in a `finally`, so a disconnect stops it.
+* **KSA waits** keep their limits in server updates, through `Waits.Until` and `Waits.UntilOrFail`.
+* **MechJeb** has a service class named `Operation`, so its service qualifies the name.
 
 ## Open Questions
 

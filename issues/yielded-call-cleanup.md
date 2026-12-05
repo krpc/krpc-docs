@@ -1,5 +1,9 @@
 # Release what a yielded call holds when its client disconnects
 
+**Status:** fixed by PR 0 of the scheduling work, built 2026-12-05 and not yet opened.
+`ScanSat.Map` destroys its map in a `finally`, which a disconnect runs. `//core:test` covers the
+drop, and `test_scansat.py` the disconnect during a render.
+
 A procedure that yields keeps its state in the continuation it throws. `Core` drops a
 continuation whose client has disconnected (`ExecuteRequests` in `core/src/Core.Update.cs`), and the procedure has no hook to run on that drop. A continuation that
 holds a game resource leaks it.

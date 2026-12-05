@@ -195,13 +195,13 @@ no deprecation.
 
 | PR | Work | Needs |
 | --- | --- | --- |
-| 0 | Operations (D36, D37, D39): `Operation<T>`, `Step`, the core runner, plain calls waiting, `NotReadyException`, the scanner and `Procedure.operation`. Every yielding procedure moved to an operation, each with a test that waits, `ScanSat.Map` cleanup in `finally`. `YieldException` removed. docgen and clientgen notes | — |
+| 0 | Operations (D36, D37, D39): `Operation<T>`, `Step`, the core runner, plain calls waiting, `NotReadyException`, the scanner. Every yielding procedure moved to an operation, each with a test that waits, `ScanSat.Map` cleanup in `finally`. `YieldException` removed. A tick is an unpaused server update until PR 1. Built 2026-12-05 ([operations.md](operations.md#as-built-in-pr-0)) | — |
 | 1 | Tick numbers and the enum: `TickPhase`, the tick counter from game start, `CurrentTick`, `CurrentPhase`, `StreamUpdate.tick` and `.phase` | — |
 | 2 | Phases in core and KSP: the scheduler run per phase, a request stopping at a waiting call (D32), operation steps placed as D33 and D37 give, the KSP hooks, ticks only in simulation scenes, `Paused` and `Update`, the order within a phase (streams before calls), budgets and waits only at `BeforeInput` and `Paused`, connection handling at the start, `CallsWhilePaused` and the exemption flag, `PauseServerWithGame` removed | 1 |
 | 3 | Phases in KSA: the new hooks on `ApplyClothSolvers` and `PrepareVehicleWorkers`, `Update` for the editor and menu | 2 |
 | 3b | Procedure phases (D35): the `Phases` flags, `Procedure.phases`, the unsupported phase error, streams and reverse streams refusing a mismatch, docgen and clientgen notes, `PilotInput` declared. The in-game sweep of the act-then-wait procedures at every phase, on KSP and KSA, with a restriction or a deferral for each failure | 2, 3 |
 | 4 | Stream settings: `phases` and `rate` on the add procedures, `SetStreamPhase`, streams at several phases | 2 |
-| 5 | `WaitForPhase` and holds at a phase. `HoldTick` and `NextTick` removed, their docs, examples and tests moved. Overtakeable requests, `Response.tick` and `phase`, `Cancel` for an overtakeable request, `ServerStatistics.Operations` (D38) | 0, 2 |
+| 5 | `Procedure.operation`, with docgen and clientgen notes. `WaitForPhase` and holds at a phase. `HoldTick` and `NextTick` removed, their docs, examples and tests moved. Overtakeable requests, `Response.tick` and `phase`, `Cancel` for an overtakeable request, `ServerStatistics.Operations` (D38) | 0, 2 |
 | 6 | SpaceCenter: `AutoPilot.Phase` in place of `UpdateMode`, and `PilotInput` | 2 |
 | 7 | Reverse streams on the server: the message, `AddReverseStream`, `AddReverseFunctionStream`, `ServerStatistics.ReverseStreams`, refusing operations | 0, 4 |
 | 8 | Clients with streams (Python, C#, Java, JavaScript, C++): stream settings as D24 gives them, `tick` and `phase` beside each value, and the reader rule. Conformance tests | 1, 4 |
