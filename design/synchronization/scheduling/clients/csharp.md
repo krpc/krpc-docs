@@ -248,10 +248,10 @@ foreach (var tick in conn.Ticks (TickPhase.AfterInput, hold: true)) {
 }
 ```
 
-* `Submit` returns a `Call<T>`, a `Task`-like future with `Task`, `Result`, `IsCompleted`,
+* `Submit` returns a `Future<T>`, a `Task`-like future with `Task`, `Result`, `IsCompleted`,
   `Wait ()` and `Cancel ()`. Its `GetAwaiter ()` makes it awaitable. A method with no value returns
-  a `Call`. `Task<T>` cannot be derived from with its own completion, hence the wrapper.
-* `Call.Cancel ()` stops an operation, and returns `false` for a plain call. `Call.Sample` gives
+  a `Future`. `Task<T>` cannot be derived from with its own completion, hence the wrapper.
+* `Future.Cancel ()` stops an operation, and returns `false` for a plain call. `Future.Sample` gives
   the value with the tick and phase where the call completed.
 * `Submit` takes an optional `CancellationToken`, which calls `Cancel ()`. A plain call ignores it,
   as the server has no cancel for one.
@@ -259,7 +259,7 @@ foreach (var tick in conn.Ticks (TickPhase.AfterInput, hold: true)) {
   user code never runs on the receive thread.
 * Later, as Python's asyncio work: generated `Async` twins, `ActivateNextStageAsync ()` and
   `GetMeanAltitudeAsync ()`, the C# convention for a non-blocking call. They go through `Submit`,
-  and return the same `Call<T>`, so adding them breaks nothing.
+  and return the same `Future<T>`, so adding them breaks nothing.
 * The twins cover a subset of `Submit`: the common call, in the usual C# syntax. Batches,
   compiled functions and fire-and-forget stay on `Submit`.
 * `Submit` of a compiled function runs it once, as `Run` does, without waiting:
@@ -296,13 +296,13 @@ batch.Send (noResponse: true);
 `Submit` with `noResponse: true` returns null. The futures of a batch sent that way are never
 completed. The rest is as in [Python](python.md#9-fire-and-forget).
 
-The `Async` twins (section 7) take no `noResponse`. A twin returns a `Call<T>` to await, and a
+The `Async` twins (section 7) take no `noResponse`. A twin returns a `Future<T>` to await, and a
 fire-and-forget call returns none. A parameter on every twin would also sit among the procedure's
 own optional parameters. Fire-and-forget goes through `Submit`.
 
 ## 10. Async Integration
 
-`Submit` returns an awaitable `Call<T>`, with its `Task` for `Task.WhenAll`, so `async` code needs no further design:
+`Submit` returns an awaitable `Future<T>`, with its `Task` for `Task.WhenAll`, so `async` code needs no further design:
 
 ```csharp
 var alt = await conn.Submit (() => flight.MeanAltitude);

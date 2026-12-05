@@ -133,11 +133,16 @@ Each has a stream form that takes a call as data, and maps `submit` onto its nat
 
 | Client | Existing form | `submit` | Batch |
 | --- | --- | --- | --- |
-| C# | `AddStream(() => flight.MeanAltitude)`, `GetCall` | `Submit(() => flight.MeanAltitude)` returns an awaitable `Call<T>` ([C#](clients/csharp.md#7-submit-and-futures)). Setters: `Submit(() => control.Pitch, 0.1f)`, through the property's `RPCSetterAttribute` ([C#](clients/csharp.md)). Continuations run asynchronously | `conn.NewBatch()` with the same `Submit` overloads, then `Send()` |
-| Java | `addStream(flight, "getMeanAltitude")`, `getCall` | `submit(...)` returns `CompletableFuture<T>`, completed on the dispatcher | `conn.newBatch()` |
-| C++ | Generated `mean_altitude_call()`, `set_mean_altitude_call(v)` | `client.submit<T>(call)` returns `std::future<T>` | `krpc::Batch` over `build_call`. `Client::invoke(schema::Request)` already takes several calls |
+| C# | `AddStream(() => flight.MeanAltitude)`, `GetCall` | `Submit(() => flight.MeanAltitude)` returns an awaitable `Future<T>` ([C#](clients/csharp.md#7-submit-and-futures)). Setters: `Submit(() => control.Pitch, 0.1f)`, through the property's `RPCSetterAttribute` ([C#](clients/csharp.md)). Continuations run asynchronously | `conn.NewBatch()` with the same `Submit` overloads, then `Send()` |
+| Java | `addStream(flight, "getMeanAltitude")`, `getCall` | `submit(...)` returns a `Future<T>`, a `CompletableFuture<T>` completed on the dispatcher | `conn.newBatch()` |
+| C++ | Generated `mean_altitude_call()`, `set_mean_altitude_call(v)` | `call.submit()` returns a `krpc::Future<T>` ([C++](clients/cpp.md#7-submit-and-futures)) | `krpc::Batch` over `build_call`. `Client::invoke(schema::Request)` already takes several calls |
 | Lua | Dynamic | `conn:submit(...)` returns a handle with `:result()`, which reads until its id | `conn:batch()` |
 | cnano | Generated call builders | None. The client is single threaded | `krpc_invoke_batch(conn, calls, results, n)`. Raise the `calls` and `results` capacities in `client/cnano/src/krpc.options`; `krpc.c` hard-codes one call |
+
+A client's own future type is named `Future` (ruled 2026-12-05). In C++, Go and Rust, `Call` is
+the call before it is sent, the value their generated `_call` forms return, so the call in
+flight is a separate type. C++ sends one with `Call<T>::submit()`. Rust's awaited `Call<T>`
+becomes a future through `IntoFuture`. Python returns a `concurrent.futures.Future`.
 
 ## Documentation
 

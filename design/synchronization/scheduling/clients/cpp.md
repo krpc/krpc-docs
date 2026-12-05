@@ -63,7 +63,7 @@ auto landed = krpc::add_event(settings, is_landed);
   setters. C++17 has no designated initializers.
 * `Call<T>::stream()` takes no settings. `add_stream`, `add_event` and `add_reverse_stream` take
   the settings first.
-* `add_stream` and `submit` take the type from the `Call<T>`. A `_call_template` carries no type,
+* `add_stream` takes the type from the `Call<T>`. A `_call_template` carries no type,
   so `add_reverse_stream` takes the update types as template arguments, checked against the
   procedure's when the stream is added.
 * `add_event` ignores `changes_only`. `changes_only(false)` sends an update every evaluation
@@ -215,18 +215,18 @@ A manual auto-pilot, `set_phase(KRPC::TickPhase::none)`, computes when the loop 
 
 ## 7. `submit` and Futures
 
-1.0 (D40). `krpc::submit` takes the `_call` form, as `add_stream` does:
+1.0 (D40). `Call<T>::submit()` sends a call without waiting, as `stream()` adds a stream:
 
 ```cpp
-krpc::Future<double> alt = krpc::submit(flight.mean_altitude_call());
-krpc::submit(control.set_pitch_call(0.1f));
+krpc::Future<double> alt = flight.mean_altitude_call().submit();
+control.set_pitch_call(0.1f).submit();
 std::cout << alt.get() << std::endl;
 ```
 
 `submit` of an operation starts it ([operations.md](../operations.md)):
 
 ```cpp
-auto staged = krpc::submit(control.activate_next_stage_call());
+auto staged = control.activate_next_stage_call().submit();
 for (uint64_t tick : krpc::ticks(conn, KRPC::TickPhase::after_input,
                                  krpc::hold)) {
   steer();
@@ -240,7 +240,8 @@ auto new_vessels = staged.get();
   `Future` is the client's own. `future()` gives a `std::shared_future<T>` for code that takes one.
 * `cancel()` stops an operation, and returns false for a plain call, as the server has no cancel
   for one. `sample()` gives the value with the tick and phase where the call completed.
-* `T` is the type of the `Call<T>` passed to `submit`.
+* `Call<T>` is the call before it is sent, and `Future<T>` the call in flight. A `Call<T>` can be
+  copied and reused, and each `submit()` sends it again, so the two are separate types.
 * `krpc::submit<T>(function, args...)` runs a compiled function once, as `run` does, without
   waiting.
 * A `Future` destroyed before it completes leaves the call running.
@@ -269,7 +270,7 @@ An update inside a batch, and the rule against nesting, are as in [Python](pytho
 After the split. A tag leads, as the settings do:
 
 ```cpp
-krpc::submit(krpc::no_response, control.set_pitch_call(0.1f));
+control.set_pitch_call(0.1f).submit(krpc::no_response);
 batch.send(krpc::no_response);
 ```
 
@@ -284,11 +285,11 @@ adapts them:
 
 | An async program needs | Built from | Gap |
 | --- | --- | --- |
-| A call that does not block | `submit` | None |
+| A call that does not block | `Call<T>::submit` | None |
 | A write with no reply | Reverse stream `update`, `no_response` | None |
 | Awaiting a stream's next value | `add_sample_callback` | No future-returning helper |
 | Awaiting an event | `Event::wait()` blocks. `add_callback` | No future-returning helper |
-| A lockstep loop | `wait_for_phase_call` through `submit` | None |
+| A lockstep loop | `wait_for_phase_call(...).submit()` | None |
 | Cancelling | `Future::cancel` | Plain calls run on |
 | Connecting | `krpc::connect`, which blocks | `std::async` works |
 | Coroutines | `Future<T>` | No awaiter. C++20 coroutines need a runtime the client does not pick |
@@ -304,5 +305,6 @@ arguments checked when the call or stream is added. A destroyed handle leaves it
 running, revisited in [cpp-handle-destruction.md](../../../../issues/cpp-handle-destruction.md).
 
 2026-12-05: the `_call` form returns a typed `krpc::Call<T>`
-([cpp-stream-on-call.md](../../../../issues/cpp-stream-on-call.md)). `add_stream`, `submit` and
-`batch.submit` take the type from it, and the future `submit` returns is `krpc::Future<T>`.
+([cpp-stream-on-call.md](../../../../issues/cpp-stream-on-call.md)). `add_stream` and
+`batch.submit` take the type from it. `Call<T>::submit()` sends a call and returns a
+`krpc::Future<T>`, a separate type from the unsent call, as in Rust.

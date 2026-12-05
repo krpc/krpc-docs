@@ -209,7 +209,7 @@ A manual auto-pilot, `setPhase(TickPhase.NONE)`, computes when the loop calls `u
 arguments as `addStream`:
 
 ```java
-Call<Double> alt = connection.submit(flight, "getMeanAltitude");
+Future<Double> alt = connection.submit(flight, "getMeanAltitude");
 connection.submit(control, "setPitch", 0.1f);
 System.out.println(alt.join());
 ```
@@ -217,7 +217,7 @@ System.out.println(alt.join());
 `submit` of an operation starts it ([operations.md](../operations.md)):
 
 ```java
-Call<List<Vessel>> staged =
+Future<List<Vessel>> staged =
     connection.submit(control, "activateNextStage");
 try (Ticks ticks = connection.ticks(TickPhase.AFTER_INPUT, true)) {
   for (long tick : ticks) {
@@ -228,8 +228,9 @@ try (Ticks ticks = connection.ticks(TickPhase.AFTER_INPUT, true)) {
 }
 ```
 
-* `Call<T>` extends `CompletableFuture<T>`, so `thenApply`, `allOf` and `join` work as usual. A
-  method with no value gives a `Call<Void>`.
+* `Future<T>` extends `CompletableFuture<T>`, so `thenApply`, `allOf` and `join` work as usual. A
+  method with no value gives a `Future<Void>`. It shares its simple name with
+  `java.util.concurrent.Future`, so a program that uses both writes one in full.
 * `cancel(boolean)` is overridden to stop an operation, and returns `false` for a plain call, as
   the server has no cancel for one. `getSample()` gives the value with the tick and phase where
   the call completed.
@@ -238,7 +239,7 @@ try (Ticks ticks = connection.ticks(TickPhase.AFTER_INPUT, true)) {
 * `submit(function, args...)` runs a compiled function once, as `run` does, without waiting.
 * Later, as Python's asyncio and C#'s `Async` twins: a generated async view on each class, as
   gRPC's future stubs and Lettuce's `async()` have. `flight.async().getMeanAltitude()` and
-  `control.async().activateNextStage()` go through `submit` and return the same `Call<T>`, typed
+  `control.async().activateNextStage()` go through `submit` and return the same `Future<T>`, typed
   and with the stub's method names.
 * The views cover a subset of `submit`: the common call, checked at compile time. Batches,
   compiled functions and fire-and-forget stay on `submit`.
@@ -249,7 +250,7 @@ After the split. A batch sends its calls in one request:
 
 ```java
 Batch batch = connection.newBatch(TickPhase.AFTER_INPUT);
-Call<Double> alt = batch.submit(flight, "getMeanAltitude");
+Future<Double> alt = batch.submit(flight, "getMeanAltitude");
 batch.submit(control, "setPitch", 0.1f);
 batch.send();
 System.out.println(alt.join());
@@ -276,7 +277,7 @@ rest is as in [Python](python.md#9-fire-and-forget).
 
 ## 10. Async Integration
 
-`Call<T>` is a `CompletableFuture<T>`, so asynchronous Java needs no further design:
+`Future<T>` is a `CompletableFuture<T>`, so asynchronous Java needs no further design:
 
 ```java
 connection.submit(flight, "getMeanAltitude")
@@ -290,7 +291,7 @@ connection.submit(flight, "getMeanAltitude")
 | Awaiting a stream's next value | `addSampleCallback`, completing a `CompletableFuture` | No helper yet |
 | Awaiting an event | `Event.waitFor()` blocks. `addCallback` completes a `CompletableFuture` | No helper yet |
 | A lockstep loop | `waitForPhase` through `submit`, `releaseTick` in a `finally` | None |
-| Cancelling | `Call.cancel` | Plain calls run on |
+| Cancelling | `Future.cancel` | Plain calls run on |
 | Connecting | `Connection.newInstance`, which blocks | `supplyAsync` works |
 | A typed call by method | `submit(obj, "name", ...)` | Generated `async()` views, later (section 7) |
 | Virtual threads | The blocking API on a virtual thread | None, on Java 21. The client targets 17 |

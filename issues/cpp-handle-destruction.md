@@ -14,7 +14,7 @@ or the connection closes. The scheduling constructs follow it
 ```
 
 * A `ReverseStream` left running keeps applying its last update at its phases.
-* A `Call` destroyed before it completes leaves the call or operation running, and its result is
+* A `Future` destroyed before it completes leaves the call or operation running, and its result is
   dropped.
 
 RAII would remove the stream, and cancel an operation, when the last copy is destroyed. That

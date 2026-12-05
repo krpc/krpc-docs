@@ -221,7 +221,7 @@ for await (const tick of conn.ticks(TickPhase.afterInput, { hold: true })) {
 const newVessels = await staged;
 ```
 
-* `submit` returns a `Call<T>`, a `Promise<T>` subclass with `cancel()`, `settled` and `sample`.
+* `submit` returns a `Future<T>`, a `Promise<T>` subclass with `cancel()`, `settled` and `sample`.
   `cancel()` stops an operation ([operations.md](../operations.md)), and does nothing for a plain
   call, as the server has no cancel for one. `sample` gives the value with the tick and phase where
   the call completed.
@@ -273,7 +273,7 @@ The client is asynchronous already, so this section is a check:
 | Awaiting a stream's next value | `stream.wait()` | None |
 | Awaiting an event | `event.wait()` | None |
 | A lockstep loop | `waitForPhase`, `releaseTick` in a `finally` | `for await` helper later (section 4) |
-| Cancelling | `Call.cancel`, an `AbortSignal` | Plain calls run on |
+| Cancelling | `Future.cancel`, an `AbortSignal` | Plain calls run on |
 | Connecting | `connect()` | None |
 
 ## Settled
