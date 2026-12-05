@@ -1,6 +1,6 @@
 # Getter and setter forms in every client
 
-Status: proposal. Python and C# land before the synchronization work, so `submit` and reverse streams adopt the forms as they arrive. Java's method references come after it.
+Status: proposal. Python and C# land before the synchronization work, so `submit` and reverse streams adopt the forms as they arrive. Java's method references come after it. Go and Rust, still unmerged, settle their forms in their own designs; Go's setter call form waits for tick control (gap 5).
 
 Each client takes a getter or setter call in one preferred form, used in the docs, and at most one alternative form. The same form works in every construct that takes a call: `add_stream`, `add_event`, `get_call`, `submit`, `batch.submit` and `add_reverse_stream`, as each client spells them.
 
@@ -11,7 +11,7 @@ The clients fall into three families, set by what the language can read at run t
 | Family | Clients | A call is |
 | --- | --- | --- |
 | Lambda | Python, C#, JavaScript | A lambda of one call, read by the client and never run remotely |
-| Generated call form | C++, C-nano | A generated `_call` function per procedure, taking the arguments |
+| Generated call form | C++, C-nano, Go, Rust | A generated `_call` function per procedure, taking the arguments. Go names it `<Member>Call` |
 | Stub and arguments | Lua, Java | The procedure, or its name, then the object and the arguments |
 
 **Preferred forms, the target of this issue.** Bold cells are new work here.
@@ -25,6 +25,8 @@ The clients fall into three families, set by what the language can read at run t
 | C-nano | `krpc_SpaceCenter_Flight_MeanAltitude_call(&call, flight)` | `krpc_SpaceCenter_Control_set_Pitch_call(&call, control, 0.1f)` | None, no reverse streams | `_call_template` |
 | Lua | `Flight.get_mean_altitude, flight` | `Control.set_pitch, control, 0.1` | None, no streams | `Engine.get_has_fuel` |
 | Java | `flight, "getMeanAltitude"`; **`flight::getMeanAltitude`** later | `control, "setPitch", 0.1f`; **`control::setPitch, 0.1f`** later | `control, "setPitch"`; **`control::setPitch`** later | `Engine.class, "getHasFuel"` |
+| Go | `flight.MeanAltitudeCall()` | None: setters have no `Call` form (gap 5) | Decided with tick control (gap 6) | `spacecenter.EngineHasFuelTemplate()` |
+| Rust | `flight.mean_altitude_call()` | `control.set_pitch_call(0.1)` | Decided with tick control (gap 6) | `Engine::has_fuel_call_template()` |
 
 **Alternatives that stay supported**, each sending the same procedure call:
 
@@ -41,14 +43,16 @@ The other clients have one form each.
 * A property and a method take the same form. A setter is the getter's form plus a value, or the client's own setter stub.
 * The form names the property in code where the language allows it. A string name is the alternative, never the preferred form, except in Java until references land.
 * A form that cannot be read as one call falls back to a server side function, or fails with an error that names the preferred form. It never silently makes a different call.
-* No client generates a function per construct, such as `pitch_submit` or `SetPitchReverseStream`. The call form is the one generated helper.
+* No client generates a function per construct, such as `pitch_submit` or `SetPitchReverseStream`. The call form is the one generated helper. Rust ruled out a `_stream` form on these grounds, and streams a call with `.stream()`.
 
 ## Gaps found
 
 1. **C# setter templates take only a string.** `GetSetCallTemplate<T> (nameof (...))` is the only form, while the getter template takes `(Engine e) => e.HasFuel`. Add `GetSetCallTemplate ((Control c) => c.Pitch)`, so a setter template matches the setter call.
 2. **Open question: C#'s setter call reads like a getter.** `GetCall (() => control.Pitch, 0.1f)` differs from the getter only by the value. In `Submit` and `AddReverseStream` the construct says it is a set. In `GetCall` it does not. Recommendation: name it `GetSetCall`, to match `GetSetCallTemplate`, and keep the plain overload for `Submit` and `batch.Submit`.
 3. **Python setter templates take only `setattr`.** A template has no instance to assign to, so neither a lambda nor a `def` applies. Leave it as the one string form.
-4. **The docs use the old Python form.** `python.rst` and `Streaming4.py` show `getattr`. The Python work below switches them.
+4. **The docs use the old Python form.** `python.rst` shows `getattr` in its streaming section and in the reference for `add_stream` and `get_call_template`. Ten examples use it, among them `Streaming4.py`, `Event.py`, `Callbacks.py` and the server side function and streams user guide scripts. The Python work below switches them.
+5. **Go setters have no `Call` form** (ruled 2026-12-04, for streams). A setter has only `SetPitch(ctx, v)` and its template. `Submit` and reverse streams will need a setter call, so the Go page of the tick control work adds `SetPitchCall(v)`, a `krpc.Call[struct{}]`, as Rust's `set_pitch_call(v)`.
+6. **Go and Rust have no page in [scheduling/clients/](../design/synchronization/scheduling/clients/README.md).** Their `submit` and reverse stream forms are decided there. `rust-client.md` already lists `scheduling/clients/rust.md` as tick control work.
 
 ## Python: a lambda of one call is a procedure call
 
@@ -64,7 +68,7 @@ Make a lambda that is one remote call compile on the client into the same `Proce
 
 **Recognized**, from the lambda's AST, which `functioncompiler.py` already parses:
 
-* `<name>.<property>`, where `<name>` is a captured remote object or service: `lambda: flight.mean_altitude`, `lambda: conn.space_center.ut`.
+* `<name>.<property>`, where `<name>` is a captured remote object or service: `lambda: flight.mean_altitude`. A service read through a captured connection counts as one name: `lambda: conn.space_center.ut`.
 * `<name>.<method>(<args>)`, each argument a plain read, a constant or a captured name. `_is_a_plain_read` already checks for one.
 
 Anything else stays a compiled function. `lambda: vessel.flight().mean_altitude` makes two calls, and keeps running `flight()` on every evaluation.
@@ -124,6 +128,22 @@ var call = Connection.GetCall (() => vessel.Control.Pitch, 0.1f);
 3. The lambda form of `GetSetCallTemplate`.
 4. Native tests of each form in each construct, and of a property with no setter RPC.
 5. `Submit`, `batch.Submit` and `AddReverseStream` take the same forms when the synchronization work adds them.
+
+## Go and Rust: generated call forms
+
+Both clients are unmerged, and their designs settle the forms: [go-client.md](../design/go-client.md#phase-4-streams-events-update-channels) and [rust-client.md](../design/rust-client.md#forms-and-arguments). Each generates a typed call per member, as C++ does, since neither language can read a closure's body.
+
+| | Go | Rust |
+| --- | --- | --- |
+| Getter call | `flight.MeanAltitudeCall()`, a `krpc.Call[float64]` | `flight.mean_altitude_call()`, a `krpc::Call<f64>` |
+| Stream | `krpc.AddStream(ctx, call)` | `call.stream()`, or `stream_async()` |
+| Setter call | None (gap 5) | `control.set_pitch_call(0.1)`, a `krpc::Call<()>` |
+| Template | `spacecenter.ControlSetPitchTemplate()`, for getters and setters | `Control::set_pitch_call_template()`, a `krpc::CallTemplate<()>` |
+| A member that returns an event | No `Call` form | `EventCall`, with `.event()` |
+
+* An instance member's call form takes the member's arguments, with no context. The call carries the object's connection.
+* A static method's call form takes the connection first, as the method does: `Orbit::reference_plane_direction_call(&client, &frame)`, `spacecenter.OrbitReferencePlaneDirectionCall(conn, frame)`.
+* Neither has a second form, so neither has an alternative to keep.
 
 ## JavaScript, C++, C-nano and Lua: no work
 
