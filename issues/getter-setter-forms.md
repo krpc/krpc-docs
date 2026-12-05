@@ -19,7 +19,7 @@ The clients fall into three families, set by what the language can read at run t
 | Client | Getter | Setter call, with a value | Reverse stream of a setter | Call template |
 | --- | --- | --- | --- | --- |
 | Python | **`lambda: flight.mean_altitude`** | **`def` of one assignment** | **`def` of one assignment** | `Engine.has_fuel` |
-| C# | `() => flight.MeanAltitude` | **`() => control.Pitch, 0.1f`** | `() => control.Pitch` | `(Engine e) => e.HasFuel` |
+| C# | `() => flight.MeanAltitude` | **`GetSetCall (() => control.Pitch, 0.1f)`** | `() => control.Pitch` | `(Engine e) => e.HasFuel` |
 | JavaScript | `() => flight.getMeanAltitude()` | `() => control.setPitch(0.1)` | `(p) => control.setPitch(p)` | `Engine.prototype.getHasFuel` |
 | C++ | `flight.mean_altitude_call()` | `control.set_pitch_call(0.1f)` | `Control::set_pitch_call_template(), control` | `Engine::has_fuel_call_template()` |
 | C-nano | `krpc_SpaceCenter_Flight_MeanAltitude_call(&call, flight)` | `krpc_SpaceCenter_Control_set_Pitch_call(&call, control, 0.1f)` | None, no reverse streams | `_call_template` |
@@ -48,7 +48,7 @@ The other clients have one form each.
 ## Gaps found
 
 1. **C# setter templates take only a string.** `GetSetCallTemplate<T> (nameof (...))` is the only form, while the getter template takes `(Engine e) => e.HasFuel`. Add `GetSetCallTemplate ((Control c) => c.Pitch)`, so a setter template matches the setter call.
-2. **Open question: C#'s setter call reads like a getter.** `GetCall (() => control.Pitch, 0.1f)` differs from the getter only by the value. In `Submit` and `AddReverseStream` the construct says it is a set. In `GetCall` it does not. Recommendation: name it `GetSetCall`, to match `GetSetCallTemplate`, and keep the plain overload for `Submit` and `batch.Submit`.
+2. **C#'s setter call is `GetSetCall`** (ruled 2026-12-05). `GetCall (() => control.Pitch, 0.1f)` would differ from the getter only by the value. `GetSetCall (() => control.Pitch, 0.1f)` matches `GetSetCallTemplate`. `Submit` and `batch.Submit` keep the plain overload, as the construct says it is a set.
 3. **Python setter templates take only `setattr`.** A template has no instance to assign to, so neither a lambda nor a `def` applies. Leave it as the one string form.
 4. **The docs use the old Python form.** `python.rst` shows `getattr` in its streaming section and in the reference for `add_stream` and `get_call_template`. Ten examples use it, among them `Streaming4.py`, `Event.py`, `Callbacks.py` and the server side function and streams user guide scripts. The Python work below switches them.
 5. **Go setters have no `Call` form** (ruled 2026-12-04, for streams). A setter has only `SetPitch(ctx, v)` and its template. `Submit` and reverse streams will need a setter call, so the Go page of the tick control work adds `SetPitchCall(v)`, a `krpc.Call[struct{}]`, as Rust's `set_pitch_call(v)`.
@@ -86,7 +86,8 @@ conn.submit(set_pitch, 0.1)
 ```
 
 * The target is `<name>.<property>`, as for a getter. The value is a parameter, a constant or a captured name.
-* A parameter fills the setter's value argument, from `submit`'s arguments or each reverse stream update.
+* A parameter fills the setter's value argument, from the arguments after the `def` or each reverse stream update (ruled 2026-12-05). `get_call(set_pitch, 0.1)`, `add_stream(set_pitch, 0.1)` and `submit(set_pitch, 0.1)` take it as the `setattr` form and methods take theirs. A `def` with no parameter, assigning a constant or a captured name, takes no arguments.
+* A wrong number of arguments for a recognized setter raises `TypeError`, as calling the `def` would. Arguments for a function that is not recognized raise `ValueError`, whose message says that only a `def` of one assignment takes a value.
 * A `def` that does more stays a compiled function, so a setter that then waits is the same syntax grown.
 * `getattr` and `setattr` stay supported in every construct. Each form sends the same procedure call.
 * The docs and examples always use the lambda and `def` forms.
@@ -111,20 +112,20 @@ The lambda forms exist today for getters. Decided 2026-11-24 ([scheduling/client
 | Setter template | `(Control c) => c.Pitch` | `nameof (Control.Pitch)`, as today |
 
 ```csharp
-var call = Connection.GetCall (() => vessel.Control.Pitch, 0.1f);
+var call = Connection.GetSetCall (() => vessel.Control.Pitch, 0.1f);
 ```
 
 * An expression tree cannot hold an assignment (CS0832), and an `Action<float>` body cannot be read. So a setter names its property with the getter's lambda.
 * The setter call comes from the property's `RPCSetterAttribute`. A property with no setter RPC throws `ArgumentException`, as `GetSetCallTemplate` does today.
 * The value is an extra argument, so the setter overload differs from the getter's. A reverse stream takes no value, and calls the setter wherever the property has one.
 * The `nameof` forms are checked at run time only. The setter one matches `GetSetCallTemplate<T> (nameof (...))`. The getter one is new.
-* Open: whether `GetCall`'s setter overload is named `GetSetCall` (gap 2).
+* The setter call is `GetSetCall`, named apart from `GetCall` (gap 2).
 * Rejected: generated `SetPitch` methods or setter objects, which double each settable property in the stubs, the docs and autocomplete, and hand-built `Expression.Assign` trees.
 
 **C# work:**
 
 1. The `nameof` getter form in `AddStream`, `AddEvent` and `GetCall`.
-2. The setter forms in `GetCall`, lambda and `nameof`, through `RPCSetterAttribute`.
+2. `GetSetCall`, lambda and `nameof`, through `RPCSetterAttribute`.
 3. The lambda form of `GetSetCallTemplate`.
 4. Native tests of each form in each construct, and of a property with no setter RPC.
 5. `Submit`, `batch.Submit` and `AddReverseStream` take the same forms when the synchronization work adds them.
