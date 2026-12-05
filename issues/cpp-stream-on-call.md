@@ -52,5 +52,5 @@ In `krpc-docs`, the C++ tick control page ([scheduling/clients/cpp.md](../design
 * `add_stream<T>(settings, call)` takes `T` because a `ProcedureCall` has no type. With `Call<T>` the type comes from the call, as `call.stream(settings)` or `add_stream(settings, call)`.
 * The same holds for `submit` and `add_reverse_stream`. The template argument and its check when the stream is added go away.
 
-If [cpp-client-lifetime.md](cpp-client-lifetime.md) lands first, `Call<T>` holds the strong
-client handle, as services and objects do.
+`Call<T>` holds the connection strongly, as services and objects do since
+[cpp-client-lifetime.md](cpp-client-lifetime.md) (#1285, #1286).
