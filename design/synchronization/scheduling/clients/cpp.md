@@ -2,8 +2,9 @@
 
 **Status:** settled 2026-11-24. Sections and shared rules in the [index](README.md).
 
-Today's API, which this extends: each procedure is a generated member function, with a `_stream`
-form returning a `Stream<T>` and a `_call` form returning the `ProcedureCall`. A static
+Today's API, which this extends: each procedure is a generated member function, with a `_call`
+form returning a `krpc::Call<T>`, typed by the procedure's return type. Its `stream()` adds a
+stream, and it converts to the `ProcedureCall`. A static
 `_call_template` names the procedure with no arguments. `Stream<T>` has `operator()`, `rate()`,
 `set_rate()`, `wait()`, `add_callback`, `add_end_callback` and `remove()`. `krpc::run`,
 `krpc::compile`, `krpc::add_stream` and `krpc::add_event` take a server side function built with
@@ -44,7 +45,7 @@ std::optional<uint64_t> tick = krpc.current_tick();  // empty before the first t
 A stream starts at `before_input` with no rate limit, as today:
 
 ```cpp
-auto alt = flight.mean_altitude_stream();
+auto alt = flight.mean_altitude_call().stream();
 ```
 
 To start a stream with other settings, pass a `krpc::StreamSettings` and the `_call` form to
@@ -54,17 +55,17 @@ To start a stream with other settings, pass a `krpc::StreamSettings` and the `_c
 auto settings = krpc::StreamSettings()
                     .phases(KRPC::TickPhase::after_input)
                     .rate(10);
-auto alt = krpc::add_stream<double>(settings, flight.mean_altitude_call());
+auto alt = krpc::add_stream(settings, flight.mean_altitude_call());
 auto landed = krpc::add_event(settings, is_landed);
 ```
 
 * `StreamSettings` holds `phases`, `rate` and `changes_only`, each optional, set by chained
   setters. C++17 has no designated initializers.
-* The generated `_stream` form takes no settings, as an overload on it would double it for every
-  procedure. `add_stream`, `add_event` and `add_reverse_stream` take the settings first.
-* A `ProcedureCall` carries no return type, so `add_stream<T>` takes it as the template argument,
-  checked against the procedure's when the stream is added. Every construct taking a `_call` form
-  checks its types this way.
+* `Call<T>::stream()` takes no settings. `add_stream`, `add_event` and `add_reverse_stream` take
+  the settings first.
+* `add_stream` and `submit` take the type from the `Call<T>`. A `_call_template` carries no type,
+  so `add_reverse_stream` takes the update types as template arguments, checked against the
+  procedure's when the stream is added.
 * `add_event` ignores `changes_only`. `changes_only(false)` sends an update every evaluation
   (section 3).
 
@@ -110,7 +111,7 @@ on the connection's callback thread and return a tag, as today.
 In 1.0 the loop calls the generated procedures directly:
 
 ```cpp
-auto pitch = krpc::add_stream<float>(
+auto pitch = krpc::add_stream(
     krpc::StreamSettings()
         .phases(KRPC::TickPhase::after_input)
         .changes_only(false),
@@ -217,7 +218,7 @@ A manual auto-pilot, `set_phase(KRPC::TickPhase::none)`, computes when the loop 
 1.0 (D40). `krpc::submit` takes the `_call` form, as `add_stream` does:
 
 ```cpp
-krpc::Call<double> alt = krpc::submit<double>(flight.mean_altitude_call());
+krpc::Future<double> alt = krpc::submit(flight.mean_altitude_call());
 krpc::submit(control.set_pitch_call(0.1f));
 std::cout << alt.get() << std::endl;
 ```
@@ -225,8 +226,7 @@ std::cout << alt.get() << std::endl;
 `submit` of an operation starts it ([operations.md](../operations.md)):
 
 ```cpp
-auto staged = krpc::submit<std::vector<SpaceCenter::Vessel>>(
-    control.activate_next_stage_call());
+auto staged = krpc::submit(control.activate_next_stage_call());
 for (uint64_t tick : krpc::ticks(conn, KRPC::TickPhase::after_input,
                                  krpc::hold)) {
   steer();
@@ -235,16 +235,15 @@ for (uint64_t tick : krpc::ticks(conn, KRPC::TickPhase::after_input,
 auto new_vessels = staged.get();
 ```
 
-* `krpc::Call<T>` has `get()`, `wait()`, `wait_for()`, `ready()`, `cancel()` and `sample()`.
+* `krpc::Future<T>` has `get()`, `wait()`, `wait_for()`, `ready()`, `cancel()` and `sample()`.
   `std::future` cannot be cancelled or completed by the client's receive thread with a sample, so
-  `Call` is the client's own. `future()` gives a `std::shared_future<T>` for code that takes one.
+  `Future` is the client's own. `future()` gives a `std::shared_future<T>` for code that takes one.
 * `cancel()` stops an operation, and returns false for a plain call, as the server has no cancel
   for one. `sample()` gives the value with the tick and phase where the call completed.
-* `T` defaults to `void`, and is checked against the procedure's return type when the call is
-  sent.
+* `T` is the type of the `Call<T>` passed to `submit`.
 * `krpc::submit<T>(function, args...)` runs a compiled function once, as `run` does, without
   waiting.
-* A `Call` destroyed before it completes leaves the call running.
+* A `Future` destroyed before it completes leaves the call running.
 
 ## 8. Batches
 
@@ -252,14 +251,13 @@ After the split. A batch sends its calls in one request:
 
 ```cpp
 krpc::Batch batch(conn, KRPC::TickPhase::after_input);
-auto alt = batch.submit<double>(flight.mean_altitude_call());
+auto alt = batch.submit(flight.mean_altitude_call());
 batch.submit(control.set_pitch_call(0.1f));
 batch.send();
 std::cout << alt.get() << std::endl;
 ```
 
-* `batch.submit` takes the `_call` form. A `ProcedureCall` carries no return type, so the
-  template argument gives it, checked against the procedure's when the batch is sent.
+* `batch.submit` takes the `_call` form, and returns a `Future<T>` of the call's type.
 * `phase`, operations in a batch and pacing a loop of batches are as in
   [Python](python.md#8-batches). `send()` is explicit, as for a reverse stream batch. A batch
   destroyed unsent is never run, and its futures throw.
@@ -275,7 +273,7 @@ krpc::submit(krpc::no_response, control.set_pitch_call(0.1f));
 batch.send(krpc::no_response);
 ```
 
-`krpc::no_response` is a `constexpr` tag, so the overload returns `void` and no `Call` is built.
+`krpc::no_response` is a `constexpr` tag, so the overload returns `void` and no `Future` is built.
 The futures of a batch sent that way never complete. The rest is as in
 [Python](python.md#9-fire-and-forget).
 
@@ -291,11 +289,11 @@ adapts them:
 | Awaiting a stream's next value | `add_sample_callback` | No future-returning helper |
 | Awaiting an event | `Event::wait()` blocks. `add_callback` | No future-returning helper |
 | A lockstep loop | `wait_for_phase_call` through `submit` | None |
-| Cancelling | `Call::cancel` | Plain calls run on |
+| Cancelling | `Future::cancel` | Plain calls run on |
 | Connecting | `krpc::connect`, which blocks | `std::async` works |
-| Coroutines | `Call<T>` | No awaiter. C++20 coroutines need a runtime the client does not pick |
+| Coroutines | `Future<T>` | No awaiter. C++20 coroutines need a runtime the client does not pick |
 
-`Call<T>` gains a completion callback, `then(cb)`, run on the callback thread. An event loop such
+`Future<T>` gains a completion callback, `then(cb)`, run on the callback thread. An event loop such
 as Asio's posts from it to its own executor.
 
 ## Settled
@@ -304,3 +302,7 @@ as Asio's posts from it to its own executor.
 settings and `add_reverse_stream` take a `_call` or `_call_template` form, typed by template
 arguments checked when the call or stream is added. A destroyed handle leaves its stream or call
 running, revisited in [cpp-handle-destruction.md](../../../../issues/cpp-handle-destruction.md).
+
+2026-12-05: the `_call` form returns a typed `krpc::Call<T>`
+([cpp-stream-on-call.md](../../../../issues/cpp-stream-on-call.md)). `add_stream`, `submit` and
+`batch.submit` take the type from it, and the future `submit` returns is `krpc::Future<T>`.
