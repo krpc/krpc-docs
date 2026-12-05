@@ -43,7 +43,7 @@ The other clients have one form each.
 * A property and a method take the same form. A setter is the getter's form plus a value, or the client's own setter stub.
 * The form names the property in code where the language allows it. A string name is the alternative, never the preferred form, except in Java until references land.
 * A form that cannot be read as one call falls back to a server side function, or fails with an error that names the preferred form. It never silently makes a different call.
-* No client generates a function per construct, such as `pitch_submit` or `SetPitchReverseStream`. The call form is the one generated helper. Rust ruled out a `_stream` form on these grounds, and streams a call with `.stream()`.
+* No client generates a function per construct, such as `pitch_submit` or `SetPitchReverseStream`. The call form is the one generated helper. Rust ruled out a `_stream` form on these grounds, and streams a call with `.stream()`. Go adds a stream with `krpc.AddStream(ctx, call)`. C++ is the one client that still generates a `_stream` per member, about 2,200 across the bundled services. [cpp-stream-on-call.md](cpp-stream-on-call.md) replaces it with a typed `Call<T>` and `.stream()`. The other clients generate no stream function.
 
 ## Gaps found
 
