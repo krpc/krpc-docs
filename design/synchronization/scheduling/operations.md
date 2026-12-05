@@ -67,9 +67,20 @@ static IEnumerator<Step> SettleStage (HashSet<Guid> before)
   connection's plain calls run (D33's rule).
 * **Cleanup is `finally`.** A cancel or a disconnect disposes the iterator, which runs the `finally`
   blocks of the step it stopped in. `ScanSat.Map` destroys its texture there.
-* **A setter that waits**, such as `ActiveVessel` or `Camera.Mode`, cannot return a value. It
-  declares `[KRPCProperty (SetterOperation = true)]` and ends with `Operation.Continue (steps)`. The
-  core rejects `Continue` from an undeclared procedure.
+* **A setter that waits**, such as `ActiveVessel` or `Camera.Mode`, is its own method, as a C#
+  setter cannot return a value. The property keeps its getter, and the method takes the value and
+  returns `Operation`:
+
+  ```csharp
+  [KRPCPropertySetter (nameof (ActiveVessel))]
+  public static Operation SetActiveVessel (Vessel vessel)
+  ```
+
+  The scanner names its parameter `value`, so the service definitions match a plain setter. An
+  extension setter may return `Operation` too.
+* **A getter cannot be an operation**, and the scanner rejects one. A stream or a function reads a
+  getter within one tick. A value that needs an action first is a method that does the action,
+  followed by a plain getter.
 * **No exceptions in normal flow.** `YieldException` is removed. Third-party services move to
   operations, which 1.0 may require (D19).
 
@@ -86,10 +97,11 @@ iterator method must return `IEnumerator` or `IEnumerable`, so `Operation.Of` wr
 A readout the game computes over several ticks, such as a Kerbal Engineer Redux figure before its
 first simulation, is not an operation. Its getter throws `NotReadyException`:
 
-* A plain call runs the getter again in each tick at its place, until it returns, up to the limit the
-  exception gives. Past it the call fails with the exception's message.
+* A plain call runs the getter again in each tick at its place, until it returns. The first try is
+  not counted, so the exception's limit gives that many ticks after it. Past the limit the call
+  fails with `TimeoutException` and the exception's message.
 * A stream holds at its last value, as for `ObjectNotLoadedException`.
-* A function treats it as it treats `ObjectNotLoadedException`: an error unless caught.
+* In a function it is a plain error, which only a catch-all handler catches.
 
 So the readouts keep working as properties and as streams, and no stream ever runs an operation.
 
@@ -198,7 +210,7 @@ fence, and Lua and C-nano have no streams.
 
 | # | Decision | Why |
 | --- | --- | --- |
-| D36 | Procedures that span ticks are operations: a method returning `Operation<T>` built from an iterator of `Step`, or a setter declaring `SetterOperation` and ending in `Operation.Continue`. `Procedure.operation` in the definitions. `YieldException` is removed. Replaces D34's `Yields` flags | The type is a static declaration, so no undeclared yield can exist. The compiler builds the state machine, which each procedure builds by hand today. Disposing runs `finally`, so cleanup and cancellation come free |
+| D36 | Procedures that span ticks are operations: a method returning `Operation<T>` built from an iterator of `Step`, or, for a setter, a `KRPCPropertySetter` method returning `Operation`. A getter cannot be one. `Procedure.operation` in the definitions. `YieldException` is removed. Replaces D34's `Yields` flags | The type is a static declaration, so no undeclared yield can exist. The compiler builds the state machine, which each procedure builds by hand today. Disposing runs `finally`, so cleanup and cancellation come free |
 | D37 | Steps place themselves: `Next`, `Ticks`, `Until` with a timeout, `Phase`, `Update`, `Return`. The place is D33's: the call's phase, or where the connection's plain calls run. `Step.Update` replaces `RunInUpdate` (D35) | Waits count ticks by construction. Deferral to the game's frame update is one step, not a queue per service |
 | D38 | A plain call to an operation waits, as a yielding call does today. A request marked `overtakeable` lets the client's later requests run past it while it waits, with its response sent when it completes. `Response.tick` and `phase` say where a request completed. `Cancel { id }` disposes the operation an overtakeable request waits on | Scripts stay sequential and every program keeps working. A program that must not block, such as a lockstep loop or a warp beside other calls, submits the operation. A response out of order is one message, sent as soon as the request completes, and clients already match by id. A stream handle would arrive a phase late, cost two messages, and need streams |
 | D39 | A value the game has not computed yet throws `NotReadyException`. A plain call retries it at its place each tick, up to its limit, and a stream holds | Readouts stay properties and streams. No stream runs an operation, so a stream never repeats an action |
@@ -227,17 +239,16 @@ Where PR 0 departs from the design above, or settles what it left open:
   paused, until PR 1 adds the tick counter. `Step.Next` resumes in the next update, paused or not.
 * **Batch order is unchanged.** A request's later calls still run in the first update, behind a
   waiting call. D32 comes with PR 2.
-* **Iterators are `IEnumerable<Step>`**, so helpers compose with `foreach`. `Operation.Of` takes
-  one, or a `params Step[]`.
+* **Iterators are `IEnumerable<Step>`**, so helpers compose with `foreach`. `Operation.Of` and
+  `Operation.Of<T>` take one. The untyped `Operation.Of` also takes a `params Step[]`.
 * **`Step.Until (condition, timeoutTicks, message)`** fails with `TimeoutException` and the message.
   Waits that failed with `InvalidOperationException` before now time out with `TimeoutException`.
 * **Streams refuse an operation** when added. **Functions refuse one** when built.
-* **`NotReadyException`**: a plain call retries the procedure each update up to the tick limit, then
-  fails with `TimeoutException`. A stream holds its last value. In a function it is an error, which
-  only a catch-all handler catches.
 * **A failure in a `finally`** run by a disconnect is logged.
 * **KSP `WarpTo`** stops the warp in a `finally`, so a disconnect stops it.
-* **KSA waits** keep their limits in server updates, through `Waits.Until` and `Waits.UntilOrFail`.
+* **KSA waits** that fail use the core `Step.Until`, so they time out with `TimeoutException` in
+  place of `InvalidOperationException`. Waits that give up silently keep `Waits.Until`, with their
+  limits in server updates.
 * **MechJeb** has a service class named `Operation`, so its service qualifies the name.
 
 ## Open Questions
