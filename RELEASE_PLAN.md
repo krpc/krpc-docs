@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 24 of 33 done; the Go and Rust clients and operations in progress |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 24 of 34 done; the Go and Rust clients and operations in progress |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -279,6 +279,7 @@ changes the protocol is in 1.0.
 | 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
 | 🚧 | Rust client `krpc-rust` on tokio: calls, streams and events, stubs for every service, docs; kladd, the author of the third-party `krpc-client` crate, is looking into it. Phases 0 to 6 done, one commit each, unsubmitted; 0.1.0 on crates.io; release, CI and in-game doc examples open | — | [rust-client.md](design/rust-client.md) |
 | 🚧 | Operations in place of `YieldException`: a procedure that spans several ticks is a C# iterator the core runs, and a plain call waits for it, as a yielding call does today. PR 0 of tick control, with no protocol change, so `Procedure.operation` waits for 1.0 with the rest of the scheduling work | — | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
+| ⬜ | Resumable functions: a server side function waits on operations, getters included, and on `WaitTicks` and `WaitUntil`, lowered to a state machine; `RunFunction`, function streams and events run them. Removes the regression of getter operations in functions. Tick phases and `Expression.Start` follow in 1.0 | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 
 ### Fixes and smaller items
 
@@ -399,7 +400,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Shared nodes compiled once, removing the `MaxNodes` bound | — | [server-side-functions/shared-nodes.md](design/server-side-functions/shared-nodes.md) |
 | ⬜ | Batched tree construction, gated on measuring real tree sizes | — | [server-side-functions/batched-tree-construction.md](design/server-side-functions/batched-tree-construction.md) |
 | ⬜ | C# functions with statements | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
-| ⬜ | Resumable functions: `RunFunction` as an operation, waiting on operations and wait nodes, lowered to a state machine. Deferred calls land in 1.0 as `Expression.Start`, with operations | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 | ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
 | ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
 | ⬜ | Pause a function stream or event: a function raises a pause exception, and the stream keeps its last value | [function-stream-pause.md](issues/function-stream-pause.md) | — |

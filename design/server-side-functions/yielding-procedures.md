@@ -1,29 +1,27 @@
 # Yielding procedures in server side functions
 
-**Status:** proposal, not started. Two follow-ups to server side functions. Deferred calls land in
-1.0 as `Expression.Start`, with operations. Resumable functions, revised 2026-11-24 to lower
-functions to state machines, are planned for after the 1.0 split. Server side functions merged in
-#1124 to #1130.
+**Status:** proposal, revised 2026-12-06. Resumable functions are planned for 0.9, for the
+features 0.9 has: operations, getter operations and streams that run operations. Tick phases and
+the rest of the scheduling work join them in 1.0. Deferred calls land in 1.0 as
+`Expression.Start`, with operations. Server side functions merged in #1124 to #1130.
 
 [`server-side-functions.md`](server-side-functions.md) describes the problem under "Yielding
 procedures inside a function". This doc holds the design of both follow-ups.
 
-**Operations in 1.0** (D36 to D41 in the
-[scheduling design](../synchronization/scheduling/README.md#decisions), surveyed in
-[analysis/yielding-calls.md](../../analysis/yielding-calls.md)) change the starting point:
+**Operations** (PR 0 of tick control, #1468;
+[operations.md](../synchronization/scheduling/operations.md)) change the starting point:
 
-* A procedure that spans ticks returns `Operation<T>`
-  ([operations.md](../synchronization/scheduling/operations.md)). So the function builder refuses
-  one when the function is built, which `server-side-functions.md` found impossible.
-* `YieldException` and `Expression.YieldedMessage` go.
+* A procedure that spans ticks returns `Operation<T>`. So the function builder refuses one when
+  the function is built, which `server-side-functions.md` found impossible.
+* `YieldException` and `Expression.YieldedMessage` are gone.
+* **A getter can be an operation**, and streams run operations
+  ([getter-operations.md](../../issues/getter-operations.md)). The delta-v, Kerbal Engineer Redux
+  and `KFS.Computer.ReadGlobal` readouts are operations, so a function that reads one is refused
+  when built. Before #1468 such a function worked whenever the value was ready. Resumable
+  functions remove that regression, which is why they come in 0.9.
 * **Deferred calls land in 1.0** as `Expression.Start` (D41 in
   [operations.md](../synchronization/scheduling/operations.md#starting-an-operation-from-a-function)).
-  `RunFunction`'s request completes with the operations it started, so their errors reach the
-  client and a cancel or disconnect stops them. The deferred call design below is the record of
-  what it replaces. Resumable functions stay after the split.
-* A resumable function waits on operations and on wait nodes, lowered to a state machine (below).
-* Function streams and events keep refusing operations. A resumed function's steps run where D33
-  places an operation's steps.
+  The deferred call design below is the record of what it replaces.
 
 ## The problem
 
@@ -100,13 +98,13 @@ yielded continuation whose client has disconnected.
 
 ## Resumable functions
 
-**Revised 2026-11-24** for operations
-([operations.md](../synchronization/scheduling/operations.md)). The journal and replay design that
-stood here is summarized under "Rejected: journal and replay".
+**Revised 2026-12-06** for a 0.9 scope: function streams and events run resumable functions too,
+waits can sit inside expressions, and nothing depends on tick phases. The 2026-11-24 revision
+moved the design from journal and replay to a state machine. Journal and replay is summarized under
+"Rejected: Journal and Replay".
 
-A resumable function waits on an operation, or on a wait node, and carries on in a later tick.
-`RunFunction` returns `Operation<T>`, so the core runs and resumes it as any other operation. A client
-can then push a whole sequence to the server:
+A resumable function waits on an operation, or on a wait node, and carries on in a later tick. A
+client can then push a whole sequence to the server:
 
 ```python
 def ascent():
@@ -118,58 +116,99 @@ def ascent():
 conn.run(ascent)
 ```
 
-**Scope is `RunFunction` alone.** Function streams and events keep refusing operations and waits.
-`Expression.Start` (D41) stays the way to start an operation without waiting.
-A function stream or event that pauses is a separate issue,
-[function-stream-pause.md](../../issues/function-stream-pause.md), as it needs no resume point.
+And a stream or an event can read a value the game computes over several ticks:
+
+```python
+low = conn.add_event(lambda: vessel.stages[0].delta_v < 50 and flight.mean_altitude > 1000)
+```
+
+### Scope in 0.9
+
+| Feature | 0.9 | 1.0 |
+| --- | --- | --- |
+| A plain call to an operation inside a function, a getter included | Yes | |
+| `WaitTicks`, `WaitUntil` | Yes | |
+| `RunFunction`, function streams and events run resumable functions | Yes | |
+| Waits inside expressions | Yes | |
+| Waits inside `TryCatch` and `TryFinally` | Yes, phase 3 | |
+| Waits inside a lambda passed to a collection operation, comprehensions included | Refused | Later |
+| `WaitPhase`, and steps placed at a tick phase (D33) | | With tick control |
+| `Expression.Start` (D41) | | With tick control |
+| A submitted `RunFunction` is overtakeable (D40) | | With `submit` |
 
 ### API
 
 | Node | Waits |
 | --- | --- |
-| A plain call to an operation | Until it completes, then gives its value. Refused when built today |
+| A plain call to an operation | Until it completes, then gives its value |
 | `Expression.WaitTicks (n)` | `n` ticks, as `Step.Ticks` |
-| `Expression.WaitUntil (condition, timeoutTicks)` | Until `condition` holds, evaluated afresh each tick, as `Step.Until` |
-| `Expression.WaitPhase (phase)` | The next occurrence of `phase`, as `Step.Phase` |
+| `Expression.WaitUntil (condition, timeoutTicks)` | Until `condition` holds, evaluated afresh each tick, as `Step.Until`. A timeout of 0 waits for good |
 
-Python spells them `krpc.wait_ticks`, `krpc.wait_until` and `krpc.wait_phase`, markers recognized by
-identity like the `math` functions. C# spells them `Function.WaitTicks` and so on.
+Python spells the wait nodes `krpc.wait_ticks` and `krpc.wait_until`, markers recognized by
+identity like the `math` functions. C# spells them `Function.WaitTicks` and `Function.WaitUntil`.
+The other clients build the nodes through the `Expression` API, as for every other node.
 
 `RunFunction` keeps its signature in every client. A function that never waits completes in its
 first step, at no extra cost.
 
 ### Strategy: Lowering to a State Machine
 
-`Expression` builds a LINQ tree as each node is made. Before the tree is compiled, a pass rewrites a
-function that contains a wait into a state machine, as Roslyn does for `yield` and `async`:
+`Expression` builds a LINQ tree as each node is made. Before the tree is compiled, a pass rewrites
+a function that contains a wait into a state machine, as Roslyn does for `yield` and `async`. The
+compiled function is an iterator of `Step`, so the core runs it as any other operation:
 
-* **Locals move into a frame object**, one per running function, so they survive between steps.
-  The enumerator of a `ForEach` that contains a wait moves there too.
-* **Each wait becomes a resume point.** The compiled step runs until it reaches one, stores the state
+* **Locals move into a frame object**, one per run, so they survive between steps. The enumerator
+  of a `ForEach` that contains a wait moves there too.
+* **Each wait becomes a resume point.** The step runs until it reaches one, stores the state
   number and the pending operation or wait in the frame, and returns a `Step`. The next step
-  dispatches on the state number to the code after it.
+  dispatches on the state number to the code after it. An inner operation is driven by its own
+  `Run`, so its steps keep their meaning.
 * **Control flow around a wait** is lowered by the same rules as C#: `Block`, `IfThen`,
-  `IfThenElse`, `While`, `ForEach`, `Break`, `Continue` and `Return`.
-* **A wait inside `TryCatch` or `TryFinally`** is refused when the function is built, at first. C#
-  lowers these too, and the pass can grow to cover them.
+  `IfThenElse`, `While`, `ForEach`, `Break`, `Continue`, `Return`, `Match` and `Switch`.
+* **A wait inside an expression spills.** The operands evaluated before the wait move into frame
+  temporaries, as C# does for `await` inside an expression. `ConditionalAnd`, `ConditionalOr` and
+  `Conditional` become branches first, so the wait runs only when its operand is reached.
+* **A wait inside `TryCatch` or `TryFinally`** is lowered as C# lowers `await` there: the protected
+  region is split at each resume point, and the handler and `finally` run once. Phase 1 refuses it,
+  and phase 3 adds it.
+* **A wait inside a `Lambda`** is refused when the function is built. A collection operation
+  passes its lambda to LINQ, which calls it within one evaluation. Python comprehensions compile
+  to such lambdas, so `sum(s.delta_v for s in stages)` is refused, and an explicit loop works.
+* **A wait in a state variable's initial value** is refused, as the value is computed when the
+  node is made.
 * **Only functions with a wait are lowered.** Every other function compiles exactly as today, with
-  direct calls the JIT can inline. Call nodes are marked as the operation they call, through an
+  direct calls the JIT can inline. A call node is marked as an operation through an
   `ExpressionType.Extension` node, verified to reduce on KSP's `System.Core`.
 
 The pass is linear in the number of waits. A function that waits once a tick in a loop runs each
-statement once, and the replay design's two correctness problems do not arise: a journaled result
-mutated twice, and a `finally` run once per attempt.
+statement once.
 
 ### Semantics
 
 * **The function spans ticks.** Its locals keep the values they had, so a read before a wait is
-  stale after it. The tutorial's "within one tick" becomes "within one tick between waits".
-* **Each step runs at the function's place** (D33): the phase of a placed call, or where the
-  connection's plain calls run. `WaitPhase` moves it.
-* **Every side effect happens once.**
-* **Cancel and disconnect** dispose the function's operation, which disposes the pending inner
-  operation and runs its `finally` blocks.
-* **A submitted `RunFunction` is overtakeable** (D40), so a long script blocks no other call.
+  stale after it. The guide's "within one tick" becomes "within one tick between waits".
+* **Each step runs where an operation's steps run today**, in the update after the last one. 1.0
+  places it as D33 gives, and adds `WaitPhase`.
+* **Every side effect happens once** per run.
+* **A disconnect disposes the function's operation.** That disposes the pending inner operation and
+  runs the `finally` blocks of both.
+* **A tick hold ends** when a function waits, as for any call that spans an update. A function that
+  does not wait keeps the hold.
+
+### Streams and Events
+
+A function stream and an event run a resumable function as a procedure stream runs an operation
+([getter-operations.md](../../issues/getter-operations.md#streaming-an-operation)):
+
+* **A run starts when the last one ends.** The stream keeps its last value during a run, and an
+  event neither fires nor clears.
+* **A run advances in every update**, whatever the stream's rate.
+* **Removing the stream or event disposes the run.**
+* **A run that fails ends the stream or event** with its error, as today.
+* **A state variable keeps its value across runs**, as it does across evaluations today.
+
+A function stream or event of an action, such as one that calls `WarpTo`, repeats the action after
+each run, as a procedure stream does.
 
 ### Rejected: Journal and Replay
 
@@ -186,17 +225,37 @@ A thread per function was ruled out earlier, as KSP's APIs are main-thread affin
 
 ### Phases
 
+All in 0.9, each a branch of one local stack, submitted together as one pull request.
+
 | Phase | Content |
 | --- | --- |
-| 1 | The lowering pass for `Block`, `If`, `While`, `ForEach`, `Break`, `Continue` and `Return`, with `RunFunction` returning `Operation<T>` |
-| 2 | Plain calls to operations inside a function, and the wait nodes, with the Python and C# markers |
+| 1 | The lowering pass for statements and expressions, outside `try`, with `RunFunction` running a lowered function as an operation. Plain calls to operations, getters included, in `RunFunction` |
+| 2 | Function streams and events run lowered functions. `WaitTicks` and `WaitUntil`, with the Python and C# markers |
 | 3 | Waits inside `TryCatch` and `TryFinally` |
-| 4 | Documentation, tutorial and changelog |
+| 4 | Documentation: the server side functions guide, the tutorial, and the changelog |
 
 ### Testing
 
-A test operation in `TestService` that waits `n` ticks and returns a sum makes the pass testable in
-the `ExpressionTest` partial files in `core/test/Service/KRPC/`, with no game running. Cover a wait in
-each control flow form, locals across waits, a side effect before a wait happening once, a cancel
-disposing the inner operation, and the refusal inside `TryCatch`. In game, the ascent script above,
-reading the vessels staging produced.
+A test operation in `TestService` that waits `n` ticks and returns a sum, and a getter operation,
+make the pass testable in the `ExpressionTest` partial files in `core/test/Service/KRPC/`, with no
+game running. Cover:
+
+* A wait in each control flow form, and inside an expression, a short circuit operand included.
+* Locals across waits, and a side effect before a wait happening once.
+* A disconnect disposing the inner operation and running the function's `finally`.
+* The refusals: a wait inside a lambda and in a state variable's initial value.
+* A function stream and an event over a getter operation, following the stream rules.
+
+The conformance suite gets a requirement for a function that waits, through `ValueAfter`, so every
+client's function builder is checked. In game: the ascent script above, reading the vessels staging
+produced, and an event over a stage's delta-v.
+
+## Rulings
+
+* **Waits inside collection lambdas** are refused in 0.9, and the error suggests a loop. Lowering
+  a collection operation with a wait in its lambda into a loop, so comprehensions over readouts
+  work, is a later pass with its own rules for laziness (2026-12-06).
+* **Function streams and events of actions are not restricted.** A function event that calls
+  `WarpTo` warps after each run, and using side effects sensibly in a stream or event is up to the
+  program (2026-12-06).
+* **The phases are a local branch stack, submitted as one pull request** (2026-12-06).

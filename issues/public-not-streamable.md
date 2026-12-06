@@ -12,5 +12,6 @@ The core marks its own such procedures with `NotStreamableAttribute`, and a stre
 
 ## Questions
 
+* A function stream or event is not restricted by the attribute: a program that calls an action in one repeats it, by its own choice (ruled 2026-12-06 in [yielding-procedures.md](../design/server-side-functions/yielding-procedures.md#rulings)).
 * Should the built-in services mark their acts, such as `SpaceCenter.WarpTo` and `LaunchVessel`? Each one breaks a program that streams it.
 * Should the flag reach clients through the service definitions, so that the client refuses the stream before sending it? That is a protocol addition, and could wait for `Procedure.operation` in 1.0.
