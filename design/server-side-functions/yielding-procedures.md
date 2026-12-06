@@ -130,7 +130,8 @@ low = conn.add_event(lambda: vessel.stages[0].delta_v < 50 and flight.mean_altit
 | `WaitTicks`, `WaitUntil` | Yes | |
 | `RunFunction`, function streams and events run resumable functions | Yes | |
 | Waits inside expressions | Yes | |
-| Waits inside `TryCatch` and `TryFinally` | Yes, phase 3 | |
+| Waits inside `TryCatch` and `TryFinally` bodies and handlers | Yes | |
+| Waits inside a `finally` block | Refused | |
 | Waits inside a lambda passed to a collection operation, comprehensions included | Refused | Later |
 | `WaitPhase`, and steps placed at a tick phase (D33) | | With tick control |
 | `Expression.Start` (D41) | | With tick control |
@@ -142,11 +143,14 @@ low = conn.add_event(lambda: vessel.stages[0].delta_v < 50 and flight.mean_altit
 | --- | --- |
 | A plain call to an operation | Until it completes, then gives its value |
 | `Expression.WaitTicks (n)` | `n` ticks, as `Step.Ticks` |
-| `Expression.WaitUntil (condition, timeoutTicks)` | Until `condition` holds, evaluated afresh each tick, as `Step.Until`. A timeout of 0 waits for good |
+| `Expression.WaitUntil (condition, timeoutTicks)` | Until `condition` holds, evaluated afresh each tick, as `Step.Until`. The timeout is an expression, evaluated once when the wait starts. A timeout of 0 waits for good |
 
-Python spells the wait nodes `krpc.wait_ticks` and `krpc.wait_until`, markers recognized by
-identity like the `math` functions. C# spells them `Function.WaitTicks` and `Function.WaitUntil`.
-The other clients build the nodes through the `Expression` API, as for every other node.
+Python spells the wait nodes `krpc.wait_ticks` and `krpc.wait_until`, markers recognized by identity
+like the `math` functions. The condition of `wait_until` is a lambda, compiled in the function's
+scope, and the timeout an expression like any other argument. C# spells them `Function.WaitTicks`
+and `Function.WaitUntil`, and JavaScript `waitTicks` and `waitUntil`, passed in the captures, with
+the same rules. The other clients build the nodes through the `Expression` API, as for every other
+node.
 
 `RunFunction` keeps its signature in every client. A function that never waits completes in its
 first step, at no extra cost.
@@ -157,28 +161,43 @@ first step, at no extra cost.
 a function that contains a wait into a state machine, as Roslyn does for `yield` and `async`. The
 compiled function is an iterator of `Step`, so the core runs it as any other operation:
 
-* **Locals move into a frame object**, one per run, so they survive between steps. The enumerator
-  of a `ForEach` that contains a wait moves there too.
+* **Locals become variables of a closure**, one per run, so they survive between steps. The step
+  is a compiled lambda over them.
 * **Each wait becomes a resume point.** The step runs until it reaches one, stores the state
-  number and the pending operation or wait in the frame, and returns a `Step`. The next step
-  dispatches on the state number to the code after it. An inner operation is driven by its own
-  `Run`, so its steps keep their meaning.
+  number and the pending operation, and returns the operation. The run drives the operation by its
+  own `Run`, one `Step.Next` per update, so its steps keep their meaning. The next step dispatches
+  on the state number to the code after the wait.
 * **Control flow around a wait** is lowered by the same rules as C#: `Block`, `IfThen`,
   `IfThenElse`, `While`, `ForEach`, `Break`, `Continue`, `Return`, `Match` and `Switch`.
 * **A wait inside an expression spills.** The operands evaluated before the wait move into frame
   temporaries, as C# does for `await` inside an expression. `ConditionalAnd`, `ConditionalOr` and
   `Conditional` become branches first, so the wait runs only when its operand is reached.
-* **A wait inside `TryCatch` or `TryFinally`** is lowered as C# lowers `await` there: the protected
-  region is split at each resume point, and the handler and `finally` run once. Phase 1 refuses it,
-  and phase 3 adds it.
-* **A wait inside a `Lambda`** is refused when the function is built. A collection operation
+* **A wait inside `TryCatch` or `TryFinally`** is lowered as C# lowers `await` there. A jump cannot
+  enter a try body, so the body has a dispatch of its own, and the outer dispatch jumps to the
+  start of the `try`. A `finally` runs only while the state is 0, so a step that returns to wait
+  skips it. A handler that waits moves after the `try`: the catch keeps the exception, and a
+  rethrow in the handler throws it again. A wait inside a `finally` is refused.
+* **An operation's failure is thrown at its wait.** The run catches it and gives it to the next
+  step, so a `catch` around the wait handles it.
+* **A disposed run leaves through its `finally` blocks.** The run gives the step a dispose signal,
+  and the step jumps from the resume point to its exit with the state 0.
+* **A nested function called directly**, through `Invoke`, is inlined with its own copy of its
+  variables and labels, and its waits are lowered with the rest. Python and C# local functions
+  compile to such calls.
+* **A wait inside any other `Lambda`** is refused when the function is built. A collection operation
   passes its lambda to LINQ, which calls it within one evaluation. Python comprehensions compile
   to such lambdas, so `sum(s.delta_v for s in stages)` is refused, and an explicit loop works.
+* **A `ForEach` over a list** iterates by index. One over any other collection holds its
+  enumerator in a `try`/`finally`, which the rules for `try` cover.
 * **A wait in a state variable's initial value** is refused, as the value is computed when the
   node is made.
 * **Only functions with a wait are lowered.** Every other function compiles exactly as today, with
-  direct calls the JIT can inline. A call node is marked as an operation through an
-  `ExpressionType.Extension` node, verified to reduce on KSP's `System.Core`.
+  direct calls the JIT can inline. A call to an operation is an `ExpressionType.Extension` node,
+  which the lowering replaces, so it never reaches the LINQ compiler.
+* **A function stream or event runs the function as a stream runs an operation.** A run starts
+  once the last one ends and advances in every update, whatever the stream's rate. The stream
+  keeps its last value during a run, and removing it disposes the run. An event checks the value
+  of each run that ends.
 
 The pass is linear in the number of waits. A function that waits once a tick in a loop runs each
 statement once.
@@ -232,7 +251,7 @@ All in 0.9, each a branch of one local stack, submitted together as one pull req
 | 1 | The lowering pass for statements and expressions, outside `try`, with `RunFunction` running a lowered function as an operation. Plain calls to operations, getters included, in `RunFunction` |
 | 2 | Function streams and events run lowered functions. `WaitTicks` and `WaitUntil`, with the Python and C# markers |
 | 3 | Waits inside `TryCatch` and `TryFinally` |
-| 4 | Documentation: the server side functions guide, the tutorial, and the changelog |
+| 4 | Documentation: a "Waiting on the Server" section in the server side functions guide, the client guides, a pointer from the launch tutorial, and the changelog |
 
 ### Testing
 
