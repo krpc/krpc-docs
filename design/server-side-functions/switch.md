@@ -5,7 +5,8 @@ JavaScript compiler compiles `switch` to `Switch`. They were first named `Switch
 `SwitchWithFallThrough`, renamed before release as [Naming](#naming) explains. The Python
 compiler compiles `match`, merged in [PR #1337](https://github.com/krpc/krpc/pull/1337), with the simple patterns only: literal, value,
 `None`, `True`, `False`, or, wildcard, capture, `as` and guards. Sequence, mapping and class
-patterns are a compile error, and are not scheduled. A follow-up to server side functions, which merged in #1124 to #1130. Issue:
+patterns are a compile error, and are not scheduled. Class patterns without sub-patterns followed
+in [PR #1466](https://github.com/krpc/krpc/pull/1466), on the `IsInstance` of inheritance. A follow-up to server side functions, which merged in #1124 to #1130. Issue:
 [switch-statements.md](../../issues/switch-statements.md). Needed by phase 6 of the
 [JavaScript client](../javascript-client.md#phase-6-function-compiler), and landed before it.
 

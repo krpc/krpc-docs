@@ -1,5 +1,9 @@
 # Server side functions: class patterns in Python `match`
 
+**Status:** done, by [PR #1466](https://github.com/krpc/krpc/pull/1466). An or-pattern of
+classes tests them without narrowing, and an `as` name keeps the subject's class, narrowed in the
+case.
+
 The Python function compiler compiles `match` with the simple patterns only, as
 [switch.md](../design/server-side-functions/switch.md) records. A class pattern is a compile
 error, "class patterns are not supported":
