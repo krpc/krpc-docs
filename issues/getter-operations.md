@@ -1,5 +1,7 @@
 # Server: a property getter that spans several ticks is an operation
 
+**Status:** in progress, for 0.9, so that `NotReadyException` never ships. Getter operations and streams that run operations are built on the branch stacked on #1468; see [As Built](#as-built). Functions that run operations are separate work.
+
 Operations (PR 0 of tick control, #1468) cover every procedure that spans several ticks but one kind. A method returns `Operation<T>`, and a setter is a `KRPCPropertySetter` method that returns `Operation`. A getter cannot be an operation, and the scanner rejects one (D36 in [operations.md](../design/synchronization/scheduling/operations.md)). A getter whose value the game computes a few ticks later throws `NotReadyException` instead (D39):
 
 | Context | On `NotReadyException` |
@@ -26,8 +28,8 @@ Then:
 
 ## Questions
 
-* **Streams of the act kind.** Streams that run operations would run every operation, not only getters. Should a stream of an act, such as `WarpTo`, stay refused? See [Streaming an Operation](#streaming-an-operation).
-* **C# callers.** `FlightDeltaV.Read` and KER's `ReadSimulation` sit under many properties, and other service code reads the same values. Each such caller would have to drive the operation.
+* **Streams of the act kind.** Ruled 2026-12-06: streams run every operation, so a stream of `WarpTo` repeats it. See [As Built](#as-built).
+* **C# callers.** `FlightDeltaV.Read` and KER's `ReadSimulation` sit under many properties. No other service code reads the readouts, so the change stayed inside the two helpers.
 * **The protocol.** `Procedure.operation` reports operations to clients in 1.0. A getter operation would be reported the same way.
 
 ## Streaming an Operation
@@ -53,3 +55,20 @@ Rules for a stream of an operation:
 * **Phases (1.0).** A step pending at one of the stream's phases resumes at its next phase.
 
 With these rules a getter operation is streamable, and `NotReadyException` goes. Whether streaming the act kind makes sense is up to the procedure's author, as it is for a plain getter with side effects.
+
+## As Built
+
+Rulings of 2026-12-06, built on the branch stacked on #1468:
+
+| Question | Ruling |
+| --- | --- |
+| Form of a getter operation | The property's type is `Operation<T>`, and clients see `T`. Such a property has no set accessor; its setter is a `KRPCPropertySetter` method taking `T` |
+| Which operations streams run | Every operation. `KRPC.HoldTick` and `KRPC.NextTick` are marked `NotStreamable` |
+| A run that times out in a stream | Ends the stream, as any error does |
+
+* Streams follow the four rules above. A rate-limited stream starts a run only when its rate allows.
+* `NotReadyException` is removed. `Operation.Return` builds an operation that returns a value at once, for the editor path of the stage figures.
+* The KER readouts, previously waiting with no limit on `main`, time out after 1000 ticks.
+* Functions refuse a getter operation when built, so a function over the delta-V or KER readouts fails until functions run operations.
+
+Open: `NotStreamableAttribute` is internal to the core, so a third-party service cannot keep a stream from repeating its action.
