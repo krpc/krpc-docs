@@ -290,6 +290,7 @@ changes the protocol is in 1.0.
 | ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
 | 🚧 | Getter operations: a getter that spans several ticks returns an operation, in place of throwing `NotReadyException`, and streams run operations; for 0.9. Functions follow with resumable functions | [getter-operations.md](issues/getter-operations.md) | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md) |
 | ⬜ | `NotStreamable` public: a third-party service marks a procedure or property that a stream must not repeat, as the core does for its own; follows getter operations, which let streams run every operation | [public-not-streamable.md](issues/public-not-streamable.md) | — |
+| ⬜ | Test: the unloaded function stream test streams a one-call lambda, which the Python client sends as a held procedure stream, so it times out on main | [unloaded-function-stream-test.md](issues/unloaded-function-stream-test.md) | — |
 | ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
 
 ### Merged
