@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 19 of 30 done; inheritance and the Go and Rust clients in progress |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 23 of 31 done; the Go and Rust clients and operations in progress |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -276,7 +276,6 @@ changes the protocol is in 1.0.
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | Inheritance for remote objects; flattened copies kept, UI and Drawing first, then robotics and #900 modules. Phase 1 sends an object's class with it, a wire change. Phases 1 and 2 (UI and Drawing) built and reviewed; UI and Drawing verified in game through Python; not yet submitted | [#905](https://github.com/krpc/krpc/issues/905) | [protocol/inheritance.md](design/protocol/inheritance.md) |
 | 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
 | 🚧 | Rust client `krpc-rust` on tokio: calls, streams and events, stubs for every service, docs; kladd, the author of the third-party `krpc-client` crate, is looking into it. Phases 0 to 6 done, one commit each, unsubmitted; 0.1.0 on crates.io; release, CI and in-game doc examples open | — | [rust-client.md](design/rust-client.md) |
 | 🚧 | Operations in place of `YieldException`: a procedure that spans several ticks is a C# iterator the core runs, and a plain call waits for it, as a yielding call does today. PR 0 of tick control, with no protocol change, so `Procedure.operation` waits for 1.0 with the rest of the scheduling work | — | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
@@ -285,22 +284,23 @@ changes the protocol is in 1.0.
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Getter and setter forms in every client: a Python lambda or one-assignment `def` compiles to a procedure call, C# gains setter and `nameof` forms. Java method references later. The docs use the lambda forms, the alternatives stay supported. Before tick control and reverse streams, which add `submit` and reverse streams | [getter-setter-forms.md](issues/getter-setter-forms.md) | |
 | ⬜ | C-nano: the `KRPC` service's names drop the doubled service prefix, `krpc_WaitForPhase` and `KRPC_TICKPHASE_AFTERINPUT`. Breaking. Before tick control, whose C-nano constructs use them | [cnano-krpc-service-prefix.md](issues/cnano-krpc-service-prefix.md) | — |
 | ⬜ | Python server side functions: class patterns in `match`, `case Circle():`, compiled to `IsInstance` with the subject narrowed. After inheritance | [python-match-class-patterns.md](issues/python-match-class-patterns.md) | [protocol/inheritance.md](design/protocol/inheritance.md) |
-| 🚧 | The KSA HTTP gateway example and page take a returned object as a bare id, but the gateway returns `{id, class}` since the class bases change; the KSA example fails in game. Fixed by PR #1462 | [http-examples-object-ids.md](issues/http-examples-object-ids.md) | — |
 | 🚧 | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
-| ⬜ | C++: `x_call()` returns a typed `Call<T>` with `.stream()`, and the `x_stream()` members go, as in the Go and Rust clients. Breaking | [cpp-stream-on-call.md](issues/cpp-stream-on-call.md) | — |
 | ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
 
 ### Merged
 
 <details>
-<summary>Done (19)</summary>
+<summary>Done (23)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
+| ✅ | Inheritance for remote objects: an object's class sent with it, a wire change; class hierarchies in SpaceCenter, UI, Drawing and the mod services, with a mod's part module classes (#900), and the flattened copies kept | [#905](https://github.com/krpc/krpc/issues/905), fixed by #1459, #1460, #1461 | [protocol/inheritance.md](design/protocol/inheritance.md) |
+| ✅ | Getter and setter forms: a Python lambda or one-assignment `def` sent as a procedure call, C# setter and `nameof` forms; the docs use the lambda forms. Java's method references are not scheduled | [getter-setter-forms.md](issues/getter-setter-forms.md), done by PR #1465 | — |
+| ✅ | C++: `x_call()` returns a typed `Call<T>` with `.stream()`, and the `x_stream()` members go, as in the Go and Rust clients. Breaking | [cpp-stream-on-call.md](issues/cpp-stream-on-call.md), done by PR #1464 | — |
+| ✅ | The KSA HTTP gateway example and page read a returned object as `{id, class}`, as the gateway returns since the class bases change | [http-examples-object-ids.md](issues/http-examples-object-ids.md), done by PR #1462 | — |
 | ✅ | MechJeb: remove `MJServiceException`, throwing the mapped exceptions in its place. Breaking | [mechjeb-service-exception.md](issues/mechjeb-service-exception.md), done by PR #1435 | — |
 | ✅ | Transports outside `core` on public API, supported for third-party mods: every protocol, built-in or not, registered by an open id, with server window forms drawn from its settings in both games; procedure kinds, error categories that HTTP and gRPC map to their statuses (HTTP gains 409 and 404), a shared call stream for one-shot transports, the transport API documented; the KSA gRPC server drops `(Protocol)100` and its friend assembly. All phases land before `release/0.8` is cut, so KSA has them | PRs #1429 to #1433 | [server/transports-outside-core.md](design/server/transports-outside-core.md) |
 | ✅ | Share the HTTP request parsing and response writing of the WebSockets and HTTP servers | [shared-http-parsing.md](issues/shared-http-parsing.md), done by PR #1440 | — |
@@ -313,7 +313,7 @@ changes the protocol is in 1.0.
 | ✅ | Conformance: an enumeration with values out of order and negative, which a client numbering values by position fails | #1450 | — |
 | ✅ | Release: KSP-AVC download link on SpaceDock, the banner code from each game's docs example, a link to krpc-mechjeb-dev for MechJeb's development builds | #1415, #1417, #1425 | [releases.md](design/releases.md#ksp-avc) |
 | ✅ | Performance: optimized builds of the C# assemblies and the C and C++ clients, a collection's items encoded through one buffer; tests left out of the Python packages and the Lua rock | #1442 to #1444 | — |
-| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438 | — |
+| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files, 0.9 as the next version, the game launched before a `setUpClass` inherited from a mixin | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438, #1458, #1463 | — |
 | ✅ | Core update loop: three small defects found by the cleanup audit, such as a throw while answering a call running the update's calls again | [core-core-defects.md](issues/core-core-defects.md), fixed by #1448 | — |
 | ✅ | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes; the C++ helpers kept clear of the members beside them | [client-name-escapes.md](issues/client-name-escapes.md), done by PRs #1413, #1414 | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 | ✅ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set; KSA's runner too | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md), done by PRs #1427, #1428 | — |
@@ -415,6 +415,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Python declarations follow-ups: escape a class named `<Service>Client`, `krpc-clientgen python --bundle`, a connect per game before the KSA client types | [python-declarations.md](issues/python-declarations.md) | [python-declarations.md](design/python-declarations.md) |
 | ⬜ | Custom transports in every client, as C-nano has: the program supplies the functions that send and receive | [client-custom-transports.md](issues/client-custom-transports.md) | — |
 | ⬜ | Non-blocking calls and batching (`submit`), then fire-and-forget, negotiated in the handshake; `KRPC.RunFunction` (#1124) already runs a batch in one tick | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/scheduling/non-blocking-calls.md](design/synchronization/scheduling/non-blocking-calls.md), [synchronization/scheduling/fire-and-forget.md](design/synchronization/scheduling/fire-and-forget.md) |
+| ⬜ | Java: method references for the getter and setter forms, `flight::getMeanAltitude`, in place of the method name as a string | [getter-setter-forms.md](issues/getter-setter-forms.md) | — |
 | ⬜ | Python: asyncio conveniences over `submit` | [python-asyncio-client.md](issues/python-asyncio-client.md) | [protocol/request-ids.md](design/protocol/request-ids.md) |
 
 #### C-nano on microcontrollers

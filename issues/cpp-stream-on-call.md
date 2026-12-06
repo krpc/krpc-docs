@@ -1,5 +1,7 @@
 # C++: add a stream through a typed `_call`, and drop the `_stream` members
 
+**Status:** done, by [PR #1464](https://github.com/krpc/krpc/pull/1464), merged 2026-12-05.
+
 The C++ stubs generate four functions for each member:
 
 ```cpp

@@ -1,12 +1,11 @@
 # Inheritance for remote objects (issue #905)
 
-**Status:** in progress. Phase 1, with the runtime class folded in, is built for the server, the
-schema, every client and the HTTP gateway. Phases 2 to 8 are built too, on top of it. A review on
-2026-11-24 ruled on the points below, and its fixes are folded in. The UI and Drawing in-game tests passed on 2026-11-05, through the
-Python client, and are due again before the pull request. Written against `krpc` at
-version 0.8.0. Targets 0.9, as the release plan has it since 2026-12-04. The rulings below say
-1.0, the target when they were made. Phase 1 changes how an object is encoded, a breaking change
-that 0.9 allows (ruled 2026-11-24). The other phases break no client (ruled 2026-11-11).
+**Status:** done, by [PR #1459](https://github.com/krpc/krpc/pull/1459) (phase 1, classes in
+services and clients), [PR #1460](https://github.com/krpc/krpc/pull/1460) (a mod's part module
+classes) and [PR #1461](https://github.com/krpc/krpc/pull/1461) (the SpaceCenter, UI, Drawing and
+mod service hierarchies), merged 2026-12-04 for 0.9. Phase 1 changes how an object is encoded, a
+breaking change that 0.9 allows (ruled 2026-11-24). The other phases break no client (ruled
+2026-11-11). The rulings below say 1.0, the target when they were made.
 
 [Issue #905](https://github.com/krpc/krpc/issues/905) asks for service class hierarchies to reach
 the clients. Today the scanner flattens them, so each class carries a copy of every inherited

@@ -1,6 +1,6 @@
 # Getter and setter forms in every client
 
-Status: proposal. Python and C# land before the synchronization work, so `submit` and reverse streams adopt the forms as they arrive. Java's method references come after it. Go and Rust, still unmerged, settle their forms in their own designs; Go's setter call form waits for tick control (gap 5).
+Status: Python and C# done, by [PR #1465](https://github.com/krpc/krpc/pull/1465), merged 2026-12-06. Python and C# land before the synchronization work, so `submit` and reverse streams adopt the forms as they arrive. Java's method references come after it. Go and Rust, still unmerged, settle their forms in their own designs; Go's setter call form waits for tick control (gap 5).
 
 Each client takes a getter or setter call in one preferred form, used in the docs, and at most one alternative form. The same form works in every construct that takes a call: `add_stream`, `add_event`, `get_call`, `submit`, `batch.submit` and `add_reverse_stream`, as each client spells them.
 
