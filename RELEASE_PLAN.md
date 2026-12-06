@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 24 of 31 done; the Go and Rust clients and operations in progress |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 24 of 33 done; the Go and Rust clients and operations in progress |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -287,6 +287,8 @@ changes the protocol is in 1.0.
 | ⬜ | C-nano: the `KRPC` service's names drop the doubled service prefix, `krpc_WaitForPhase` and `KRPC_TICKPHASE_AFTERINPUT`. Breaking. Before tick control, whose C-nano constructs use them | [cnano-krpc-service-prefix.md](issues/cnano-krpc-service-prefix.md) | — |
 | 🚧 | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md) | — |
 | ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
+| 🚧 | Getter operations: a getter that spans several ticks returns an operation, in place of throwing `NotReadyException`, and streams run operations; for 0.9. Functions follow with resumable functions | [getter-operations.md](issues/getter-operations.md) | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md) |
+| ⬜ | `NotStreamable` public: a third-party service marks a procedure or property that a stream must not repeat, as the core does for its own; follows getter operations, which let streams run every operation | [public-not-streamable.md](issues/public-not-streamable.md) | — |
 | ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
 
 ### Merged
@@ -398,7 +400,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Batched tree construction, gated on measuring real tree sizes | — | [server-side-functions/batched-tree-construction.md](design/server-side-functions/batched-tree-construction.md) |
 | ⬜ | C# functions with statements | — | [server-side-functions/csharp-statement-functions.md](design/server-side-functions/csharp-statement-functions.md) |
 | ⬜ | Resumable functions: `RunFunction` as an operation, waiting on operations and wait nodes, lowered to a state machine. Deferred calls land in 1.0 as `Expression.Start`, with operations | — | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
-| 🚧 | Getter operations: a getter that spans several ticks returns an operation, in place of throwing `NotReadyException`, and streams run operations; for 0.9. Functions follow with resumable functions | [getter-operations.md](issues/getter-operations.md) | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md) |
 | ⬜ | Arbitrary expressions: opt-in calls to arbitrary CLR members | — | [server-side-functions/server-side-arbitrary-expressions.md](design/server-side-functions/server-side-arbitrary-expressions.md) |
 | ⬜ | Loop time limit: stop a function loop that runs past a configurable deadline, 5 s by default, in place of freezing the game | [function-loop-timeout.md](issues/function-loop-timeout.md) | — |
 | ⬜ | Pause a function stream or event: a function raises a pause exception, and the stream keeps its last value | [function-stream-pause.md](issues/function-stream-pause.md) | — |
