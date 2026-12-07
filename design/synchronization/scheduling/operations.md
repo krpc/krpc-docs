@@ -1,8 +1,10 @@
 # Operations
 
-**Status:** in progress. PR 0 built 2026-12-05, not yet opened, with no protocol change.
+**Status:** in progress. PR 0 merged as #1468, with no protocol change.
 `Procedure.operation`, its docgen and clientgen notes, overtakeable requests and `Cancel` are in 1.0.
-See [As built in PR 0](#as-built-in-pr-0).
+See [As built in PR 0](#as-built-in-pr-0). PR 0 is #1468, which also holds
+[getter operations](../../../issues/getter-operations.md) since 2026-12-07: D39's
+`NotReadyException` and the refusal of a stream of an operation are not in it.
 Replaces `YieldException` for procedures that span several ticks. Revises D32 to D35 in the
 [scheduling index](README.md#decisions), as D36 to D41. The survey behind it is
 [analysis/yielding-calls.md](../../../analysis/yielding-calls.md).

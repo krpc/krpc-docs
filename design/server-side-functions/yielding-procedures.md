@@ -1,6 +1,6 @@
 # Yielding procedures in server side functions
 
-**Status:** proposal, revised 2026-12-06. Resumable functions are planned for 0.9, for the
+**Status:** in progress, #1470. Resumable functions are planned for 0.9, for the
 features 0.9 has: operations, getter operations and streams that run operations. Tick phases and
 the rest of the scheduling work join them in 1.0. Deferred calls land in 1.0 as
 `Expression.Start`, with operations. Server side functions merged in #1124 to #1130.
@@ -18,7 +18,8 @@ procedures inside a function". This doc holds the design of both follow-ups.
   ([getter-operations.md](../../issues/getter-operations.md)). The delta-v, Kerbal Engineer Redux
   and `KFS.Computer.ReadGlobal` readouts are operations, so a function that reads one is refused
   when built. Before #1468 such a function worked whenever the value was ready. Resumable
-  functions remove that regression, which is why they come in 0.9.
+  functions remove that regression, which is why they come in 0.9. Getter operations are part
+  of #1468, and resumable functions are #1470.
 * **Deferred calls land in 1.0** as `Expression.Start` (D41 in
   [operations.md](../synchronization/scheduling/operations.md#starting-an-operation-from-a-function)).
   The deferred call design below is the record of what it replaces.

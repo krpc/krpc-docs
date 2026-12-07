@@ -1,6 +1,6 @@
 # Release what a yielded call holds when its client disconnects
 
-**Status:** fixed by PR 0 of the scheduling work, built 2026-12-05 and not yet opened.
+**Status:** done by #1468, PR 0 of the scheduling work.
 `ScanSat.Map` destroys its map in a `finally`, which a disconnect runs. `//core:test` covers the
 drop, and `test_scansat.py` the disconnect during a render.
 

@@ -1,6 +1,6 @@
 # Server: a property getter that spans several ticks is an operation
 
-**Status:** in progress, for 0.9, so that `NotReadyException` never ships. Getter operations and streams that run operations are built on the branch stacked on #1468; see [As Built](#as-built). Functions that run operations are separate work.
+**Status:** done by #1468, for 0.9, with `NotReadyException` and the refusal of a stream of an operation never on main; see [As Built](#as-built). Functions that run operations are #1470.
 
 Operations (PR 0 of tick control, #1468) cover every procedure that spans several ticks but one kind. A method returns `Operation<T>`, and a setter is a `KRPCPropertySetter` method that returns `Operation`. A getter cannot be an operation, and the scanner rejects one (D36 in [operations.md](../design/synchronization/scheduling/operations.md)). A getter whose value the game computes a few ticks later throws `NotReadyException` instead (D39):
 
