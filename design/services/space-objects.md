@@ -1,6 +1,8 @@
 # Space objects: asteroids and comets
 
-**Status:** proposal, for [#1455](https://github.com/krpc/krpc/issues/1455). No code yet.
+**Status:** in progress, for [#1455](https://github.com/krpc/krpc/issues/1455). All three phases are
+built on one branch, not yet in a PR. [As built](#as-built) lists where the code departs from
+this design.
 
 A script cannot find an asteroid or a comet. `SpaceCenter.Vessels` drops every vessel of type
 `SpaceObject`, and kRPC has no RPC to track one or read its size class. #1455 asks for three things:
@@ -20,7 +22,7 @@ Read from a `monodis` disassembly of the real `Assembly-CSharp.dll`, KSP 1.12.5.
 | `SpaceCenter.Vessels` filters out `EVA`, `Flag`, `SpaceObject` and `Unknown`, since 2016 | `service/SpaceCenter/src/Services/SpaceCenter.cs` |
 | `SpaceCenter.TargetVessel` already returns a targeted asteroid, so a script can reach one only by targeting it in the UI | same file |
 | A comet carries a `CometVessel` vessel module. Its `typeName` is the comet orbit type: `short`, `intermediate`, `long` or `interstellar` in stock, from `COMET_ORBIT_TYPE` nodes in `CometDefs.cfg`. `Vessel.Comet` returns the module | `CometVessel`, `GameData/Squad/Resources/CometDefs.cfg` |
-| The game tells a comet from an asteroid by the root part's name containing `PotatoComet` | `CometVessel.OnStart` |
+| The game tells a comet from an asteroid by a part named `PotatoComet` | `CometManager.OnVesselAdded`, through `VesselUtilities.VesselHasPartName` |
 | An asteroid captured with the Klaw becomes a part of the player's vessel, which is not a space object | — |
 
 ### Discovery and tracking
@@ -37,7 +39,7 @@ Every vessel has a `DiscoveryInfo` (`Vessel.DiscoveryInfo`). Its `Level` is a bi
 | `Unowned` | 29 | All of the above |
 | `Owned` | -1 | Player vessels |
 
-`DiscoveryInfo` also holds `objectSize` (`UntrackedObjectClass`, `A` to `F`), `lastObservedTime`,
+`DiscoveryInfo` also holds `objectSize` (`UntrackedObjectClass`, `A` to `H`), `lastObservedTime`,
 `fadeUT`, `unobservedLifetime` and `referenceLifetime`.
 
 The tracking station buttons call two public static methods. Neither needs the tracking station
@@ -101,7 +103,7 @@ player vessel.
 | Member | Type | Game source |
 | --- | --- | --- |
 | `Vessel` | `Vessel` | |
-| `Kind` | `SpaceObjectKind` | Root part name contains `PotatoComet` |
+| `Kind` | `SpaceObjectKind` | `VesselUtilities.VesselHasPartName ("PotatoComet", vessel)`, as `CometManager` decides |
 | `SizeClass` | `SpaceObjectSizeClass` | `DiscoveryInfo.objectSize` |
 | `CometType` | `string`, nullable | `CometVessel.typeName`. `null` for an asteroid |
 | `Tracked` | `bool` | `DiscoveryInfo.HaveKnowledgeAbout(StateVectors)` |
@@ -115,7 +117,7 @@ New enums:
 | Enum | Values |
 | --- | --- |
 | `SpaceObjectKind` | `Asteroid`, `Comet` |
-| `SpaceObjectSizeClass` | `A`, `B`, `C`, `D`, `E`, `F` |
+| `SpaceObjectSizeClass` | `A` to `H` |
 
 Draft XML summaries, in the house style:
 
@@ -124,7 +126,7 @@ Draft XML summaries, in the house style:
 | `SpaceObjects` | The asteroids and comets in the game, tracked or not. |
 | `Vessel.SpaceObject` | The asteroid or comet data, or `null` if the vessel is not a space object. |
 | `Kind` | Whether the space object is an asteroid or a comet. |
-| `SizeClass` | The size class, from A for the smallest to F. |
+| `SizeClass` | The size class. The enum's summary gives the range, from A for the smallest to H. |
 | `CometType` | The comet's orbit type, e.g. `"short"`, or `null` for an asteroid. |
 | `Tracked` | Whether the tracking station is tracking the space object. |
 | `StartTracking` | Starts tracking the space object. Throws an exception if the tracking station cannot yet track space objects. |
@@ -141,12 +143,14 @@ Draft XML summaries, in the house style:
 | D3 | `StartTracking` throws below the tracking station level that shows the Track button | kRPC follows the game's rules for game actions, as hiring crew checks funds. `StopTracking` has no check, as the game shows that button at every level |
 | D4 | No tracked object limit | The game does not enforce one |
 | D5 | `CometType` is a string | Orbit types come from config nodes, and mods add their own. An enum would fail on those |
-| D6 | `SizeClass` includes `F` | The game's `UntrackedObjectClass` has it, and comets use it |
+| D6 | `SizeClass` runs `A` to `I` | The game's `UntrackedObjectClass` has all nine, and stock comets use `E` to `I` (`CometDefs.cfg`), with `I` for interstellar comets only |
 | D7 | Read members ignore the discovery level. `Vessel.Orbit` of an untracked object returns its orbit, and `Vessel.Name` its name | kRPC exposes game state, as with every other vessel. Gating would touch dozens of `Vessel` members. A script that wants the game's rules checks `Tracked` |
 | D8 | Available in every scene that `SpaceCenter.Vessels` is | The game's methods need no scene |
 
-D7 is the one open to dispute. The alternative is to fail `Vessel.Orbit` and friends until
+D7 was the one open to dispute. The alternative was to fail `Vessel.Orbit` and friends until
 `Tracked`. That is closer to the game, but no other kRPC member hides state for gameplay reasons.
+D7 stands, with a note on `SpaceObject.Tracked` that the `Vessel` members read an untracked
+object's state.
 
 ### Not in scope
 
@@ -195,10 +199,15 @@ physics object from `FixedUpdate` misbehaves.
 Phases 2 and 3 can be one PR. Each needs a changelog fragment under `## service/SpaceCenter`, and
 phase 1 under `## service/Debug`.
 
-## Open items
+## As built
 
- * D7: confirm that reads ignore the discovery level.
- * Verify in game that `Vessel.Name` of an untracked object returns its real name, and whether the
-   tracking station shows "Unknown Object" through `RevealDisplayName` instead.
- * Verify `CometVessel.typeName` is set on an unloaded comet. It is persisted in the `VESSELMODULES`
-   node, so it should be.
+| Item | Outcome |
+| --- | --- |
+| D6 | The design said `A` to `F`. The game's enum runs to `I`, and stock comet types span `E` to `I`, so the enum has nine values |
+| Tracking station list | Stale after `StartTrackingObject`: `SpaceTracking` does not listen to `onKnowledgeChanged`. Its Track button calls `buildVesselsList` and `SetVessel(selected, true)`, and its stop button `SetVessel(null, true)` and `buildVesselsList`. Both RPCs do the same when the scene is up |
+| Spawn registration | The game's asteroid spawner adds the new object to `ScenarioDiscoverableObjects.discoveredObjectIDs` and `untrackedObjectIDs`. Its comet spawner does not. `SpawnAsteroid` and `SpawnComet` match each |
+| Spawn lifetimes | Drawn between the scenario's `minUntrackedLifetime` and `maxUntrackedLifetime`, in days, as the game's spawner does. The RPCs take no lifetime |
+| Spawn scenes | Flight, space center and tracking station: the scenes of `ScenarioDiscoverableObjects` |
+| `Vessel.Name` | An untracked asteroid returns its real name. An untracked comet is named `UnknownComet` until tracked, when `CometVessel` gives it a name. Both are game state, per D7 |
+| `CometType` | Set on an unloaded comet, as the tests read it from a distant one |
+| Example | The space objects API page has an example that tracks every untracked object, in each client |
