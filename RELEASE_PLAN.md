@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 27 of 35 done; the Go and Rust clients and resumable functions in progress |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 31 of 37 done; the Go and Rust clients in progress |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -279,7 +279,7 @@ changes the protocol is in 1.0.
 | 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
 | 🚧 | Rust client `krpc-rust` on tokio: calls, streams and events, stubs for every service, docs; kladd, the author of the third-party `krpc-client` crate, is looking into it. Phases 0 to 6 done, one commit each, unsubmitted; 0.1.0 on crates.io; release, CI and in-game doc examples open | — | [rust-client.md](design/rust-client.md) |
 | ✅ | Operations in place of `YieldException`: a procedure that spans several ticks is a C# iterator the core runs, and a plain call waits for it, as a yielding call does today. PR 0 of tick control, with no protocol change, so `Procedure.operation` waits for 1.0 with the rest of the scheduling work | #1468 | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
-| 🚧 | Resumable functions: a server side function waits on operations, getters included, and on `WaitTicks` and `WaitUntil`, lowered to a state machine; `RunFunction`, function streams and events run them. Removes the regression of getter operations in functions. Tick phases and `Expression.Start` follow in 1.0 | #1470 | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
+| ✅ | Resumable functions: a server side function waits on operations, getters included, and on `WaitTicks` and `WaitUntil`, lowered to a state machine; `RunFunction`, function streams and events run them. Removes the regression of getter operations in functions. Tick phases and `Expression.Start` follow in 1.0 | #1470 | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 
 ### Fixes and smaller items
 
@@ -290,16 +290,18 @@ changes the protocol is in 1.0.
 | ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
 | ✅ | Getter operations: a getter that spans several ticks returns an operation, in place of throwing `NotReadyException`, and streams run operations; for 0.9. Part of #1468 since 2026-12-07. Functions follow with resumable functions | [getter-operations.md](issues/getter-operations.md), done by #1468 | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md) |
 | ⬜ | `NotStreamable` public: a third-party service marks a procedure or property that a stream must not repeat, as the core does for its own; follows getter operations, which let streams run every operation | [public-not-streamable.md](issues/public-not-streamable.md) | — |
-| 🚧 | Test: the unloaded function stream test streams a one-call lambda, which the Python client sends as a held procedure stream, so it times out on main. Fixed by #1470 | [unloaded-function-stream-test.md](issues/unloaded-function-stream-test.md) | — |
+| ✅ | Test: the unloaded function stream test streams a one-call lambda, which the Python client sends as a held procedure stream, so it times out on main | [unloaded-function-stream-test.md](issues/unloaded-function-stream-test.md), fixed by #1470 | — |
 | ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
 
 ### Merged
 
 <details>
-<summary>Done (24)</summary>
+<summary>Done (26)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
+| ✅ | Multi-tick procedures: `Procedure.multi_tick` marks each procedure, getter and setter that returns an operation, in the service definitions and the API reference of every language | #1472 | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md) |
+| ✅ | API reference: `Procedure.required_mods` lists the mods a member needs, from its `RequiresMod` attributes, shown as a Requires field in every language in place of hand-written remarks; C# shows game scenes only for a restricted member | #1473, #1474 | [services/mod-integration-framework/requires-mod.md](design/services/mod-integration-framework/requires-mod.md) |
 | ✅ | Python server side functions: class patterns in `match`, `case Circle():`, compiled to `IsInstance` with the subject narrowed. Sub-patterns stay a compile error | [python-match-class-patterns.md](issues/python-match-class-patterns.md), done by PR #1466 | [protocol/inheritance.md](design/protocol/inheritance.md) |
 | ✅ | Inheritance for remote objects: an object's class sent with it, a wire change; class hierarchies in SpaceCenter, UI, Drawing and the mod services, with a mod's part module classes (#900), and the flattened copies kept | [#905](https://github.com/krpc/krpc/issues/905), fixed by #1459, #1460, #1461 | [protocol/inheritance.md](design/protocol/inheritance.md) |
 | ✅ | Getter and setter forms: a Python lambda or one-assignment `def` sent as a procedure call, C# setter and `nameof` forms; the docs use the lambda forms. Java's method references are not scheduled | [getter-setter-forms.md](issues/getter-setter-forms.md), done by PR #1465 | — |
@@ -317,7 +319,7 @@ changes the protocol is in 1.0.
 | ✅ | Conformance: an enumeration with values out of order and negative, which a client numbering values by position fails | #1450 | — |
 | ✅ | Release: KSP-AVC download link on SpaceDock, the banner code from each game's docs example, a link to krpc-mechjeb-dev for MechJeb's development builds | #1415, #1417, #1425 | [releases.md](design/releases.md#ksp-avc) |
 | ✅ | Performance: optimized builds of the C# assemblies and the C and C++ clients, a collection's items encoded through one buffer; tests left out of the Python packages and the Lua rock | #1442 to #1444 | — |
-| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files, 0.9 as the next version, the game launched before a `setUpClass` inherited from a mixin | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438, #1458, #1463 | — |
+| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files, 0.9 as the next version, the game launched before a `setUpClass` inherited from a mixin, a failing daily run tracked in an issue, and its first failures fixed | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438, #1458, #1463, #1467, #1471 | — |
 | ✅ | Core update loop: three small defects found by the cleanup audit, such as a throw while answering a call running the update's calls again | [core-core-defects.md](issues/core-core-defects.md), fixed by #1448 | — |
 | ✅ | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes; the C++ helpers kept clear of the members beside them | [client-name-escapes.md](issues/client-name-escapes.md), done by PRs #1413, #1414 | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 | ✅ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set; KSA's runner too | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md), done by PRs #1427, #1428 | — |

@@ -1,6 +1,6 @@
 # Yielding procedures in server side functions
 
-**Status:** in progress, #1470. Resumable functions are planned for 0.9, for the
+**Status:** done for 0.9, merged as #1470, for the
 features 0.9 has: operations, getter operations and streams that run operations. Tick phases and
 the rest of the scheduling work join them in 1.0. Deferred calls land in 1.0 as
 `Expression.Start`, with operations. Server side functions merged in #1124 to #1130.

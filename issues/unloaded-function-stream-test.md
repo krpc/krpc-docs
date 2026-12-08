@@ -1,6 +1,6 @@
 # Test: the unloaded function stream test streams a call
 
-**Status:** in progress. Fixed by #1470.
+**Status:** done, fixed by #1470.
 
 `TestServerSideFunctionsOverUnloadedObjects.test_a_function_that_does_not_catch_not_loaded_ends`
 in `service/SpaceCenter/test/test_server_side_functions.py` fails on main (540d901b4). It times out
