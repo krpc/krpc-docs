@@ -2,6 +2,12 @@
 
 The evidence behind [design/services/part-classes-in-the-editor.md](../design/services/part-classes-in-the-editor.md). Every member of the SpaceCenter part classes and of the mod services' part classes, classified for the editor from the kRPC source, the disassembled `Assembly-CSharp.dll` of KSP 1.12.5, and the mods' decompiled code at the versions pinned in `service/registry.bzl`. Nothing here was checked in game; the `unsure` items list what to check.
 
+Re-checked on 2026-12-08 against main as of #1474. The members and their scenes are as listed. The
+changes since are the defect fixes of #1436 and #1449 and the operations of #1468, which turn
+`Decoupler.Decouple`, `DockingPort.Undock` and the RasterPropMonitor button presses into operations.
+The review found three verdicts to change: the `DockingPort` frame members, the deployable setters,
+and `Engine.Throttle`. Each is marked below.
+
 The mod sections cite two decisions by the number they had while the design was ruled on, both now part of the design's rule: ruling 4, a setter sets one part and not its symmetry counterparts; ruling 6, a setting the game offers no editor control for stays Flight.
 
 Columns: the scene each member has before the change (`F` or `Flight` for the class-level default, `F+E` or `F|E` for a member that opens itself to the editor, `All` for no scene set anywhere), the verdict, and the game or kRPC member that decides it.
@@ -53,7 +59,7 @@ Shared facts used below:
 | HasFuel | F | unsure | `UpdateConnectedResources` -> `Part.GetConnectedResourceTotals(simulate=false)` -> `crossfeedPartSet`, built only for flight. Check in VAB: LF engine under a full tank, read HasFuel (NRE, false, or true?) |
 | Flameout | F | flight | `ModuleEngines.flameout`, running state |
 | Throttle (get) | F | flight | `currentThrottle`, running state |
-| Throttle (set) | F | editor | `independentThrottlePercentage`: `UI_FloatRange`/`KSPAxisField` with `guiActiveEditor=true` |
+| Throttle (set) | F | editor | `independentThrottlePercentage`: `UI_FloatRange`/`KSPAxisField` with `guiActiveEditor=true`. A getter and setter share one scene, so this needs a setter scene of its own (review, 2026-12-08) |
 | ThrottleLocked | F+E | editor | `throttleLocked`, config |
 | IndependentThrottle (get/set) | F | editor | `independentThrottle` KSPField `guiActiveEditor=true` |
 | CanRestart | F+E | editor | `allowShutdown`/`allowRestart`, config |
@@ -144,7 +150,7 @@ Game references are to the disassembled Assembly-CSharp (`ksp.il`).
 | State | F | editor | `ModuleDeployablePart.deployState` is persisted; `FixedUpdate` runs `updateFSM` when `LoadedSceneIsEditor`; non-deployable returns Deployed |
 | Deployable | F+E | editor | `ModuleDeployableAntenna` present or not |
 | Deployed (get) | F | editor | from `deployState` as State |
-| Deployed (set) | F | editor | `Extend`/`Retract` are `guiActiveEditor` events; `DoExtend`/`DoRetract` branch on `LoadedSceneIsEditor` (snap animation, editor symmetry) |
+| Deployed (set) | F | editor (fix needed) | `Extend`/`Retract` are `guiActiveEditor` events. `Extend` calls `DoExtend`, then extends each symmetry counterpart when `eventsInSymmwtryAlways`, or in the editor `eventsInSymmwtryEditor` (true by default). Call the protected `DoExtend`/`DoRetract` to set one part (review, 2026-12-08) |
 | CanTransmit | F | flight | `ModuleDataTransmitter.CanTransmit` reads `vessel.connection` (CommNet) |
 | Transmit | F | flight | `StartTransmission` calls `CanTransmit`, queues science |
 | Cancel | F | flight | `StopTransmission` on a live transmission |
@@ -338,10 +344,10 @@ Event visibility in kRPC's `Module.VisibleEvents` and `PartModuleExtensions.Invo
 | MinimumRotation | Flight | editor | `hardMinMaxLimits.x`, KSPField |
 | RotationTarget (get/set) | Flight | editor | `targetAngle` is `isPersistant`; `OnStart`/`UpdatePAWUI` set its `guiActiveEditor` for rotating ports. Set bypasses `BaseField.SetValue` (no symmetry, no `OnValueModified`), same as in flight |
 | RotationLocked (get/set) | Flight | editor | `nodeIsLocked` KSPField `guiActiveEditor`, `isPersistant`, UI_Toggle scene All. Set bypasses the `ModifyLocked` callback, same as in flight |
-| Position(rf) | Flight | flight | reference frame |
-| Direction(rf) | Flight | flight | reference frame |
-| Rotation(rf) | Flight | flight | reference frame |
-| ReferenceFrame | Flight | flight | `ReferenceFrame.Object`, flight-only like `Part.ReferenceFrame` |
+| Position(rf) | Flight | editor | `nodeTransform.position`. `ModuleDockingNode.OnAwake` sets `nodeTransform`, so it exists in the editor, and an editor frame works (review, 2026-12-08) |
+| Direction(rf) | Flight | editor | `nodeTransform.forward`. `ModuleDockingNode.OnAwake` sets `nodeTransform`, so it exists in the editor, and an editor frame works (review, 2026-12-08) |
+| Rotation(rf) | Flight | editor | `nodeTransform` rotation. `ModuleDockingNode.OnAwake` sets `nodeTransform`, so it exists in the editor, and an editor frame works (review, 2026-12-08) |
+| ReferenceFrame | Flight | editor (fix needed) | `ReferenceFrame.Object`. Position and rotation come from `nodeTransform`; velocity and angular velocity read `InternalDockingPort.vessel`, null in the editor. #1436 zeroed them for the `Part` and `Thrust` frames only (review, 2026-12-08) |
 
 ### Sensor
 
@@ -510,7 +516,7 @@ scene. IL references are to the real Assembly-CSharp.dll (robotics are in it, na
 | Deployable | F\|E | editor | `Events["Extend"/"Retract"].active` set in `ModuleDeployablePart.OnStart` |
 | State | Flight | editor | `deployState` |
 | Deployed (get) | Flight | editor | `deployState` |
-| Deployed (set) | Flight | editor | `ModuleDeployablePart.Extend`/`Retract` handle the editor (symmetry, `editorAnimationSpeedMult`; `DoRetract` ignores `retractable` in the editor). Near Future curved panels: unsure |
+| Deployed (set) | Flight | editor (fix needed) | `ModuleDeployablePart.Extend`/`Retract` handle the editor (`editorAnimationSpeedMult`; `DoRetract` ignores `retractable` in the editor), and set the symmetry counterparts there, as on `Antenna`. Near Future curved panels: kRPC calls the one-part `Deploy`/`Retract`; `DeployPanels` is the mirroring event |
 | EnergyFlow | Flight | flight | `flowRate`, computed in flight |
 | SunExposure | Flight | flight | `sunAOA`, computed in flight |
 
@@ -521,7 +527,7 @@ scene. IL references are to the real Assembly-CSharp.dll (robotics are in it, na
 | Part | F\|E | editor | kRPC field |
 | Deployable | F\|E | editor | presence of `ModuleDeployableRadiator` |
 | State | Flight | editor | `ModuleDeployableRadiator.deployState` (or Deployed) |
-| Deployed (get/set) | Flight | editor | `ModuleDeployablePart.Extend`/`Retract`, editor-aware |
+| Deployed (get/set) | Flight | editor (fix needed) | `ModuleDeployablePart.Extend`/`Retract`, editor-aware, and mirrored in the editor as on `Antenna` |
 
 ### Undercarriage (base; `Flight` on a Leg, `All` on a Wheel unless the member sets its own)
 
