@@ -1,7 +1,9 @@
 # Protocol messages out of the client APIs
 
-Status: proposal, 2026-12-09. One branch per phase, stacked off `main` in phase order, and grouped
-into PRs as [Phases](#phases) lists. The Go and Rust clients follow on their own stacks.
+Status: in progress, 2026-12-09. Phases 1 to 22 are built, one branch per phase stacked off `main`
+in phase order, and not yet pushed. They group into PRs as [Phases](#phases) lists. The Go and Rust
+clients (phases 23 and 24) follow on their own stacks. [As built](#as-built) lists where the
+implementation diverged.
 
 ## Problem
 
@@ -326,6 +328,28 @@ Each phase updates the pages its change makes false. The ones known now:
 | 14 | Each page that names `GetServices` for user code points to `KRPC.Services`: `extending/deprecation.rst`, `user-guide/server-side-functions.rst` (for ids), `client-spec/testserver.rst` and each client guide. The `KRPC` service's API page is generated |
 | 15 | `krpctools.rst`, `extending/clientgen.rst` and `extending/docgen.rst`, which describe the JSON. `krpctools.rst` links the HTTP Values section for its format |
 | 21 | `communication-protocols/messages.rst`; the server and client changelogs, as the `Services` message is breaking, which is acceptable before 1.0 |
+
+## As built
+
+Where phases 1 to 22 differ from the design above:
+
+| Phase | Divergence |
+| --- | --- |
+| 4 | `Messages.Event` is removed. `Event` holds the stream it signals, and the server writes it as the stream's id |
+| 5 | `Call` is a parameter type only. The scanner rejects a call in a return value or a structure field, as the server has no encoding for one. So no client decodes a call |
+| 10 | Python's `CallType` gives `Procedure` as its Python type and keeps the `ProcedureCall` message type for the generators. A stream carries the `Call` down to the internal `add_stream` |
+| 14 | The scanner's name check skips internal procedures, as clients generate no member for them. The JS client stops exporting the protobuf schema types |
+| 14 | The HTTP page writes a structure field's type as a literal, as the spelling check rejects names such as `list<KRPC.ProcedureInfo>` |
+| 15 | krpctools converts the JSON to its old keyed model, with each procedure's `kind`, `class` and `member` recorded. The generators read those fields in place of parsing names |
+| 15 | The HTTP test compares the `servicedefs` files of `ConformanceService` and `DeprecatedService` with `GET /krpc/services`. `TestService` gets extension members from the `TestServer` executable, so its file differs |
+| 16 | The server builds the message tree from the `Info` structures. The tree used the temporary names `service_procedures` and `base_type` until phase 21 |
+| 16 | The HTTP routes build each property accessor's procedure from the tree, with its deprecation |
+| 16 | The scripted servers built the tree, and derived the flat list from it until phase 21 |
+| 17 to 19 | Python, Lua and JS each gain one `members` helper that gives every member of a service with its call, built from the tree. The service builder and the function compiler share it |
+| 21 | `Service.procedures` and `Class.base` keep the field numbers of the tree fields (12 and 10). The numbers of the removed flat list and string base (2 and 6) are reserved |
+| 21 | The conformance driver walks the tree through one `calls` helper, for the scripted servers' return types and the `KRPC.Services` test |
+| 22 | A public procedure that returns a stream fails the general message type check. The function compiler checks a called procedure for an event only, as the KRPC service is the one with internal procedures |
+| 22 | The generated Python code drops its `KRPC_pb2` import, as only a call reaches a procedure that is not internal. The server's message paths stay, for the internal procedures |
 
 ## Open questions
 
