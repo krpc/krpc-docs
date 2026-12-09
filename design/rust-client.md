@@ -38,10 +38,11 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
 - **`prost::encoding` encodes argument and result values** as wire scalars, so the client has no
   hand-written varint code.
 - **The messages are the module `krpc::schema`**, public as the `KRPC` service returns them
-  (`GetServices`, `AddStream`, `AddEvent`). Its doc comment puts it outside the compatibility
-  guarantee, as Go's `schema` package. `krpc` re-exports `prost`, so a user needs no matching
-  `prost` version, and a `prost` major bump needs no major bump of the crate (ruled 2026-12-04).
-  A call template is a `krpc::CallTemplate`, so no stable API returns a `schema` type.
+  (`GetServices`, `AddStream`, `AddEvent`). It leaves the user API, with `pub use prost`, so a
+  prost bump is no major bump of the crate:
+  [protocol-messages-in-client-apis.md](protocol/protocol-messages-in-client-apis.md) (proposed
+  2026-12-09). A call template is a `krpc::CallTemplate`, so no stable API takes a
+  `schema::ProcedureCall`.
 - **The testee maps proto3 JSON with `prost-reflect`**, from the descriptor set of
   `testee.proto`. It is a test dependency only. `pbjson` was ruled out: it writes a non-finite
   float as `null`, where the mapping writes `"NaN"` and `"Infinity"`. `serde_json` needs its

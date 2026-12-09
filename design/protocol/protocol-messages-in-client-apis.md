@@ -1,0 +1,332 @@
+# Protocol messages out of the client APIs
+
+Status: proposal, 2026-12-09. One branch per phase, stacked off `main` in phase order, and grouped
+into PRs as [Phases](#phases) lists. The Go and Rust clients follow on their own stacks.
+
+## Problem
+
+The clients hand protocol messages, the types generated from `krpc.proto`, to user code. A user
+then depends on the protobuf runtime's types, and the client's major version on the runtime's:
+
+- **Rust**: `krpc::schema` types implement `prost::Message`, and `krpc` re-exports `prost`. prost is
+  0.x, so each of its minor releases is a semver-major change of the crate.
+- **Java and JS** have each had a protobuf major release recently (protobuf-java 4, protobuf-es 2),
+  which changes the types the public API returns.
+- **C#, Python, C++ and Go** are exposed in the same way, with rarer runtime majors.
+
+The aim:
+
+1. No client's public API returns a protocol message that user code reads.
+2. Where user code passes a call around, the value is a client-owned type with no accessors. The
+   message inside it is an implementation detail.
+3. A protobuf runtime bump, such as a prost minor, forces no client version bump.
+
+This reverses the 2026-12-08 ruling that Go's `schema` package and Rust's `krpc::schema` module are
+part of each client's API ([go-client.md](../go-client.md), [rust-client.md](../rust-client.md)).
+
+## Where messages reach user code
+
+The `KRPC` service has three public RPCs with a message in their signature. The rest that take or
+return one are internal: `AddStream`, `AddFunctionStream` and `AddEvent`. `GetStatus` returns a structure.
+
+| RPC | Message | What user code does with it |
+| --- | --- | --- |
+| `GetServices` | returns `Services` | Reads it: whether a service exists, its members, their documentation |
+| `Expression.Call` | takes `ProcedureCall` | Passes it on |
+| `Expression.CallWithArguments` | takes `ProcedureCall` | Passes it on |
+
+The clients add exposure of their own:
+
+| Client | `GetServices` | Call passed to `Expression.call` | Connection error status and reason | Other public API with messages |
+| --- | --- | --- | --- | --- |
+| Python | message | `get_call`, `get_call_template` return the message | strings | none |
+| C# | message | `Connection.GetCall`, `GetSetCall`, `GetCallTemplate` and `GetSetCallTemplate` return the message | protobuf enums | `Connection.Invoke` (`ProcedureResult`, `TypeCode`), `StreamManager.AddStream` |
+| Java | message | `getCall`, `getCallTemplate` return the message | protobuf enums | `invoke`, `Encoder.encode` and `Decoder.decode` (`KRPC.Type`) |
+| C++ | message | `Call<T>` converts to the message implicitly; `_call_template()` returns it | strings | `Connection::invoke`, `build_call`, function type helpers |
+| JS | message | `getCall`, `getCallTemplate` return the message type; `index.ts` exports `schema` types | strings | none |
+| Lua | message table | `get_call`, `get_call_template` return the message table | none | none |
+| C-nano | nanopb struct | nanopb struct | none | the nanopb encoder, by design |
+| Go | message | `<Class><Member>CallTemplate()` and `Call.ProcedureCall()` return the message | own string types | runtime exports for generated code |
+| Rust | `schema::Services`, plus `pub use prost` | opaque `Call`, `CallTemplate`, `Procedure` | own enums | `#[doc(hidden)] __private` only |
+
+## Design
+
+### D0. Recursive structures
+
+A structure may contain itself, directly or through other structures, if every such cycle passes
+through a list. The list holds the structure as its element type, or through lists only, as in
+`List(List(Self))`. A dictionary or tuple between the list and the structure would bring back the
+C++ cases below. D1 needs this for `TypeInfo`, whose element types are a list of `TypeInfo`. Trees
+of values, such as a KSP `ConfigNode`, need it too.
+
+Any collection ends a cycle, as a value ends wherever a collection is empty. A nullable value ends
+one too. A tuple does not, as it always holds each of its elements. Only lists are allowed, for the
+reasons below:
+
+| Path of the cycle | Allowed | Why |
+| --- | --- | --- |
+| A field, or a tuple element | No | No finite value exists |
+| A nullable value | No | C# structures are value types, so `Self?` inside `Self` is a layout cycle (CS0523). C++ and Rust would need a box, and C-nano stores a nullable inline |
+| A list | Yes | `std::vector` of an incomplete type is standard since C++17. Every other client holds a list by reference |
+| A dictionary value | No | `std::map` of an incomplete mapped type is not guaranteed by the C++ standard. libstdc++, libc++ and MSVC accept it, but a user's toolchain may not. Allowing it later relaxes the rule, so no service breaks |
+| A set element or a dictionary key | No | The element must be hashable while it holds a collection. A Python `namedtuple` holding a list is unhashable, and a Go struct holding a slice is not comparable, so it cannot be a map key |
+
+A nullable self-reference can be written as a list of zero or one.
+
+What changes:
+
+| Where | Change |
+| --- | --- |
+| Server | `CheckStructIsNotRecursive` rejects a cycle unless it passes through a list as above. The error names the path, as now. `TypeSpec.HoldsOnlyValues`, which argument decoding calls, recurses through structure fields and ends on a cycle |
+| `topological_order` callers | The Python client's `register_all`, clientgen's `_ordered_structs` and C-nano's `collection_types` raise on any cycle. Each leaves out the dependencies through a list. The Python client creates every structure type before it sets any fields, as `StructType.set_fields` already allows |
+| C++ | Each structure's `encode` and `decode`, and each collection codec, reuses one `static thread_local` message. A recursive value re-enters the same function, and the inner call clears the outer call's message. The codecs take a message per call, or one per nesting depth. The comparison operators move out of the class, after every structure is defined, so that mutual recursion compiles |
+| C-nano | A forward `typedef` of each structure precedes the collection types, so a list type can point at a structure defined later |
+| clientgen | `Dispatch._struct` records a structure before it converts the fields, so the conformance dispatch ends on a cycle |
+| KSA gRPC | `ProtoCodec.IsSupported` ends on a cycle. The KSA server loads the `KRPC` service, so `TypeInfo` reaches it |
+| JS | Check only: `Struct` is registered before its fields are set, and `StructDeclaration.same` compares field names |
+| Lua | Check that `is_a_known_type` resolves a structure whose fields are not yet set |
+| C#, Java, Go, Rust | No change expected. The fixture checks it, including that C# `TypeInfo.For` builds its codecs lazily |
+| Docs | `extending/attributes.rst` states the new rule in place of "must not contain itself" |
+
+### D1. One service definitions tree, three formats
+
+The server builds one tree of service definitions from the scanner's signatures. Three formats
+carry it, each for its own reader:
+
+| Format | Reader | Use |
+| --- | --- | --- |
+| The `Services` message, from the internal `KRPC.GetServices` | Python, Lua and JS build their services from it as they connect. C++ and Java check signatures | Bootstrapping a client from protobuf generated code |
+| The `servicedefs` JSON, the HTTP encoding of `KRPC.Services` | clientgen, docgen and tools outside the repo | Reading the definitions without a connection |
+| `KRPC.Services`, a public property beside `KRPC.Clients` (ruled 2026-12-09), a list of `ServiceInfo` | User code, through any client, and HTTP as `GET /krpc/services` | Introspecting the API |
+
+The three carry the same tree, with the same fields and the same meaning. A field added to the tree
+is added to all three. The message and JSON fields are `snake_case`, and the structure fields
+`PascalCase`.
+
+**The JSON is the HTTP encoding.** `servicedefs` encodes the `KRPC.Services` value of the services
+it scans with the HTTP server's JSON codec. The file is the reply of `GET /krpc/services` for those
+services, and the Values section of `communication-protocols/http.rst` is its specification. This
+changes the file's form, which the grouping changes anyway:
+
+| | `servicedefs` today | Unified, the HTTP form |
+| --- | --- | --- |
+| Bytes | base64 | base64, unchanged |
+| Null and empty fields | left out | every field written, `null` for a null value |
+| Enumeration values | protobuf names, such as `"CLASS"` | value names in snake case, such as `"class"` |
+| Named members | an object keyed by name | a list of objects, each with its `name` |
+| Top level | an object keyed by service name | a list of services |
+
+The HTTP codec keeps its form, for four reasons. It encodes every structure the same way, so
+omitting empty fields would change every HTTP reply. `openapi.json` marks every field required,
+and an omitted field would make each caller supply the default. An omitted nullable field reads
+the same as a field the reader does not know. A list keeps the order the server gives.
+
+**HTTP.** The HTTP server builds its routes, its JSON codec and its OpenAPI document from the
+`Services` message as it starts. It has no route for an internal procedure, or for one whose
+signature holds a message, a stream or an event, so `GetServices` has none today. `KRPC.Services`
+is a getter of structures, so it gets `GET /krpc/services` with no HTTP code. The codec encodes a
+structure value by value, and the OpenAPI document names a structure by `$ref`, so a recursive
+`TypeInfo` works in both. `DefaultValue` is a base64 string there, as every `bytes` value is.
+
+**The tree groups members as the API reference does.** Today the message holds one flat procedure
+list. Python, Lua, JS, clientgen and docgen each regroup it by parsing names such as
+`Vessel_get_Name`. C++ and Java look procedures up by name for their stream and event return types.
+The server already holds each procedure's `ProcedureKind`, class and member name, so the grouping
+moves there, and the name parsing leaves every reader.
+
+The structures are `[KRPCStruct]` types of the `KRPC` service, so clientgen generates a native type
+for each in every client. The messages keep their names, and the structures add `Info`, as
+`ClientInfo` does:
+
+| Structure | Fields |
+| --- | --- |
+| `ServiceInfo` | `Name`, `Id`, `Procedures`, `Properties`, `Classes`, `Enumerations`, `Structs`, `Exceptions`, `Documentation`, `Deprecated`, `DeprecatedReason` |
+| `ProcedureInfo` | `Name`, `Procedure`, `Id`, `Parameters`, `ReturnType`, `GameScenes`, `Documentation`, `Deprecated`, `DeprecatedReason`, `Internal`, `MultiTick`, `RequiredMods` |
+| `PropertyInfo` | `Name`, `Type`, `Documentation`, `Getter`, `Setter` |
+| `AccessorInfo` | `Procedure`, `Id`, `GameScenes`, `Deprecated`, `DeprecatedReason`, `MultiTick`, `RequiredMods` |
+| `ParameterInfo` | `Name`, `Type`, `HasDefaultValue`, `DefaultValue`, `DefaultValueIsNull` |
+| `ClassInfo` | `Name`, `Id`, `Base`, `Methods`, `StaticMethods`, `Properties`, `Documentation`, `Deprecated`, `DeprecatedReason` |
+| `EnumerationInfo` | `Name`, `Id`, `Values`, `Flags`, `Documentation`, `Deprecated`, `DeprecatedReason` |
+| `EnumerationValueInfo` | `Name`, `Value`, `Documentation`, `Deprecated`, `DeprecatedReason` |
+| `StructInfo` | `Name`, `Id`, `Fields`, `Documentation`, `Deprecated`, `DeprecatedReason` |
+| `StructFieldInfo` | `Name`, `Type`, `Documentation`, `Deprecated`, `DeprecatedReason` |
+| `ExceptionInfo` | `Name`, `Id`, `MappedType`, `Documentation`, `Deprecated`, `DeprecatedReason` |
+| `TypeInfo` | `Kind`, `Service`, `Name`, `ServiceId`, `Id`, `Nullable`, `Types` |
+| `ModRequirementInfo` | `Mods` |
+
+- **Members by kind.** A `ProcedureInfo` is a service procedure, a method or a static method.
+  `Name` is the member's name, and `Procedure` the name a call uses, such as `Name` and
+  `Vessel_get_Name`. A method's parameters leave out the instance. A class lists every member the
+  server gives it, inherited ones included, as now.
+- **Properties keep each accessor's attributes.** `Getter` and `Setter` are `AccessorInfo?`, null
+  for an accessor the property lacks. Deprecation, game scenes, required mods and multi-tick are
+  set per accessor (`GetPropertyDeprecated`, `KRPCPropertySetter`), so they stay per accessor.
+- **Order.** Services, procedures, properties, classes and their members, enumerations, structures
+  and exceptions are sorted by name, as `servicedefs` sorts them now. Parameters, structure fields
+  and enumeration values keep their declared order, which the wire and the API reference follow.
+  The three formats then hold one order, and the `servicedefs` file is deterministic.
+- **Types are `TypeInfo` structures**, field for field the `Type` message. `Types` is a
+  `List(TypeInfo)` of the element types, which D0 allows. `Kind` is the existing `KRPC.TypeCode`,
+  which server side functions use. It gains the members it lacks, `Event`, `ProcedureCall`,
+  `Stream` and `Services`, with their wire values. `ProcedureInfo.ReturnType` is a
+  `TypeInfo?`, null for a procedure with no return value. `ClassInfo.Base` is a `TypeInfo?` of
+  kind class, null for a class with no base.
+- **Wire details are included**: the ids, the procedure names, the encoded `DefaultValue`,
+  `Internal` and `MappedType`. A client or tool written outside the repo then reads everything it
+  needs from a documented API. User code skips the internal procedures by their flag.
+- **Names.** The C# client's internal `TypeInfo` class takes another name, so that code in the
+  client resolves `TypeInfo` to the structure (ruled 2026-12-09). `System.Reflection`
+  also defines `TypeInfo`, `PropertyInfo` and `ParameterInfo`. A script that imports both
+  namespaces qualifies the names.
+- **Game scenes** reuse the existing `KRPC.GameScene` enumeration.
+- **Required mods** are a list of `ModRequirementInfo`, each holding the names of the mods of which
+  one must be installed, as the message does.
+
+#### Why `GetServices` stays
+
+A client needs the layout of `ServiceInfo`, `TypeInfo` and the rest before it can decode a
+`KRPC.Services` reply. Python, Lua and JS build every service at runtime, `KRPC` included, so each
+would carry a hand-written copy of that layout. The protobuf message gives them generated code
+instead. `GetServices` is the bootstrap, and `KRPC.Services` the API.
+
+#### Wire details at 1.0
+
+With the wire details in `KRPC.Services`, a change to the id scheme, the default value encoding or
+the internal procedures is a breaking change of a public API after 1.0. Before 1.0 that costs
+nothing. Leaving them out would need a second, filtered tree, and the three formats would differ.
+
+### D2. Calls are opaque client types
+
+Each client returns a client-owned type for a call, with no accessors, and takes it where the
+message was taken. clientgen maps the `ProcedureCall` parameter of `Expression.Call` and
+`CallWithArguments` to that type.
+
+| Client | Change |
+| --- | --- |
+| C++ | `_call_template()` returns a `CallTemplate` type. `Call<T>` loses the implicit conversion to the message |
+| C# | `GetCall`, `GetSetCall`, `GetCallTemplate` and `GetSetCallTemplate` return a client type |
+| Java | `getCall` and `getCallTemplate` return a client type |
+| JS | `getCall` and `getCallTemplate` return a client type; `index.ts` stops exporting `schema` |
+| Python | `get_call` and `get_call_template` return a client type, a thin wrapper, so annotations name no message |
+| Lua | `get_call` and `get_call_template` return a client table with the message in a private field |
+| C-nano | No change: nanopb structs are its natural C form, and nanopb ships inside the library |
+| Go, Rust | On their stacks, see phases 23 and 24 |
+
+The names are those of C++, Go and Rust: `Call` for an unsent call, `CallTemplate` for a call
+with no arguments bound. `Future` stays the name of what `submit` returns.
+
+### D3. Connection errors carry client enums
+
+C# `ConnectionException.Status` and `Reason`, and Java `getStatus` and `getReason`, return
+client-owned enums in place of the protobuf ones, with the same members. Python and C++ already use
+strings, Go its own string types and Rust its own enums.
+
+### D4. The generated code's runtime API is outside the guarantee
+
+Generated stubs in other packages call a public runtime API that names messages: C#
+`Connection.Invoke`, Java `invoke` and the `Encoder` and `Decoder` classes, C++ `Connection::invoke`
+and `build_call`, Go's runtime exports. It stays public, and each language marks it as not for user
+code. This is `[EditorBrowsable(Never)]` and a doc comment in C#, a doc comment in Java and C++, and
+Go's existing comments. Rust already hides it in `#[doc(hidden)] __private`. The API reference
+leaves it out.
+
+### D5. Service code names no message type
+
+The service API takes the same approach as the clients: a service handles a client-owned wrapper,
+and the message is an implementation detail. The server's message types in `KRPC.Service.Messages`
+are hand-written classes, so no service depends on the protobuf runtime. They are protocol types
+all the same, and a service that returns one exposes it in every client.
+
+| Message | Service code today | Service code after |
+| --- | --- | --- |
+| `Event` | A procedure returns `Messages.Event`, through `KRPC.Service.Event.Message` | A procedure returns `KRPC.Service.Event`. `Message` becomes internal |
+| `ProcedureCall` | `Expression.Call` and `CallWithArguments` take `Messages.ProcedureCall` | They take a new `KRPC.Service.Call`, which wraps the message. The name matches the clients' `Call` (D2) |
+| `Stream`, `Services` | Internal procedures only | Unchanged |
+
+The scanner then allows a message type, any type in `TypeUtils.IsAMessageType`, only in an internal
+procedure. The check covers return values and parameters, inside collections too. A structure field
+holds no message type. Only the `KRPC` service can mark a procedure internal (`ProcedureSignature`),
+so another service names no message type at all.
+
+- **The wire is unchanged.** `Event` and `Call` encode as the `Event` and `ProcedureCall`
+  messages, with type codes `EVENT` and `PROCEDURE_CALL`.
+- **Core code that names the message types** takes the wrappers too: `TypeUtils.IsAMessageType`
+  and `HoldsAStream`, `TypeUtils.SerializeType`, `TypeSpec`, `ProcedureSignature`, `Encoder`,
+  `MessageExtensions` and `ProcedureCallStream`.
+- **`Messages.ProcedureCall` stays public** for the transports outside core, such as the KSA gRPC
+  server, which build requests from it.
+- **`KRPC.Service.Call` shares its name with `KRPC.Server.Call`**, a transport's call. The two
+  namespaces rarely meet in one file.
+- **Breaking for services.** A service that returns `Messages.Event` returns `Event` instead.
+  In the repo: RasterPropMonitor, `TestService`, `ConformanceService` and the two events examples
+  in `doc/src/scripts/extending/events/`.
+
+## Phases
+
+Small, independent changes come first, and the larger work follows in pieces. Each phase is one
+branch, and passes the gates on its own. PRs group neighboring phases:
+
+| Phase | Work | Size | PR |
+| --- | --- | --- | --- |
+| 1 | The C# client's internal `TypeInfo` takes another name | Small | A |
+| 2 | D3: the C# and Java connection errors carry client enums | Small | A |
+| 3 | D4: the generated code's runtime API is marked not for user code in each client, and the API reference leaves it out | Small | A |
+| 4 | D5: procedures return `KRPC.Service.Event`, and `Event.Message` becomes internal. The core readers of the message type, RasterPropMonitor, the test services and the events examples and page | Small | B |
+| 5 | D5: `Expression.Call` and `CallWithArguments` take a new `KRPC.Service.Call`, and the core readers of `ProcedureCall` accept it | Small | B |
+| 6 to 11 | D2: the call types, one phase per client: C++, C#, Java, JS, Python, Lua. Each with its guide, its design page and the doc examples that name the message, which the docs build compiles: 15 in Java, 2 in C++ and 2 in TypeScript | Small each | C |
+| 12 | The C++ struct and collection codecs take a message per call, so a recursive value cannot clobber the outer call's message | Small | D |
+| 13 | D0: the server rule and `TypeSpec.HoldsOnlyValues`, the shared ordering in `definitions.py`, clientgen's `Dispatch._struct`, KSA gRPC's `ProtoCodec.IsSupported`, C-nano forward typedefs, the C++ comparison operators out of line, the recursive fixture and its conformance tests, `extending/attributes.rst` | Medium | D |
+| 14 | D1: the server builds the tree, and `KRPC.Services` returns it with its structures and the new `KRPC.TypeCode` members. `GetServices` becomes internal, as both generate `getServices()` in Java and JS. Python's `expressionutils.py` and the conformance tests that call `get_services()` invoke the internal procedure. `KRPC.cs` qualifies the `Services` class, which the property shadows. clientgen and docgen goldens, conformance tests through a testee command, the HTTP route and the server test comparing the tree with the scanner's signatures | Medium | E |
+| 15 | D1: `servicedefs` writes the HTTP encoding of `KRPC.Services`, through the HTTP `Codec`, which is internal to core, so `ServiceDefinitions` joins `InternalsVisibleTo`. clientgen, docgen and KSA's `protogen.py` read it without parsing names, and the krpctools unit tests' inline fixtures take the new form. The goldens do not change, which shows the two readings agree | Medium | E |
+| 16 | D1: the `Services` message gains the grouped tree beside the flat procedure list, and the server fills both. The HTTP server reads the tree. The scripted servers in the conformance tests (`test_calls.py`) send both shapes | Medium | F |
+| 17 | The Python client builds its services from the tree | Small | F |
+| 18 | The Lua client builds its services from the tree | Small | F |
+| 19 | The JS client builds its services from the tree | Small | F |
+| 20 | The C++ and Java signature checks read the tree | Small | F |
+| 21 | The flat procedure list leaves the `Services` message, and the scripted servers send the tree only. `communication-protocols/messages.rst` | Small | F |
+| 22 | D5: the scanner allows message types only in internal procedures | Small | F |
+| 23 | Go, on its stack: a `CallTemplate` type, `Call.ProcedureCall()` gone, `schema` out of the user API, the services read from the tree | Medium | G |
+| 24 | Rust, on its stack: `schema` under `__private`, `pub use prost` gone, `get_services` internal, the services read from the tree | Medium | H |
+
+- **Phase 16 sends both shapes** for the length of PR F, so that each client moves on its own
+  branch with the gates passing. Phase 21 removes the flat list. The message is about twice its
+  size in between, on development builds only.
+- **`GetServices` becomes internal in phase 14**, with `KRPC.Services`. Both generate
+  `getServices()` in Java and JS, so they cannot both be public, and `KRPC.Services` replaces it in
+  the same branch.
+- **Phase 22 follows phases 4, 5 and 14**, which take `Event`, `ProcedureCall` and `Services` out
+  of the public signatures.
+- **PRs land one at a time**, in the order A to F. G and H rebase onto F.
+
+## Tests
+
+| Phase | Tests |
+| --- | --- |
+| 2 | The C# and Java native tests of a connection error's status and reason |
+| 4 | In game: the RasterPropMonitor event tests |
+| 6 to 11 | Conformance: a call from each client's call form runs through `Expression.Call`, as the call template tests do now |
+| 12 | Phase 13's conformance tests. No recursive value exists before then |
+| 13 | Conformance: `TestService` structures that contain themselves through a list, through a list of lists and through another structure. Each round-trips in every client, as an argument and as a return value, nested several levels deep. Server: a cycle through a field, a tuple, a nullable value, a set or a dictionary is rejected, and so is a list of dictionaries or tuples holding the structure. A cycle through a list is accepted |
+| 14 | `test_message_result` keeps invoking `GetServices` by name, and its requirement names an internal procedure. Conformance: `KRPC.Services` returns a service's members, types and documentation, in every client. `TestService` fixtures cover each kind of member, a read-only and a write-only property, accessors that differ in deprecation and multi-tick, an inherited member and a base class in another service. HTTP: `GET /krpc/services` returns the tree, and `openapi.json` describes it |
+| 15 | The clientgen and docgen goldens are unchanged. HTTP: the `servicedefs` file for the test services equals the reply of `GET /krpc/services` for them |
+| 16 | Server: the tree in the `Services` message and `KRPC.Services` agree, field by field, for every service the test server loads |
+| 17 to 21 | The existing tests that read `GetServices` through each testee, on the tree |
+| 22 | Server: the scanner rejects a message type in a public procedure's return value and parameters, inside a collection too, and in a structure field. It accepts `Event` and `Call` |
+
+## Pages to update
+
+Each phase updates the pages its change makes false. The ones known now:
+
+| Phase | Pages |
+| --- | --- |
+| 2, 3 | The C# and Java guides and design pages |
+| 4, 5 | The events page under `extending/` and its examples; the server side functions guide; the server changelog, for the service API break |
+| 6 to 11 | Each client's guide and design page that mentions `get_call` or `get_call_template`; `client-design.rst`; each client's changelog |
+| 13 | `extending/attributes.rst`; the server changelog, as a service may now define a recursive structure |
+| 14 | Each page that names `GetServices` for user code points to `KRPC.Services`: `extending/deprecation.rst`, `user-guide/server-side-functions.rst` (for ids), `client-spec/testserver.rst` and each client guide. The `KRPC` service's API page is generated |
+| 15 | `krpctools.rst`, `extending/clientgen.rst` and `extending/docgen.rst`, which describe the JSON. `krpctools.rst` links the HTTP Values section for its format |
+| 21 | `communication-protocols/messages.rst`; the server and client changelogs, as the `Services` message is breaking, which is acceptable before 1.0 |
+
+## Open questions
+
+None.

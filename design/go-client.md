@@ -129,11 +129,10 @@ It is the client's one dependency until the WebSockets transport.
 - The Bazel `clientgen` rule runs its Go output through a small `//tools/build/go:gofmt` tool, as
   a template cannot align fields as gofmt does. A user of the standalone `krpc-clientgen` runs
   `gofmt` on its output.
-- The `KRPC` stubs are in the runtime's package, and the protobuf messages in `schema`. Its
-  package comment says it is internal to the client and outside the compatibility guarantee. It
-  stays public while copied KSA stubs and the `krpc` testee may import it (ruled 2026-12-04).
-  From 1.0 the stubs live in other modules, which cannot import a runtime's `internal/`. It moves
-  there at 1.0 only if the generated stubs and the testee use the runtime's exported API alone.
+- The `KRPC` stubs are in the runtime's package, and the protobuf messages in `schema`. It leaves
+  the user API: call templates become a `CallTemplate` type and `Call.ProcedureCall` goes, as in
+  [protocol-messages-in-client-apis.md](protocol/protocol-messages-in-client-apis.md) (proposed
+  2026-12-09).
 - Native tests sit beside the code, as `_test.go` files of the package. The stream tests run under
   the race detector.
 - `go.sum` regenerates with `go mod tidy -e` in `client/go`, which passes over the generated
