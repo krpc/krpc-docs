@@ -351,6 +351,114 @@ Where phases 1 to 22 differ from the design above:
 | 22 | A public procedure that returns a stream fails the general message type check. The function compiler checks a called procedure for an event only, as the KRPC service is the one with internal procedures |
 | 22 | The generated Python code drops its `KRPC_pb2` import, as only a call reaches a procedure that is not internal. The server's message paths stay, for the internal procedures |
 
+## Follow-ups
+
+Found in the review of phases 1 to 22. Each is one branch, stacked on `protocol-messages-22` in
+this order as `protocol-messages-f1` to `protocol-messages-f4`, and passes the gates on its own:
+
+- F1 removes the message types that F3's readers would otherwise handle.
+- F2 caches the bytes F1 makes `GetServices` return.
+- F4 is what remains of the repeated walks once F3 is in.
+
+Protocol version 3 is unreleased, so F1's wire changes need no version bump. The stack's
+changelog fragments are edited where they name `Messages.Stream`, `Services` or the removed type
+codes. F2 to F4 change no behavior and add no entries.
+
+### F1. No message types in procedures
+
+Phase 22 allows a protobuf message type in an internal procedure. Three uses remain:
+
+| Procedure | Message type | Replacement |
+| --- | --- | --- |
+| `AddStream` parameter | `ProcedureCall` | `Call`, as `Expression.Call` takes. The wire is unchanged |
+| `AddStream` and `AddFunctionStream` return | `Messages.Stream` | `ulong`, the stream id, as `SetStreamRate` and `RemoveStream` take it. The wire is unchanged |
+| `GetServices` return | `Messages.Services` | `bytes`, the encoded `Services` message |
+
+**Rulings.**
+
+- **A stream id is a `ulong` both ways.** A stream is an int handle, as ruled for #1178.
+  `Messages.Stream`, the `STREAM` type code and the stream type kind go. The rule that an event
+  is returned only as the whole value stays.
+- **An event keeps its type.** A public procedure returns `Event`, the `EVENT` code tells the
+  generated code to build an event from the id, and service code triggers it through the `Event`
+  class. It is still sent as the id.
+- **`GetServices` returns `bytes`.** It stays the bootstrap, as under D1. Each client parses the
+  bytes with its generated `Services` message, as Java's `listServices` does today. The
+  definitions then show `bytes` for an internal procedure, and `messages.rst` says what they hold.
+- **No procedure takes or returns a message type.** This replaces phase 22's rule. A
+  `ProcedureCall` appears only as the encoding of the `Call` wrapper.
+
+**Work.**
+
+| Area | Change |
+| --- | --- |
+| Server | `AddStream (Call)`, `AddStream` and `AddFunctionStream` return `ulong`, `GetServices` returns `byte[]`. `Messages.Stream` and `Messages.Services` go, and the message type kind with them: `IsAMessageType`, `HoldsAMessage`, the encoder's message paths, the message and stream cases of `Type.cs`, `TypeSpec` and the HTTP `Codec`, and the function compiler's message checks. `HoldsAStream` checks for an event only, and takes that name. `KRPC.TypeCode` loses `Stream` and `Services`. The `Call` case of the decoder parses its message itself |
+| Protocol | `krpc.proto` reserves the `STREAM` and `SERVICES` type codes (202 and 204) |
+| Clients | Each client marks its internal add calls as adding a stream itself, as C++ does. C# `Invoke` and Java read the `STREAM` code today. The stream type goes from each client's type model. The Python, Lua and JS bootstraps decode `bytes` and parse the message. C++ and Java parse the result value as `bytes`. Python and Lua lose `MessageType`, and `CallType` stands alone |
+| krpctools | The message type branches go, and those serving calls name `CallType`. The generators' `returns` loses `stream` |
+| Conformance | The scripted servers answer `GetServices` with the message's bytes. The driver's `raw.py` reads them |
+| Go and Rust | Phases 23 and 24 read `GetServices` as bytes and drop the stream type |
+
+**Tests.** Every conformance suite connects through `GetServices`, so each client's bootstrap is
+covered. Server: the scanner rejects a message type in any procedure, internal ones included, and in a
+structure field. `AddStream` takes a `Call` and returns the id, and `GetServices` returns bytes that
+parse as the `Services` message. The goldens change where `KRPC.TypeCode` loses members.
+
+**Pages.** `communication-protocols/messages.rst`: the `GetServices` reply, the type code table, the
+stream procedures. `extending/types.rst`: the serializable types lose the message types. The
+client design pages where they describe the bootstrap or stream registration. In krpc-docs, the
+1.0 synchronization design's `AddStream`, `AddFunctionStream` and `AddReverseStream` return
+`ulong`.
+
+### F2. Build the definitions once on the server
+
+`GetServices` builds the `Info` tree for every service and encodes it on each client connect. The
+signatures do not change once the scanner has run.
+
+**Work.** `Services` builds the encoded `Services` message on first use and keeps the bytes.
+A new `Services` instance, as the tests make, starts without them. `GetServices` returns the kept
+bytes. `KRPC.Services` builds its structures per call, as its value is a list the caller can hold.
+
+**Tests.** Core: two `GetServices` calls return the same bytes, built once, and a new `Services`
+instance builds its own.
+
+**Pages.** None.
+
+### F3. Read the tree directly
+
+The readers of the tree convert it back into flat procedures, and their builders regroup them by
+class and member kind. Each reader walks the tree's groups directly: service procedures and
+properties, then each class's methods, static methods and properties. The C++ and Java checks
+already do.
+
+**Work.**
+
+| Reader | Today | Change |
+| --- | --- | --- |
+| Python, Lua and JS clients | `members` makes a flat `Procedure` per member, with the instance parameter copied in and the call name as its name. The service builders and the function compilers sort them by class and kind | The builders take each method, static method and property from its group. The instance parameter comes from the class, and the call name from the method or accessor. `members` goes |
+| krpctools | `definitions.py` turns the JSON into a keyed model of procedures with `kind`, `class` and `member`. `generator.py`, `dispatch.py`, the language generators, docgen's `nodes.py` and KSA's `protogen.py` and `docgen.py` regroup it | The model keeps the tree's groups, and the generators and docgen read them. `_classify` and the regrouping go |
+| HTTP | `Routes.cs` builds a flat `Procedure` message per method and accessor from the `Services` message, and `OpenApi.cs` reads it | The routes come from the server's `Info` tree, and a route holds the method or accessor it serves. No protobuf message is built |
+| Conformance testees | Python and Lua resolve a procedure by parsing its name with `attributes` | The testees look the member up in the tree. `krpc/attributes.py` and `krpc/attributes.lua` are deleted |
+
+**Tests.** The clientgen and docgen goldens do not change, which shows the new reading agrees with the
+old. The conformance suites and the HTTP tests do not change.
+
+**Pages.** The Python, Lua and JS client design pages where they describe `members`.
+`krpctools.rst` and `extending/` if they describe the definitions model.
+
+### F4. One walk at connect
+
+After F3, check what the Python and Lua clients still walk more than once at connect: the
+deprecation pass, the class hierarchy, type registration and the builders.
+
+**Work.** Each client walks the tree once at connect, or keeps the result of one walk for the
+passes that follow. Nothing is copied per member.
+
+**Tests.** A native test in each client counts the walks of each service's groups during connect,
+and expects one. The conformance suites do not change.
+
+**Pages.** The Python and Lua client design pages where they describe the connect.
+
 ## Open questions
 
 None.
