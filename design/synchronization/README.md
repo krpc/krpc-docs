@@ -261,10 +261,10 @@ removes.
 ### `AddStream`, `AddFunctionStream` and `AddEvent`
 
 ```
-Stream KRPC.AddStream (ProcedureCall call, TickPhase phases = BeforeInput, float rate = 0,
-                       bool changesOnly = true)                                         // internal
-Stream KRPC.AddFunctionStream (Expression function, TickPhase phases = BeforeInput, float rate = 0,
-                               bool changesOnly = true)
+ulong KRPC.AddStream (Call call, TickPhase phases = BeforeInput, float rate = 0,
+                      bool changesOnly = true)                                          // internal
+ulong KRPC.AddFunctionStream (Expression function, TickPhase phases = BeforeInput, float rate = 0,
+                              bool changesOnly = true)
 Event KRPC.AddEvent (Expression function, TickPhase phases = BeforeInput, float rate = 0)
 ```
 
@@ -322,10 +322,10 @@ Throws an exception if the caller has no stream with this id, or if `phases` nam
 ### `AddReverseStream`
 
 ```
-Stream KRPC.AddReverseStream (ProcedureCall call, TickPhase phases = BeforeInput)   // internal
+ulong KRPC.AddReverseStream (Call call, TickPhase phases = BeforeInput)   // internal
 ```
 
-Registers a reverse stream of a procedure call, and returns it. The client then sets the call's
+Registers a reverse stream of a procedure call, and returns its id. The client then sets the call's
 arguments with updates, in [`Message.reverse_stream_update`](#messagereverse_stream_update).
 
 * The id comes from the same counter as stream ids, so one id names one stream of either kind.
@@ -434,10 +434,10 @@ A mode within a phase, before or after its calls, is not offered. A phase before
 ### `AddReverseFunctionStream`
 
 ```
-Stream KRPC.AddReverseFunctionStream (Expression function, TickPhase phases = BeforeInput)   // internal
+ulong KRPC.AddReverseFunctionStream (Expression function, TickPhase phases = BeforeInput)   // internal
 ```
 
-Registers a reverse stream of a server side function, and returns it. Each update gives the
+Registers a reverse stream of a server side function, and returns its id. Each update gives the
 function's arguments, and the server runs the function once per tick with the latest ones. A
 client loop can send its inputs as fast as it runs, and one update drives every write the function
 makes, computed on the server in one tick.

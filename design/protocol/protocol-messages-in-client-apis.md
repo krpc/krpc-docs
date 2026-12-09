@@ -1,8 +1,9 @@
 # Protocol messages out of the client APIs
 
-Status: in progress, 2026-12-09. Phases 1 to 22 are built, one branch per phase stacked off `main`
-in phase order, and not yet pushed. They group into PRs as [Phases](#phases) lists. The Go and Rust
-clients (phases 23 and 24) follow on their own stacks. [As built](#as-built) lists where the
+Status: in progress, 2026-12-09. Phases 1 to 22 and follow-ups F1 to F4 are built, one branch each
+stacked off `main` in that order, and not yet pushed. They group into PRs as [Phases](#phases)
+lists, with the follow-ups in PR F. The Go and Rust clients (phases 23 and 24) follow on their own
+stacks. [As built](#as-built) and [Follow-ups as built](#follow-ups-as-built) list where the
 implementation diverged.
 
 ## Problem
@@ -353,8 +354,8 @@ Where phases 1 to 22 differ from the design above:
 
 ## Follow-ups
 
-Found in the review of phases 1 to 22. Each is one branch, stacked on `protocol-messages-22` in
-this order as `protocol-messages-f1` to `protocol-messages-f4`, and passes the gates on its own:
+Found in the review of phases 1 to 22. All four are built. Each is one branch, stacked on phase
+22 in the order F1 to F4, and passes the gates on its own:
 
 - F1 removes the message types that F3's readers would otherwise handle.
 - F2 caches the bytes F1 makes `GetServices` return.
@@ -458,6 +459,19 @@ passes that follow. Nothing is copied per member.
 and expects one. The conformance suites do not change.
 
 **Pages.** The Python and Lua client design pages where they describe the connect.
+
+### Follow-ups as built
+
+| Follow-up | Divergence |
+| --- | --- |
+| F1 | `doc/order.txt` drops the two removed `KRPC.TypeCode` values, which `//doc:check-documented` expects |
+| F1 | Definitions whose bytes do not parse as a `Services` message raise the connection error in Python, Lua and JS, as a malformed tree does. A new conformance test, `test_unparseable_definitions`, covers it. The JS client's changelog fragment gains an entry, as it raised a protobuf error before |
+| F1 | C# marks `AddStream`, `AddFunctionStream` and `AddEvent` as adding a stream in its internal procedure table |
+| F2 | The core test checks that two `GetServices` calls return the same array, and a new `Services` instance builds another. A check that the bytes match a second build was dropped, as a second scan orders the services differently |
+| F3 | The Python and Lua testees keep a name parser of their own. A test can name a member the server has no procedure for, such as an extension member of a base class reached through a derived class, so the tree cannot resolve every name. The `attributes` modules go from both clients |
+| F3 | HTTP is left as it is. Its `Codec` and OpenAPI document are built from the protobuf `Services` message, and the routes keep the flat `Procedure` per method and accessor |
+| F3 | krpctools keeps the tree's groups, and `calls()` gives the procedures by call name for the readers that work per call: the dispatch generator, the C# procedure specs and the gRPC protos. The C# stubs number their type specifications in call-name order, so the context is still built in that order. The goldens and every generated stub, dispatch file, API page and proto are unchanged |
+| F4 | Each client lists a service's members in one walk, as its class, kind and definition. The deprecation pass, the class hierarchy and the builders read the list. The native test wraps the definitions to count each read of a group |
 
 ## Open questions
 

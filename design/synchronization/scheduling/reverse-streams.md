@@ -63,7 +63,7 @@ never does.
 
 **New KRPC-service RPCs** (`core/src/Service/KRPC/KRPC.cs`):
 
-- `AddReverseStream(ProcedureCall call) → Stream` — validates the procedure and the arguments
+- `AddReverseStream(Call call) → ulong` — validates the procedure and the arguments
   it gives, which may be partial, registers without running the call, returns an id **allocated from the same `nextStreamId` counter
   as forward streams** (shared id space, so the `StreamUpdate` error channel is
   unambiguous). No dedup or refcounting: each add is a fresh id (unlike forward
