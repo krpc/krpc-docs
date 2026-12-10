@@ -37,11 +37,11 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
   as in development, and has had build failures under `rules_rust`. Revisit once it is stable.
 - **`prost::encoding` encodes argument and result values** as wire scalars, so the client has no
   hand-written varint code.
-- **The messages are the module `krpc::schema`**, public as the `KRPC` service returns them
-  (`GetServices`, `AddStream`, `AddEvent`). It leaves the user API, with `pub use prost`, so a
-  prost bump is no major bump of the crate:
-  [protocol-messages-in-client-apis.md](protocol/protocol-messages-in-client-apis.md) (proposed
-  2026-12-09). A call template is a `krpc::CallTemplate`, so no stable API takes a
+- **The messages are a private module**, which `krpc::__private::schema` re-exports for the
+  testee and the generated code. The crate re-exports no `prost`, so a prost bump is no major
+  bump of the crate:
+  [protocol-messages-in-client-apis.md](protocol/protocol-messages-in-client-apis.md) (built
+  2026-12-10). A call template is a `krpc::CallTemplate`, so no stable API takes a
   `schema::ProcedureCall`.
 - **The testee maps proto3 JSON with `prost-reflect`**, from the descriptor set of
   `testee.proto`. It is a test dependency only. `pbjson` was ruled out: it writes a non-finite
@@ -104,9 +104,9 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
   builds the crate twice (ruled 2026-12-04): `//client/rust:krpc` without the feature, as users
   get it, and a testonly `:krpc-test-hooks` with it for the testees and the test stubs. Clippy
   checks both.
-- **Public dependencies:** `prost`, `bitflags` and `futures-core` appear in the API, so `krpc`
-  re-exports each one. A major bump of any of them is a major bump of the crate. `tokio` appears
-  in no signature.
+- **Public dependencies:** `bitflags` and `futures-core` appear in the API, so `krpc` re-exports
+  each one. A major bump of either is a major bump of the crate. `prost` and `tokio` appear in no
+  signature a program uses.
 
 ### Crate and modules
 
@@ -243,7 +243,6 @@ generates them:
 | tuple | an array for one element type, else a Rust tuple |
 | list, dictionary, set | `Vec<T>`, `HashMap<K, V>`, `HashSet<T>` |
 | nullable | `Option<T>` |
-| a `krpc.proto` message | its `krpc::schema` type |
 | call template | `krpc::CallTemplate<T>` |
 
 - **A tuple of one element type is an array** (ruled 2026-12-04, as Go): `[f64; 3]` for a vector,

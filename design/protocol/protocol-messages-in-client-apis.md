@@ -1,10 +1,10 @@
 # Protocol messages out of the client APIs
 
-Status: in progress, 2026-12-09. Phases 1 to 22 and follow-ups F1 to F4 are built, one branch each
+Status: in progress, 2026-12-10. Phases 1 to 22 and follow-ups F1 to F4 are built, one branch each
 stacked off `main` in that order, and not yet pushed. They group into PRs as [Phases](#phases)
-lists, with the follow-ups in PR F. The Go and Rust clients (phases 23 and 24) follow on their own
-stacks. [As built](#as-built) and [Follow-ups as built](#follow-ups-as-built) list where the
-implementation diverged.
+lists, with the follow-ups in PR F. The Go and Rust client stacks are rebased onto F4, with
+phases 23 and 24 built into their commits, also unpushed. [As built](#as-built) and
+[Follow-ups as built](#follow-ups-as-built) list where the implementation diverged.
 
 ## Problem
 
@@ -351,6 +351,9 @@ Where phases 1 to 22 differ from the design above:
 | 21 | The conformance driver walks the tree through one `calls` helper, for the scripted servers' return types and the `KRPC.Services` test |
 | 22 | A public procedure that returns a stream fails the general message type check. The function compiler checks a called procedure for an event only, as the KRPC service is the one with internal procedures |
 | 22 | The generated Python code drops its `KRPC_pb2` import, as only a call reaches a procedure that is not internal. The server's message paths stay, for the internal procedures |
+| 13 | Go and Rust did need changes, found as their stacks were rebased. Go's package variables cannot form a cycle, so a structure's codec gets its fields from `SetFields` in the package's `init`. Rust's checks of the traits a structure derives recursed without end, and now treat a structure that holds itself as having the trait |
+| 23 | Go's call types are built into the Go client's own commits, as that client is unreleased. `Expression.Call` and `CallWithArguments` take a `krpc.Procedure`, an interface with an unexported method that `Call[T]` and `CallTemplate` implement. `CallTemplate` is not generic. The messages move to `internal/schema`, and the `Message` codec goes |
+| 24 | Built into the Rust client's own commits. `schema` is a private module, which `__private::schema` re-exports for the testee and the macros of the generated code. `enc_message` and `dec_message` become crate-private. `get_services` needed no change, as the stubs leave out internal procedures |
 
 ## Follow-ups
 
