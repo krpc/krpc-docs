@@ -188,7 +188,7 @@ name, err := vessel.Name(ctx)
   objects, an object is a map key, and the zero value is null. Two objects from two connections
   are not equal, so `test_equality_across_connections` and
   `test_equality_as_base_class_across_connections` are expected failures.
-- **`krpc.Object` exports four methods**, promoted to every class: `ID() uint64`, `Conn() *Conn`,
+- **`krpc.Object` exports four methods**, promoted to every class: `ID() uint64`, `Connection() *Connection`,
   and (ruled 2026-12-04) `IsNull() bool` and `String()` for `%v`, such as
   `spacecenter.Vessel#42`. `clientgen` rejects an instance method or property of any of these
   names, as it would hide the method on its class. A static
@@ -587,6 +587,12 @@ A `clientgen_go` target for the `KSA` service in its stubs archive,
 `experimental/ksa/doc/src/go.rst`, a Go launch example and its in-game run. KSA ships stubs for
 the released clients, so this waits for the first Go release, in 0.9.
 
+## Rulings after the review
+
+- **The connection type is `krpc.Connection`** (ruled 2026-12-10), as in the six other clients.
+  It was `Conn`, after `net.Conn`. The accessor every class promotes is `Connection()`, and a
+  class member named `Connection` takes a trailing underscore. Variables stay `conn`.
+
 ## Open items
 
 - Phase 6, then the PR, one for the whole branch.
@@ -607,7 +613,7 @@ Runtime (`client/go`):
 - `deliver` could hold the stream lock for less time. A restructure of the locking was judged
   riskier than the gain.
 - `Stream.Close` and `Event.Close` wait for `KRPC.RemoveStream` with no time limit, as the doc
-  states. `Conn.Close` waits at most a second.
+  states. `Connection.Close` waits at most a second.
 - `krpc.Run` rebuilds the codec of each argument by reflection on every run. The value codec is
   cached.
 - `krpc.AddEvent` fetches the function's value type, only to check that the function has no
@@ -652,3 +658,48 @@ Build and docs:
 - `doc/sphinx_go` repeats the skeleton of the KSA gRPC Sphinx domain.
 - A member a deprecated class inherits is the base class's member, so its use carries no
   deprecation (an expected failure). A generated forwarder on the derived class would carry it.
+
+### 2026-12-10 review
+
+The `/simplify` and `/code-review` passes after the rebase onto the protocol messages work. The
+client is judged fine for 0.9, so these wait for a later refinement. Items already listed above
+are not repeated.
+
+Runtime and generated code:
+
+- Each streamable member builds its argument list twice, in `Name` and in `NameCall`. The method
+  could call its `Call` form, with only events invoking directly.
+- A structure's generated `Equal` compares a field holding a set of objects, or a dictionary
+  keyed by objects, with `maps.Equal`, whose `==` compares the connection too. A list of objects
+  compares by id.
+- The option docs give a nullable parameter's default as a value, such as `Foo{1, 2}`, where
+  the option function takes a `*Foo`.
+- Each package that orders structures generates its own `compareBool` and `compareNullable`.
+  They could be in the runtime, as new exported API.
+- `Class` encodes and decodes `schema.Object` with `proto.Marshal`, where `protowire` would avoid
+  an allocation per object.
+- An argument of a server side function is copied about four times before the frame. An
+  append form of the internal encoders would write it once.
+- The comments, error text and guide say the server "refused" a connection. Every client uses
+  the word.
+
+Generator:
+
+- docgen works out the option and stub names again from its own model, where the dispatch
+  reads them from `GoGenerator`. A drift shows only as a broken doc link.
+- The generator records imports as a side effect of building expressions, so `_orderable` saves
+  and restores them around its probe.
+- `_package_names` lists the template's top-level declarations by hand.
+- `go.tmpl` writes each member three times, for service, class and static members.
+- The testee reaches an object through a generated field path, `object_field`, and two
+  hand-written lambdas. An interface over the promoted methods would remove them.
+- `GoDispatchGenerator._convert_member` repeats the base method's parameter and result
+  conversion.
+- docgen's `exception_alias` rebuilds the runtime name with string surgery.
+- `protobuf_go` is nearly a copy of `protobuf_es`.
+
+Testee:
+
+- The object and stream handle tables are the same code twice.
+- An `Interrupt` for a task whose command is still queued is dropped, as the cancel is set only
+  once the command starts.

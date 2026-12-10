@@ -111,7 +111,7 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
 ### Crate and modules
 
 - One crate, `krpc-rust`. The library is `krpc`, through `[lib] name`, and the runtime is its
-  root: `krpc::Client` and friends. crates.io forces the package name, as `krpc` is taken. The
+  root: `krpc::Connection` and friends. crates.io forces the package name, as `krpc` is taken. The
   maintainer chose the short library name on 2026-11-25, as the other `krpc` crates are unlikely
   in the same build. The `KRPC` service is then `krpc::krpc::Krpc`.
 - Each service is a module named in snake case, `krpc::space_center`, re-exported at the root
@@ -128,8 +128,8 @@ one. It speaks protocol 1 on two ports, makes one call at a time under a mutex, 
 Each member of a service makes its call and blocks:
 
 ```rust
-let client = Client::connect(Options::new().name("Example"))?;
-let sc = SpaceCenter::new(&client);
+let conn = Connection::connect(Options::new().name("Example"))?;
+let sc = SpaceCenter::new(&conn);
 let vessel = sc.active_vessel()?.expect("no active vessel");
 println!("{}", vessel.name()?);
 vessel.control()?.set_throttle(1.0)?;
@@ -178,9 +178,9 @@ let altitude = vessel.flight(Some(Some(&frame)))?.mean_altitude_call().stream()?
 
 #### Blocking and async
 
-- **The client's own methods block, with `_async` forms**: `Client::connect` and
-  `Client::connect_async`, as constructors are associated functions, `Stream::get` and `get_async`, `Event::wait` and `wait_async`, `Expression::run` and
-  `run_async`, `Client::close` and `close_async`. Timed waits, `Stream::changed_timeout` and
+- **The client's own methods block, with `_async` forms**: `Connection::connect` and
+  `Connection::connect_async`, as constructors are associated functions, `Stream::get` and `get_async`, `Event::wait` and `wait_async`, `Expression::run` and
+  `run_async`, `Connection::close` and `close_async`. Timed waits, `Stream::changed_timeout` and
   `Event::wait_timeout`, return whether the wait ended before the timeout. An async program wraps
   a wait in `tokio::time::timeout`.
 - **`connect` runs the connection on a runtime of its own**, on a background thread. The reader
@@ -192,7 +192,7 @@ let altitude = vessel.flight(Some(Some(&frame)))?.mean_altitude_call().stream()?
   removes the stream its response adds. Once the protocol has
   [call cancellation](../issues/call-cancellation-and-deadlines.md), a dropped future also sends
   `Cancel` for its request, with no API change (ruled 2026-12-04).
-- **A `Client` is `Clone` and `Send + Sync`.** One reader task routes each response to its call by
+- **A `Connection` is `Clone` and `Send + Sync`.** One reader task routes each response to its call by
   request id, so calls from many threads or tasks share the one connection.
 - **Every handle is `Send + Sync`**: the client, objects, `Stream<T>` for a `Send + Sync` value, `Event`
   and `Call<T>`. Every future is `Send + 'static`, so `tokio::spawn` takes it.
@@ -211,7 +211,7 @@ let altitude = vessel.flight(Some(Some(&frame)))?.mean_altitude_call().stream()?
 #### Connection
 
 - **`Options` is a builder**: the name, the address and port (default `127.0.0.1:50000`),
-  `handshake_timeout` and `stall_timeout`. It implements `Default`. `Client::connect`,
+  `handshake_timeout` and `stall_timeout`. It implements `Default`. `Connection::connect`,
   `connect_async` and `connect_local` take it.
 - **A timeout is an `Option<Duration>`** (ruled 2026-12-04). `Options::new()` holds the defaults,
   `Some(d)` sets one and `None` is no limit, as `TcpStream::set_read_timeout` takes it. A zero
@@ -567,7 +567,8 @@ The `function` module, `Value` for each generated type, and the call templates.
   `cargo doc` and the doc tests.
 - A CI artifact of the `.crate`, as each Linux client job uploads its package.
 - Windows CI: `test-client-rust` in the Windows matrix, with a check of `rust_deprecation_signals`
-  there. macOS CI once the macOS runners of PR #1412 land.
+  there, and the doc examples built there. Done before the PR (2026-12-10). macOS CI once the
+  macOS runners of PR #1412 land.
 - Every release file that lists the release packages gains a Rust entry, among them the GitHub
   release notes. `Release-Guide.md` and [releases.md](releases.md) gain the Rust train and
   channel.
@@ -578,6 +579,12 @@ The `function` module, `Value` for each generated type, and the call templates.
 A `clientgen_rust` target for the `KSA` service in its stubs archive,
 `experimental/ksa/doc/src/rust.rst`, a Rust launch example and its in-game run. KSA ships stubs
 for the released clients, so this waits for the first Rust release, in 0.9.
+
+## Rulings after the review
+
+- **The connection type is `krpc::Connection`** (ruled 2026-12-10), as in the other clients. It
+  was `Client`, as many Rust crates name theirs. An object's accessor is `connection()`, a static
+  method's first parameter is `connection`, and the examples name the variable `conn`.
 
 ## Open items
 
@@ -603,3 +610,49 @@ Decisions accepted as built, with a cost to weigh again later.
 | What `Stream::borrow` returns (ruled 2026-12-04) | `StreamRef<T>`, an `Arc` of the value decoded from one update, shared by the borrows of that update. A read guard, as `watch::Receiver::borrow` has, deadlocked a second borrow on the same thread and held up the stream's other borrows | A stream's value type is `Send + Sync`, where `Send` would do with a guard. Every type a service returns is both | A guard over a lock, documented as one borrow at a time |
 | Each stream update is decoded twice (ruled 2026-12-04) | The reader decodes each value to check it, so a value that fails to decode is dropped and the stream keeps its last value. A read decodes it again | A large value at a high rate, such as a 500-part `Vec<Part>`, costs two decodes, and the first delays the reader and every response behind it. A stream rate limits it | Keep the reader's decode, type-erased in the stream, so a read costs none. Or decode only on read, which loses "keeps its last value" |
 | A function's signature is read in sequence and cached for good (2026-12-04) | The first run, stream or event of a function reads its value and parameter types, one round trip after another, with every property of each type. The connection keeps each signature for its life | About six round trips before a function's first use, and a program that builds a new function each tick grows the cache without bound | Read the types concurrently, and only the properties each kind uses, as Go does. Bound the cache, or drop an entry with its function |
+
+## Skipped review findings
+
+The 2026-12-10 `/simplify` and `/code-review` passes, after the rebase onto the protocol messages
+work. The client is judged fine for 0.9, so these wait for a later refinement. The double decode
+of stream updates and the sequential signature reads are under [Revisit later](#revisit-later).
+
+Build and CI:
+
+- The crate of a test service is written in three places: `TEST_SERVICES` in `lang/rust.py`,
+  `clientgen.bzl` and `services.bzl`. The build could pass each service's crate to clientgen.
+- The extended TestService definitions, with extension members, are used by Rust alone. The
+  other static testees keep expected failures for the gap.
+- `deprecation_signals.py` branches on the compiler kind in four functions.
+
+Generator:
+
+- `bind` is a keyword, so a parameter or field named `bind` takes `_`, while a member named
+  `New` fails clientgen. A reserved member name set, as Go has, would treat both alike.
+- docgen shortens the stubs' `::std::` paths with string replacement.
+- The Rust path of a definition is worked out in `format_cref` and again in docgen's `ref`. Go
+  shares one `member_path`.
+- `Unsupported` is defined three times, and docgen's `generated` check twice, once per language.
+- The dispatch parameter loop is in the base, Go and Rust generators. Rust's dispatch recomputes
+  each structure's traits, and `_check_unique` repeats Go's `_check_names`.
+- `RustGenerator.members` re-derives the members from the calls, parsing each doc and default a
+  second time.
+- Each module repeats the impls of each exception and class, where a runtime macro would do.
+- The `Bound` block writes its members by hand, outside the `member` macro.
+- The Sphinx domain copies about 130 lines from the Go domain.
+
+Runtime:
+
+- Encoding allocates a `Vec` per structure or tuple field, and three per dictionary entry.
+  Decoding builds throwaway `Vec`s of items.
+- The read loop allocates a buffer per message, and prost copies each value again.
+- Each call allocates its service and procedure names, and a fire-and-forget `send` takes the
+  full request path.
+- Three places build a `ProcedureCall` header.
+- `codec::field` is an identity wrapper, and the three message-only error types could share a
+  macro.
+
+Testee:
+
+- `Conv::enc` and `Conv::dec` repeat `krpc::function::Value`, in every kind and the generated
+  dispatch. Whether `Value` encodes as the codec tests need is to check.
