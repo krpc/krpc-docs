@@ -1,10 +1,9 @@
 # Protocol messages out of the client APIs
 
-Status: in progress, 2026-12-10. Phases 1 to 22 and follow-ups F1 to F4 are built, one branch each
-stacked off `main` in that order, and not yet pushed. They group into PRs as [Phases](#phases)
-lists, with the follow-ups in PR F. The Go and Rust client stacks are rebased onto F4, with
-phases 23 and 24 built into their commits, also unpushed. [As built](#as-built) and
-[Follow-ups as built](#follow-ups-as-built) list where the implementation diverged.
+Status: phases 1 to 22 and follow-ups F1 to F4 merged on 2026-12-10, as PRs A to F: #1484
+to #1489. Phases 23 and 24 are built into the Go and Rust client stacks, which are on `main` and
+unpushed. [As built](#as-built) and [Follow-ups as built](#follow-ups-as-built) list where the
+implementation diverged.
 
 ## Problem
 
