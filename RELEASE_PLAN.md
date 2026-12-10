@@ -381,6 +381,12 @@ on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | In-game service tests on the scheduling features: waits in ticks, frames and holds in place of wall-clock sleeps, with `--slow-game` and `--slow-client` runs to find pace-dependent tests. Fixes needing nothing new first | — | [synchronization/scheduling/service-tests.md](design/synchronization/scheduling/service-tests.md), proposal |
 | ⬜ | Conformance: race points in C# and Python, forced orders in place of guessed sleeps, and wait points for the threads a test waits on to block | [conformance-race-points.md](issues/conformance-race-points.md) | [client-conformance/harness.md](design/client-conformance/harness.md) |
 
+### Docs and tools
+
+| | Feature | Issue | Design doc |
+| --- | --- | --- | --- |
+| ✅ | Publish the Go and Rust Sphinx domains on PyPI, as `sphinx-go` and `sphinx-rs`, so a mod's `docgen` pages need no copy of the kRPC source. Published 2026-12-10, used from the Go and Rust client branches | [sphinx-go-rust-packages.md](issues/sphinx-go-rust-packages.md) | [go-client.md](design/go-client.md), [rust-client.md](design/rust-client.md) |
+
 ## Not scheduled
 
 ### Features

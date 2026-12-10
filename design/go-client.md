@@ -355,6 +355,7 @@ defaults, 74 of them not Go's zero value):
 - The API reference needs a Sphinx domain for Go, and none is maintained. Phase 3 writes a minimal
   one in `krpc`, `doc/sphinx_go`, with only the directives and roles `docgen` emits, and a Go
   target in `docgen`. It moves to a `sphinx-go` package on PyPI later, as `sphinx-java` did.
+  Done 2026-12-10: `sphinx-go` 0.1.0 replaces `doc/sphinx_go`.
 - **`docgen` names each type and member as the stubs do.** The Go type mapping and naming rules
   are written once and shared by `clientgen` and `docgen`, so the reference cannot drift from the
   generated code.
@@ -655,7 +656,6 @@ Build and docs:
   list.
 - The deprecations driver type-checks the standard library and protobuf from source, where
   export data would do for the packages outside kRPC.
-- `doc/sphinx_go` repeats the skeleton of the KSA gRPC Sphinx domain.
 - A member a deprecated class inherits is the base class's member, so its use carries no
   deprecation (an expected failure). A generated forwarder on the derived class would carry it.
 

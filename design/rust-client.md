@@ -444,6 +444,7 @@ The `futures_core::Stream` impl and the awaitable event are ideas from the third
   domain in `doc/sphinx_rust`, as Go's is. sphinxcontrib-rust was ruled out: its directives are
   the unstable output of its own generator, and it installs by compiling with `cargo`. A class's
   page lists its base classes and the members it inherits.
+  Since 2026-12-10 the domain is the `sphinx-rs` package on PyPI.
 - `//doc:compile-scripts-rust` compiles the examples with warnings as errors.
 - **The user guide, tutorials and home page get Rust tabs in 0.9**, as Go's do (ruled
   2026-12-04), and the examples run in game with the other languages.
@@ -639,7 +640,6 @@ Generator:
   second time.
 - Each module repeats the impls of each exception and class, where a runtime macro would do.
 - The `Bound` block writes its members by hand, outside the `member` macro.
-- The Sphinx domain copies about 130 lines from the Go domain.
 
 Runtime:
 
