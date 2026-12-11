@@ -15,17 +15,17 @@ takes the `_call` form, as `krpc_run_function` takes an expression.
 
 ## 1. Phases and Tick Numbers
 
-Generated from the `KRPC` service, whose names carry no service part
-([cnano-krpc-service-prefix.md](../../../../issues/cnano-krpc-service-prefix.md)). `TickPhase` is a flags enumeration, so `|` combines phases, as
-for other generated flags:
+Generated from the `KRPC` service. `TickPhase` is a flags enumeration, so `|` combines phases,
+as for other generated flags:
 
 ```c
-krpc_TickPhase_t phases = KRPC_TICKPHASE_BEFOREPHYSICS |
-                          KRPC_TICKPHASE_AFTERPHYSICS;
+krpc_KRPC_TickPhase_t phases =
+    KRPC_KRPC_TICKPHASE_BEFOREPHYSICS | KRPC_KRPC_TICKPHASE_AFTERPHYSICS;
 
 uint64_t tick;
 bool none;
-krpc_CurrentTick(conn, &tick, &none);  // none before the first tick
+// none before the first tick
+krpc_KRPC_CurrentTick(conn, &tick, &none);
 ```
 
 The nullable tick takes the value and a null flag, as other nullable results do.
@@ -48,8 +48,8 @@ The loop calls the generated procedures directly:
 krpc_error_t err;
 while (true) {
   uint64_t tick;
-  err = krpc_WaitForPhase(conn, &tick,
-                          KRPC_TICKPHASE_AFTERINPUT, true);
+  err = krpc_KRPC_WaitForPhase(conn, &tick,
+                               KRPC_KRPC_TICKPHASE_AFTERINPUT, true);
   if (err != KRPC_OK) break;
   float pitch;
   if ((err = krpc_SpaceCenter_Flight_Pitch(conn, &pitch, flight)))
@@ -58,7 +58,7 @@ while (true) {
            conn, control, control_law(pitch))))
     break;
 }
-krpc_ReleaseTick(conn);
+krpc_KRPC_ReleaseTick(conn);
 ```
 
 * Every call in the held phase reads and writes that tick, so the loop needs no stream.
@@ -76,12 +76,13 @@ read one. A loop writes with calls, which land in the held phase during a hold.
 Generated, set like any property:
 
 ```c
-krpc_set_CallsWhilePaused(conn, true);
+krpc_KRPC_set_CallsWhilePaused(conn, true);
 krpc_SpaceCenter_AutoPilot_set_Phase(conn, auto_pilot,
-                                     KRPC_TICKPHASE_AFTERINPUT);
+                                     KRPC_KRPC_TICKPHASE_AFTERINPUT);
 ```
 
-A manual auto-pilot, phase `KRPC_TICKPHASE_NONE`, computes when the loop calls `Update`.
+A manual auto-pilot, phase `KRPC_KRPC_TICKPHASE_NONE`, computes when the loop calls
+`Update`.
 
 ## 7. `submit` and Handles
 
@@ -96,11 +97,12 @@ krpc_free_procedure_call(&call);
 
 bool done = false;
 while (!done) {
-  krpc_WaitForPhase(conn, &tick, KRPC_TICKPHASE_AFTERINPUT, true);
+  krpc_KRPC_WaitForPhase(conn, &tick, KRPC_KRPC_TICKPHASE_AFTERINPUT,
+                         true);
   steer();
   krpc_done(conn, &done, staged);
 }
-krpc_ReleaseTick(conn);
+krpc_KRPC_ReleaseTick(conn);
 
 krpc_bytes_t result;
 krpc_result(conn, &result, staged);
@@ -122,7 +124,7 @@ After the split. A batch is the same pattern with one send:
 
 ```c
 krpc_batch_t batch;
-krpc_batch_init(&batch, KRPC_TICKPHASE_AFTERINPUT);
+krpc_batch_init(&batch, KRPC_KRPC_TICKPHASE_AFTERINPUT);
 krpc_batch_submit(&batch, &alt, &alt_call);
 krpc_batch_submit(&batch, &set, &pitch_call);
 krpc_batch_send(conn, &batch);
@@ -151,5 +153,5 @@ None. C has no event loop, and the transports block. A sketch interleaves work w
 
 2026-11-24: no streams, events or reverse streams. `submit` is in 1.0, and a handle's result is
 encoded bytes, as from `krpc_run_function`, with no generated form per procedure. The `KRPC`
-service's names drop the service part
-([cnano-krpc-service-prefix.md](../../../../issues/cnano-krpc-service-prefix.md)).
+service's names keep the service part, as `krpc_KRPC_WaitForPhase`
+(ruled 2026-12-11, [cnano-krpc-service-prefix.md](../../../../issues/cnano-krpc-service-prefix.md)).
