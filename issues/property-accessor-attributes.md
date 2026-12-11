@@ -1,6 +1,6 @@
 # Server: one rule for the attributes of a property's getter and setter
 
-**Status:** semantics and syntax ruled 2026-12-11. For 0.9, with the part classes in the editor, which adds `SetterGameScene`.
+**Status:** in progress. Semantics and syntax ruled 2026-12-11, and built 2026-12-11 as five commits, in place of the unreleased `SetterGameScene` change at the bottom of the part classes in the editor stack. Unsubmitted. For 0.9.
 
 A service sets each feature of a property's getter and setter in one of three ways: a `KRPCProperty` parameter, an attribute on the property, or an attribute on the accessor. Each feature follows its own rule, two features cannot be split between the accessors at all, and extension properties follow a fourth rule.
 
@@ -63,19 +63,34 @@ The property's type and documentation are the two property-level fields, and bot
 
 ## Documentation
 
-The API reference shows each setting once for a property. It shows one value when the two accessors agree, or the property has one accessor. When they differ it shows each accessor's value, naming the accessor. A property whose two accessors take the same settings, the common case, reads as it does today.
+The API reference shows each setting once for a property. It shows one value when the two accessors agree, or the property has one accessor. When they differ it shows each accessor's value, after the accessor's name. A property whose two accessors take the same settings, the common case, reads as it does today.
 
 | Field | Accessors agree | Accessors differ |
 | --- | --- | --- |
-| Game Scenes | `Flight` | `Flight (getter); All (setter)`, as today |
-| Requires | `RemoteTech` | `RemoteTech (setter)`, or `RemoteTech (getter); RealAntennas (setter)` |
+| Game Scenes | `Flight` | `getter: Flight; setter: All` |
+| Requires | `RemoteTech` | `setter: RemoteTech`, or `getter: RemoteTech; setter: RealAntennas` |
 | Streamable | `No` | `Not when setting it`, as today |
 | Multi-Tick | The note | `Setting it may take more than one game update to complete.`, as today |
 | Deprecation warning | `Deprecated. <reason>` | `Deprecated (setter). <reason>`, one warning per deprecated accessor |
 
-Each field leaves out an accessor whose value is the default: all game scenes, no mod, streamable, one tick, not deprecated. A field whose every value is the default is left out, as today. The Requires field compares each accessor with the service's own requirement, as it does for a procedure.
+Each field leaves out an accessor whose value is the default: no mod, streamable, one tick, not deprecated. Game scenes name both accessors, as all game scenes is a value the reader needs to see. A field whose every value is the default is left out, as today. The Requires field compares each accessor with the service's own requirement, as it does for a procedure.
 
-In `docgen/nodes.py`, `Property` takes each of these fields from both accessors through one helper. That helper replaces `_property_game_scenes` and `_property_note`. `Property` copies the mod requirement and the deprecation from the getter alone today, so a property with only its setter deprecated shows no deprecation. The templates render the value each field gives, as they do for game scenes now.
+In `docgen/nodes.py`, `Property` takes each of these fields from both accessors through one helper. That helper replaces `_property_game_scenes` and `_property_note`. `Property` copies the mod requirement and the deprecation from the getter alone today, so a property with only its setter deprecated shows no deprecation. The templates render the value each field gives, as they do for game scenes now. The HTTP reference documents each accessor as its own endpoint, so each shows its own deprecation.
+
+The accessor's name comes first, as a value can hold commas or "or" of its own, such as `getter: Flight, Editor; setter: All`.
+
+## Clients
+
+A client signals the deprecation of the accessor a program uses, with that accessor's reason. `clientgen` gives each accessor entry its own deprecation, from its procedure. It also gives the property one deprecation, set only when every accessor is deprecated for the same reason, for a language with one declaration for both accessors.
+
+| Client | Accessors deprecated apart |
+| --- | --- |
+| Python, Lua, JavaScript at run time | Each accessor warns from its own procedure, as before |
+| Python type stubs, C++, C-nano, Java | Each accessor is its own function, which carries its own mark |
+| C# | `[Obsolete]` on the property when the accessors share it, else on each deprecated `get` or `set` |
+| JavaScript modules | The property splits into `get` and `set` declarations, each with its own `@deprecated` |
+
+The conformance tests `test_deprecated_accessor` and `test_deprecated_reason_of_accessor` cover it. A testee of a compiled client reads the accessor from the invoke's procedure name, `set_X` or `Class_set_X` for the setter.
 
 ## Changes
 
@@ -89,6 +104,8 @@ In `docgen/nodes.py`, `Property` takes each of these fields from both accessors 
 | 6 | Refuse `[KRPCNullable]` on the parameter of a `KRPCPropertySetter` method. The property sets the nullability, and the attribute is ignored today | Only for a service that has it |
 | 7 | Deprecation: an accessor's `[Obsolete]` message applies in place of the property's. Today the property's applies | No |
 | 8 | docgen: show the mod requirement and the deprecation per accessor when the two differ, through one helper for every field | No |
+| 9 | clientgen: mark each deprecated accessor with its own reason | No |
+| 10 | Report `[KRPCRequiresMod]` and `[KRPCNotStreamable]` on a `KRPCStruct` field or its accessors as having no effect, as a field is data and no RPC | Only for a service that has the ignored attribute |
 
 `SetterGameScene` is not yet released, so items 3 and 5 are free to settle before it ships, in the pull request that adds it.
 
