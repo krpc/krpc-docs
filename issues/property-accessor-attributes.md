@@ -1,6 +1,6 @@
 # Server: one rule for the attributes of a property's getter and setter
 
-**Status:** in progress. Semantics and syntax ruled 2026-12-11, and built 2026-12-11 as five commits, in place of the unreleased `SetterGameScene` change at the bottom of the part classes in the editor stack. Unsubmitted. For 0.9.
+**Status:** done by PR #1496, merged 2026-12-11. Semantics and syntax ruled 2026-12-11. For 0.9.
 
 A service sets each feature of a property's getter and setter in one of three ways: a `KRPCProperty` parameter, an attribute on the property, or an attribute on the accessor. Each feature follows its own rule, two features cannot be split between the accessors at all, and extension properties follow a fourth rule.
 

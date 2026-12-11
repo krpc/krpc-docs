@@ -1,6 +1,6 @@
 # Server: a service can mark a procedure as not streamable
 
-**Status:** proposal, ruled 2026-12-11. For 0.9, as two branches off main.
+**Status:** done by PRs #1494 and #1495, merged 2026-12-11. Ruled 2026-12-11. For 0.9.
 
 A stream runs every operation and starts it again once it ends ([getter-operations.md](getter-operations.md)). A stream of an operation that acts on the game, such as `SpaceCenter.WarpTo`, repeats the action after each run. A stream of a plain procedure with side effects already repeats them in every update.
 

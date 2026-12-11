@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 31 of 37 done; the Go and Rust clients in progress |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 40 of 42 done; the Go and Rust clients in progress |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -283,24 +283,33 @@ changes the protocol is in 1.0.
 
 ### Fixes and smaller items
 
+<details>
+<summary>Done (8)</summary>
+
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
 | ✅ | Part of operations (PR 0 of tick control): release what a yielded call holds when its client disconnects or the call is cancelled, and drop its actions queued for `Update`; `ScanSat.Map` leaks a map | [yielded-call-cleanup.md](issues/yielded-call-cleanup.md), done by #1468 | — |
-| ⬜ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it. Audited, including the mod services; design ruled on 2026-11-27, not started. On top of inheritance | — | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
+| ✅ | Part classes in the editor: the 30 SpaceCenter part classes lose their class-level Flight scene, and each member that needs flight takes it, in the mod services too; the part member defects the sweep found fixed | PRs #1497 to #1501 | [services/part-classes-in-the-editor.md](design/services/part-classes-in-the-editor.md) |
 | ✅ | Getter operations: a getter that spans several ticks returns an operation, in place of throwing `NotReadyException`, and streams run operations; for 0.9. Part of #1468 since 2026-12-07. Functions follow with resumable functions | [getter-operations.md](issues/getter-operations.md), done by #1468 | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md) |
-| ⬜ | `KRPCNotStreamable` public: a third-party service marks a procedure or property that a stream must not repeat, as the core does for its own; the definitions carry `not_streamable` and the API reference shows it; the built-in services mark their acts; reverse streams will refuse it too. First `RequiresMod` renamed `KRPCRequiresMod`, the old name a deprecated alias | [public-not-streamable.md](issues/public-not-streamable.md) | — |
-| ⬜ | One rule for the attributes of a property's getter and setter, semantics ruled 2026-12-11: nullability shared, mod requirement, scenes, deprecation and not streamable per accessor, ids per accessor. Adds `KRPCRequiresMod` on an accessor and `GetterGameScene`, refuses the forms that break the rule | [property-accessor-attributes.md](issues/property-accessor-attributes.md) | — |
+| ✅ | `KRPCNotStreamable` public: a third-party service marks a procedure or property that a stream must not repeat, as the core does for its own; the definitions carry `not_streamable` and the API reference shows it; the built-in services mark their acts; reverse streams will refuse it too. First `RequiresMod` renamed `KRPCRequiresMod`, the old name a deprecated alias | [public-not-streamable.md](issues/public-not-streamable.md), done by PRs #1494, #1495 | — |
+| ✅ | One rule for the attributes of a property's getter and setter: nullability shared, mod requirement, scenes, deprecation and not streamable per accessor, ids per accessor. Adds `KRPCRequiresMod` on an accessor and `GetterGameScene`, refuses the forms that break the rule | [property-accessor-attributes.md](issues/property-accessor-attributes.md), done by PR #1496 | — |
 | ✅ | Test: the unloaded function stream test streams a one-call lambda, which the Python client sends as a held procedure stream, so it times out on main | [unloaded-function-stream-test.md](issues/unloaded-function-stream-test.md), fixed by #1470 | — |
-| 🚧 | Protocol messages out of the client APIs: service definitions as `KRPC` structures with `GetServices` internal, opaque call types, client enums for connection errors, the generated code's runtime API outside the guarantee; so a protobuf runtime bump forces no client bump. Breaking. Before the Go and Rust clients, which follow it | — | [protocol/protocol-messages-in-client-apis.md](design/protocol/protocol-messages-in-client-apis.md) |
-| ⬜ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455) | [services/space-objects.md](design/services/space-objects.md) |
+| ✅ | Protocol messages out of the client APIs: service definitions as `KRPC` structures with `GetServices` internal, opaque call types, client enums for connection errors, the generated code's runtime API outside the guarantee; so a protobuf runtime bump forces no client bump. Breaking. Before the Go and Rust clients, which follow it | PRs #1484 to #1489 | [protocol/protocol-messages-in-client-apis.md](design/protocol/protocol-messages-in-client-apis.md) |
+| ✅ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455), fixed by #1493 | [services/space-objects.md](design/services/space-objects.md) |
+
+</details>
 
 ### Merged
 
 <details>
-<summary>Done (26)</summary>
+<summary>Done (30)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
+| ✅ | Conformance tests from the Go and Rust clients: a skipped required argument apart from a skipped default, clients without callbacks, an abandoned `AddStream`, a wait after a close | #1476 | [client-conformance/](design/client-conformance/README.md) |
+| ✅ | `Control.Throttle` lost when another fly-by-wire handler copies the tick's throttle back, as MechJeb's RSS mode does: a set throttle is written to the tick's control state ([#1475](https://github.com/krpc/krpc/issues/1475)) | #1477 | — |
+| ✅ | C# setter streams, `Connection.AddSetStream`, and setter streams tested in every client; clientgen shares the stream removal alias between its languages | #1478, #1479 | — |
+| ✅ | Docs: each example checked to be in every client language or listed in `missing.txt`, a state variable example in every client, the client version floors in the guides tied to the dependency manifest | #1480, #1491, #1492 | — |
 | ✅ | Multi-tick procedures: `Procedure.multi_tick` marks each procedure, getter and setter that returns an operation, in the service definitions and the API reference of every language | #1472 | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md) |
 | ✅ | API reference: `Procedure.required_mods` lists the mods a member needs, from its `RequiresMod` attributes, shown as a Requires field in every language in place of hand-written remarks; C# shows game scenes only for a restricted member | #1473, #1474 | [services/mod-integration-framework/requires-mod.md](design/services/mod-integration-framework/requires-mod.md) |
 | ✅ | Python server side functions: class patterns in `match`, `case Circle():`, compiled to `IsInstance` with the subject narrowed. Sub-patterns stay a compile error | [python-match-class-patterns.md](issues/python-match-class-patterns.md), done by PR #1466 | [protocol/inheritance.md](design/protocol/inheritance.md) |
@@ -320,7 +329,7 @@ changes the protocol is in 1.0.
 | ✅ | Conformance: an enumeration with values out of order and negative, which a client numbering values by position fails | #1450 | — |
 | ✅ | Release: KSP-AVC download link on SpaceDock, the banner code from each game's docs example, a link to krpc-mechjeb-dev for MechJeb's development builds | #1415, #1417, #1425 | [releases.md](design/releases.md#ksp-avc) |
 | ✅ | Performance: optimized builds of the C# assemblies and the C and C++ clients, a collection's items encoded through one buffer; tests left out of the Python packages and the Lua rock | #1442 to #1444 | — |
-| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files, 0.9 as the next version, the game launched before a `setUpClass` inherited from a mixin, a failing daily run tracked in an issue, and its first failures fixed | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438, #1458, #1463, #1467, #1471 | — |
+| ✅ | Build and CI: Windows and release-only jobs run daily, C++ doc examples sharded, the cache refresh in a workflow of its own, a smaller download cache, `tools/gates.py` for the pre-PR gates, a goldens update target, test craft without `.loadmeta` files, 0.9 as the next version, the game launched before a `setUpClass` inherited from a mixin, a failing daily run tracked in an issue, and its first failures fixed; the workspace status command on Windows, the pipelining drop test waiting for its blocking call, CMake extracting the archives in the Windows build tests | #1410, #1411, #1416, #1418, #1419, #1420, #1434, #1438, #1458, #1463, #1467, #1471, #1481, #1482, #1490 | — |
 | ✅ | Core update loop: three small defects found by the cleanup audit, such as a throw while answering a call running the update's calls again | [core-core-defects.md](issues/core-core-defects.md), fixed by #1448 | — |
 | ✅ | Clients: escape a service or type name that meets a client's own name; no official client collides today. Member, parameter and library type names kept clear of the names in generated code, in every client including JavaScript, and the service and type escapes; the C++ helpers kept clear of the members beside them | [client-name-escapes.md](issues/client-name-escapes.md), done by PRs #1413, #1414 | [protocol/client-reserved-names.md](design/protocol/client-reserved-names.md) |
 | ✅ | In-game tests: run several games at once, one install and port each, with the suite split across them by mod set; KSA's runner too | [ingame-test-parallel-games.md](issues/ingame-test-parallel-games.md), done by PRs #1427, #1428 | — |

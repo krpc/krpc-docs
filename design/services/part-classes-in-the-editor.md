@@ -1,8 +1,7 @@
 # Part classes in the editor
 
-**Status:** implemented 2026-12-08, not yet merged. Decisions made 2026-11-27, and revised
-2026-12-08 after a review against main as of #1474. The work goes up as one pull request, built as
-a stack of one branch per phase.
+**Status:** done by PRs #1497 to #1501, merged 2026-12-11, one per phase. Decisions made
+2026-11-27, and revised 2026-12-08 after a review against main as of #1474.
 
 Every part class is usable in the VAB and the SPH. A class takes no game scene of its own, and
 each member that needs flight takes `GameScene.Flight`. This reverses the default the

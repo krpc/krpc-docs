@@ -1,8 +1,7 @@
 # Space objects: asteroids and comets
 
-**Status:** in progress, for [#1455](https://github.com/krpc/krpc/issues/1455). All three phases are
-built on one branch, not yet in a PR. [As built](#as-built) lists where the code departs from
-this design.
+**Status:** done by PR #1493, merged 2026-12-11, fixing [#1455](https://github.com/krpc/krpc/issues/1455).
+[As built](#as-built) lists where the code departs from this design.
 
 A script cannot find an asteroid or a comet. `SpaceCenter.Vessels` drops every vessel of type
 `SpaceObject`, and kRPC has no RPC to track one or read its size class. #1455 asks for three things:
