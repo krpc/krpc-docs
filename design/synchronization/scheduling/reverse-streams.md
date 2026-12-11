@@ -91,6 +91,9 @@ never does.
   [scheduling index](README.md#decisions)). A lockstep loop's updates therefore land in their tick.
 - **Operations are refused** when the reverse stream is added (D36). Control setters are never
   operations.
+- **`KRPCNotStreamable` procedures are refused** too. One attribute covers both directions: a
+  forward stream repeats a call, and a reverse stream drops superseded calls, so both are safe
+  for the same procedures ([public-not-streamable.md](../../../issues/public-not-streamable.md)).
 - **Errors invalidate**: an exception from the stored call (via
   `Services.HandleException`) removes the reverse stream and sends a
   `StreamResult { id, result.error }` in a **`StreamUpdate` exactly once** —
