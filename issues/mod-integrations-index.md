@@ -25,7 +25,7 @@ The [mod integration framework](mod-integration-framework.md) (#1340, #1341, #13
 | --- | --- | --- | --- |
 | MechJeb2 | 36k | [design/services/mechjeb.md](../design/services/mechjeb.md#phases), #311 | Overhaul in progress. Stage stats wait on MechJeb sharing its simulation. |
 | RemoteTech, Kerbal Alarm Clock | 689k, 1.33M | [remotetech-kac-api](remotetech-kac-api.md) | Complete the existing services. In progress. |
-| IndividualRCS | - | PR #1245 | Per-thruster RCS control. Open, from an outside contributor. |
+| Harmony | - | [rcs-thruster-control-harmony](rcs-thruster-control-harmony.md), PR #1245 | Per-thruster RCS control, through a patch in kRPC. Started by an outside contributor. In progress. |
 | Infernal Robotics | - | [infernal-robotics-input-linking](infernal-robotics-input-linking.md) | Input linking and sun tracking. |
 | Principia | not on CKAN | #767 | Docs page written, not merged. SpaceCenter fixes and a flight plan service proposed; upstream removed its API. |
 | [Kerbalism](https://github.com/Kerbalism/Kerbalism) | 684k | - | A service for radiation, crew health and background resource state, through its `API` class. Also a compatibility fix, below. |

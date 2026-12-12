@@ -1,5 +1,7 @@
 # Per-thruster RCS control through an optional Harmony patch
 
+Status: in progress, in [PR #1245](https://github.com/krpc/krpc/pull/1245).
+
 [PR #1245](https://github.com/krpc/krpc/pull/1245) adds per-nozzle RCS control through
 IndividualRCS, a mod with a Harmony patch on `ModuleRCS.FixedUpdate`. The patch was offered to
 KSPCommunityPartModules as
@@ -21,17 +23,27 @@ Stock KSP has no other route. `AdjusterRCSBase` hooks the rotation input, the li
   * Harmony installed, patch fails: a failed integration in the problems window, with the reason.
     "Don't show again" hides it until the problems change.
   * Either way, `ThrustersOverride` throws with the reason.
-* **A prefix in place of a transpiler.** The prefix returns true for every module kRPC has not
-  taken over, so the stock method runs. For a module with an active override, it runs our copy of
-  the stock thruster loop with the client's levels, and returns false. The IL pattern matching of
-  #1245's transpiler goes. KSP 1.12.5 is final, so the copied loop cannot drift from the stock one.
+* **Two patched methods, with no copy of the game's loop.** Each acts only on a module kRPC has
+  taken over:
+  * `ModuleRCS.FixedUpdate`: a prefix sets the private inputs so that the thruster loop runs while
+    a level is above zero, and a postfix restores them.
+  * `ModuleRCS.CalculateThrust`, which the loop calls once per nozzle and nothing else calls: a
+    prefix replaces the demand with the level of the nozzle.
+  * The game's code does the rest, so other mods' patches on the loop still run, and no
+    decompiled game code goes into the repo. #1245's transpiler goes.
 * **The override follows the other actuator overrides.** It goes through `ClientOwnedOverrides` in
   `ActuatorControlAddon`, released when the client disconnects or the vessel changes.
-* **API from #1245**, its names reviewed when built: `RCS.ThrustersOverride`,
-  `Thruster.ThrustLevel`, `Thruster.MaxThrust`, `Thruster.MinThrustLevel`, `Thruster.MinThrust`.
-  The `IndividualRCSAvailable` property goes, replaced by an availability property for the patch.
-  The reflection in `Thruster.MaxThrust` moves to `Accessor`.
-* **Credit.** The contributor of #1245 can rework the PR, or we do it with their commits kept.
+* **API, trimmed from #1245:**
+  * Kept: `RCS.ThrustersOverride`, and `Thruster.ThrustLevel`, which returns the level that was
+    set, and throws for the thruster of an engine.
+  * `Thruster.MinThrustLevel` moves to `RCS.MinThrustLevel`, as it belongs to the block.
+  * `Thruster.MinThrust` and `MaxThrust` go. `RCS.AvailableThrust` is the thrust of each nozzle.
+    The getters of #1245 called `CalculateThrust`, which uses propellant on each read.
+  * `SpaceCenter.HarmonyAvailable` replaces `IndividualRCSAvailable`.
+* **No KSPCommunityPartModules path yet.** If KSPCommunityPartModules#29 is merged, kRPC can install
+  its adjuster in place of its own patch. That mod needs Harmony, so kRPC's patch works wherever
+  the adjuster would.
+* **Credit.** We do it on top of #1245, with the contributor's commit kept.
 
 ## Tests
 
@@ -40,13 +52,9 @@ In game:
 * With Harmony installed: per-nozzle levels fire the expected nozzles, a released override
   returns to stock control, and a disconnect releases it.
 * Without Harmony: `ThrustersOverride` throws, and stock RCS works.
-* A forced patch failure, through a test hook: the problems window lists it, stock RCS works,
-  and `ThrustersOverride` throws.
+* A patch failure has no in-game test. The core tests cover a mod integration that fails to load.
 
-## Open questions
+## Other mods
 
-* **RCS subclasses that override `FixedUpdate`.** A patch on `ModuleRCS.FixedUpdate` misses an
-  override that does not call the base method. RealFuels 15.16.1 has no `ModuleRCSFX`, but other
-  mods may ship one. List them, and either patch them too or document the limit.
-* **Other mods' patches on `ModuleRCS.FixedUpdate`.** Check the pinned mods for one, and decide
-  whether a conflicting patch counts as a failure for the problems window.
+None of the mods pinned in the registry on 2026-12-12 derives a class from `ModuleRCS`, or patches
+`FixedUpdate` or `CalculateThrust`. The stock `ModuleRCSFX` overrides neither.
