@@ -1,8 +1,8 @@
 # Rust client
 
-**Status:** in progress. Phases 0 to 6 are built on the Go client's branch, which builds on
+**Status:** in progress. Phases 0 to 7 are built on the Go client's branch, which builds on
 [inheritance](protocol/inheritance.md). They follow the rulings of the two 2026-12-04 reviews, and
-each phase has had its `/simplify` and `/code-review` pass. The phases go up as one PR. `krpc-rust` 0.1.0 was published to crates.io by hand on 2026-11-25, to
+each phase has had its `/simplify` and `/code-review` pass. The phases are PR #1505. `krpc-rust` 0.1.0 was published to crates.io by hand on 2026-11-25, to
 hold the name. [Open items](#open-items) lists what remains.
 
 ## Goal
@@ -559,21 +559,24 @@ The `function` module, `Value` for each generated type, and the call templates.
 
 ### Phase 7: release
 
-- `tools/release/<nn>-release-rust.py`, numbered after Go's, so `73-announcements.py` stays last:
-  build `//client/rust:crate`, check that the version is not yet on crates.io, then
-  `cargo publish` the `.crate` with the maintainer's token.
-- A crates.io token in the credentials template, and a preflight check of it.
-- `//client/rust:crate-test` gains an offline `cargo build` of the assembled crate in `//:test`,
-  with every platform's dependencies vendored: default features, none, and `ui` alone, then
-  `cargo doc` and the doc tests.
-- A CI artifact of the `.crate`, as each Linux client job uploads its package.
-- Windows CI: `test-client-rust` in the Windows matrix, with a check of `rust_deprecation_signals`
-  there, and the doc examples built there. Done before the PR (2026-12-10). macOS CI once the
-  macOS runners of PR #1412 land.
-- Every release file that lists the release packages gains a Rust entry, among them the GitHub
-  release notes. `Release-Guide.md` and [releases.md](releases.md) gain the Rust train and
-  channel.
-- The maintainer creates the `rust` label on GitHub.
+Built 2026-12-13, as four commits on `rust-client`.
+
+- `tools/release/67-release-rust.py` builds `//client/rust:crate`, checks that the version is not
+  yet on crates.io, and publishes it with the maintainer's token. `cargo publish` takes a
+  directory, so the step unpacks the `.crate`. cargo builds the package before the prompt,
+  against the latest releases of its dependencies. The later scripts are renumbered.
+- `CRATES_IO_TOKEN` in the credentials template. Preflight checks it with a request that
+  crates.io allows from its website only, whose error differs for a bad token. The answer to a
+  good token is from the crates.io source, and not yet seen. cargo runs with a home of its own, as
+  the user's configuration can name a credential provider that replaces the token.
+- `//client/rust:crate-build-test` builds the assembled crate with cargo, offline: default
+  features, none, and each one alone, then `cargo doc`. The `cargo_packages` repository rule
+  downloads every package of `Cargo.lock`, as cargo resolves every platform's dependencies. It
+  runs on Linux only, as cargo gets its linker from a shell script. No test builds the Windows
+  part of the manifest with cargo.
+- CI artifact of the `.crate`, and `test-client-rust` on Windows and macOS.
+- The crate is a GitHub release asset, with entries in the release notes and `Release-Guide.md`.
+- Rehearsed against a local registry. The first real publish is untested until 0.9.
 
 ### Phase 8: kRPC for KSA
 
@@ -589,7 +592,8 @@ for the released clients, so this waits for the first Rust release, in 0.9.
 
 ## Open items
 
-- Phases 7 and 8.
+- Phase 8.
+- A crates.io token in the release credentials.
 
 ### After 0.9
 

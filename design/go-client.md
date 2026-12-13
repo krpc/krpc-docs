@@ -600,7 +600,7 @@ the released clients, so this waits for the first Go release, in 0.9.
 
 ## Open items
 
-- The PR for the whole branch, #1504, is open. Its full CI run passed, macOS and Windows included.
+- The PR for the whole branch, #1504. It merged on 2026-12-13.
 - WebSockets, and its library, are left until that transport is planned.
 
 ## Skipped review findings
