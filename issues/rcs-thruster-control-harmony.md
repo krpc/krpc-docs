@@ -1,6 +1,7 @@
 # Per-thruster RCS control through an optional Harmony patch
 
-Status: in progress, in [PR #1245](https://github.com/krpc/krpc/pull/1245).
+Status: in review, as [PR #1506](https://github.com/krpc/krpc/pull/1506), which replaces
+[PR #1245](https://github.com/krpc/krpc/pull/1245) and keeps the contributor's commit.
 
 [PR #1245](https://github.com/krpc/krpc/pull/1245) adds per-nozzle RCS control through
 IndividualRCS, a mod with a Harmony patch on `ModuleRCS.FixedUpdate`. The patch was offered to

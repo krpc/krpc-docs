@@ -384,7 +384,7 @@ on protocol version 2, so 0.8 clients keep working: see
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Done on top of PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md) | — |
+| 🚧 | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Done on top of PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md), PR #1506 | — |
 
 ### Tests
 
