@@ -1,8 +1,8 @@
 # Protocol messages out of the client APIs
 
 Status: phases 1 to 22 and follow-ups F1 to F4 merged on 2026-12-10, as PRs A to F: #1484
-to #1489. Phases 23 and 24 are built into the Go and Rust client stacks, which are on `main` and
-unpushed. [As built](#as-built) and [Follow-ups as built](#follow-ups-as-built) list where the
+to #1489. Phases 23 and 24 merged with the Go and Rust clients on 2026-12-13, as #1504 and
+#1505. [As built](#as-built) and [Follow-ups as built](#follow-ups-as-built) list where the
 implementation diverged.
 
 ## Problem

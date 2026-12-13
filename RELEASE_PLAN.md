@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | 40 of 42 done; the Go and Rust clients in progress |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 44 items done; not yet released |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -276,8 +276,8 @@ changes the protocol is in 1.0.
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
-| 🚧 | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino` | — | [go-client.md](design/go-client.md) |
-| 🚧 | Rust client `krpc-rust` on tokio: calls, streams and events, stubs for every service, docs; kladd, the author of the third-party `krpc-client` crate, is looking into it. Phases 0 to 6 done, one commit each, unsubmitted; 0.1.0 on crates.io; release, CI and in-game doc examples open | — | [rust-client.md](design/rust-client.md) |
+| ✅ | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino`. Its first release is 0.9, and the KSA stubs follow it | PR #1504 | [go-client.md](design/go-client.md) |
+| ✅ | Rust client `krpc-rust` on tokio: calls, error types, streams and events, server side functions, stubs for every service, docs, released to crates.io. Its first full release is 0.9, and the KSA stubs follow it | PR #1505 | [rust-client.md](design/rust-client.md) |
 | ✅ | Operations in place of `YieldException`: a procedure that spans several ticks is a C# iterator the core runs, and a plain call waits for it, as a yielding call does today. PR 0 of tick control, with no protocol change, so `Procedure.operation` waits for 1.0 with the rest of the scheduling work | #1468 | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
 | ✅ | Resumable functions: a server side function waits on operations, getters included, and on `WaitTicks` and `WaitUntil`, lowered to a state machine; `RunFunction`, function streams and events run them. Removes the regression of getter operations in functions. Tick phases and `Expression.Start` follow in 1.0 | #1470 | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 
@@ -302,10 +302,12 @@ changes the protocol is in 1.0.
 ### Merged
 
 <details>
-<summary>Done (30)</summary>
+<summary>Done (32)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
+| ✅ | Members deprecated in 0.7 and 0.8 removed, and the LIDAR service. Breaking | #1502 | — |
+| ✅ | CI jobs on macOS, in the daily run, and the fixes they led to: stream values skipped by a wait, and hangs on close on macOS | #1412, #1503 | — |
 | ✅ | Conformance tests from the Go and Rust clients: a skipped required argument apart from a skipped default, clients without callbacks, an abandoned `AddStream`, a wait after a close | #1476 | [client-conformance/](design/client-conformance/README.md) |
 | ✅ | `Control.Throttle` lost when another fly-by-wire handler copies the tick's throttle back, as MechJeb's RSS mode does: a set throttle is written to the tick's control state ([#1475](https://github.com/krpc/krpc/issues/1475)) | #1477 | — |
 | ✅ | C# setter streams, `Connection.AddSetStream`, and setter streams tested in every client; clientgen shares the stream removal alias between its languages | #1478, #1479 | — |
@@ -541,7 +543,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | 🚧 | Autopilot test-plan gaps | [autopilot-test-gaps.md](issues/autopilot-test-gaps.md) | [autopilot/test-plan.md](design/autopilot/test-plan.md) |
 | ⬜ | NUnit 5 | [nunit-5-migration.md](issues/nunit-5-migration.md) | [build-tools/nunit-5-migration.md](design/build-tools/nunit-5-migration.md) |
 | 🚧 | Code coverage: a local report per component and test set, LCOV merged across all seven languages, diff coverage for agents; in game and a CI gate last. Before the cleanup sweep's test phase, which must not lower coverage. Phase 0 built, not yet in a PR | — | [build-tools/code-coverage.md](design/build-tools/code-coverage.md) |
-| 🚧 | CI jobs on macOS, in draft | PR #1412 | — |
 | ⬜ | Windows CI: C-nano serial transport tests, over a named pipe | [#1200](https://github.com/krpc/krpc/issues/1200) | — |
 | ⬜ | In-game tests for local sockets and server restarts, for what `TestServer` and the unit tests do not reach | [ingame-protocol-tests.md](issues/ingame-protocol-tests.md) | — |
 | ⬜ | In-game tests: keep each game's log in a folder per run, in place of the one `KSP.log` each launch overwrites | [ingame-test-saved-logs.md](issues/ingame-test-saved-logs.md) | — |

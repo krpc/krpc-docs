@@ -1,9 +1,9 @@
 # Rust client
 
-**Status:** in progress. Phases 0 to 7 are built on the Go client's branch, which builds on
-[inheritance](protocol/inheritance.md). They follow the rulings of the two 2026-12-04 reviews, and
-each phase has had its `/simplify` and `/code-review` pass. The phases are PR #1505. `krpc-rust` 0.1.0 was published to crates.io by hand on 2026-11-25, to
-hold the name. [Open items](#open-items) lists what remains.
+**Status:** phases 0 to 7 done, merged as [PR #1505](https://github.com/krpc/krpc/pull/1505)
+(2026-12-13) for 0.9. `krpc-rust` 0.1.0 was published to crates.io by hand on 2026-11-25, to hold
+the name, and the first real release comes with 0.9. Phase 8, kRPC for KSA, follows that release.
+[Open items](#open-items) lists what remains.
 
 ## Goal
 
@@ -487,11 +487,11 @@ add and an event's unseen firing at close.
 | ✅ | 4 | Error types | `error-types` |
 | ✅ | 5 | Server side functions with the `KRPC.Expression` API | `functions`, `function-types` |
 | ✅ | 6 | `docgen` for Rust, the guide, design page, API reference, user guide and tutorial examples, in game | — |
-| ⬜ | 7 | Release: the publish step, CI artifact, offline crate test, Windows and macOS CI, then the PR | — |
+| ✅ | 7 | Release: the publish step, CI artifact, offline crate test, Windows and macOS CI, then the PR | — |
 | ⬜ | 8 | kRPC for KSA: `KSA` stubs, guide page, launch example | — |
 | ⬜ | later | WebSockets, Serial IO, benchmarks, coverage | `websockets`, `serialio` |
 
-✅ built, not yet submitted · ⬜ not started
+✅ merged · ⬜ not started
 
 ### Phase 0: toolchain
 
@@ -559,7 +559,7 @@ The `function` module, `Value` for each generated type, and the call templates.
 
 ### Phase 7: release
 
-Built 2026-12-13, as four commits on `rust-client`.
+Built 2026-12-13, as part of #1505. CI passed on Linux, Windows and macOS.
 
 - `tools/release/67-release-rust.py` builds `//client/rust:crate`, checks that the version is not
   yet on crates.io, and publishes it with the maintainer's token. `cargo publish` takes a
@@ -592,8 +592,9 @@ for the released clients, so this waits for the first Rust release, in 0.9.
 
 ## Open items
 
-- Phase 8.
-- A crates.io token in the release credentials.
+- A crates.io token in the release credentials, before the 0.9 release.
+- The first real publish, with 0.9.
+- Phase 8, after that release.
 
 ### After 0.9
 

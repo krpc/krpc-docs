@@ -1,12 +1,8 @@
 # Go client
 
-**Status:** in progress. Phases 1 to 5 and the deprecation signals are implemented, on one branch
-that goes up as one PR (ruled 2026-12-04). The branch builds on the
-[inheritance](protocol/inheritance.md) work, and each phase has class hierarchies from the start.
-The branch has the changes of the Go conventions review and the general review, and each phase,
-then the whole branch, had a `/simplify` and `/code-review` pass (2026-12-04). The release tooling
-of phase 6 is built (2026-12-13). [Open items](#open-items) lists what is left before the PR and
-the release.
+**Status:** phases 1 to 6 done, merged as [PR #1504](https://github.com/krpc/krpc/pull/1504)
+(2026-12-13) for 0.9. The first release to `krpc/krpc-go` comes with 0.9. Phase 7, kRPC for KSA,
+follows that release. [Open items](#open-items) lists what is left.
 
 ## Goal
 
@@ -384,13 +380,13 @@ as one PR.
 | ✅ | 4 | Streams, events, update channels | `streams`, `events` |
 | ✅ | 5 | Server side functions built with the `KRPC.Expression` API | `functions`, `function-types` |
 | ✅ | 5b | Deprecation signals: the testee reports staticcheck's SA1019 messages | — (the deprecation tests in `core`) |
-| 🚧 | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, then the PR | — |
+| ✅ | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, then the PR | — |
 | ⬜ | 7 | kRPC for KSA: `KSA` stubs, guide page, launch example | — |
 | ⬜ | later | WebSockets transport, not planned yet | `websockets` |
 | ⬜ | later | Serial IO transport | `serialio` |
 | ⬜ | later | Benchmarks: a Go client in `//tools/benchmarks` | — |
 
-✅ implemented, not yet submitted · 🚧 in progress · ⬜ not started
+✅ merged · ⬜ not started
 
 What Go leaves out:
 
@@ -600,7 +596,8 @@ the released clients, so this waits for the first Go release, in 0.9.
 
 ## Open items
 
-- The PR for the whole branch, #1504. It merged on 2026-12-13.
+- The first release, with 0.9.
+- Phase 7, after that release.
 - WebSockets, and its library, are left until that transport is planned.
 
 ## Skipped review findings
