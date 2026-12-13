@@ -4,9 +4,9 @@
 that goes up as one PR (ruled 2026-12-04). The branch builds on the
 [inheritance](protocol/inheritance.md) work, and each phase has class hierarchies from the start.
 The branch has the changes of the Go conventions review and the general review, and each phase,
-then the whole branch, had a `/simplify` and `/code-review` pass (2026-12-04). Every Go doc
-example passed in game on 2026-12-04, and phase 6 is not started. [Open items](#open-items) lists
-what is left before the PR.
+then the whole branch, had a `/simplify` and `/code-review` pass (2026-12-04). The release tooling
+of phase 6 is built (2026-12-13). [Open items](#open-items) lists what is left before the PR and
+the release.
 
 ## Goal
 
@@ -361,8 +361,8 @@ defaults, 74 of them not Go's zero value):
   generated code.
 - The in-game doc tests move an example's connection with `LD_PRELOAD` over libc's `connect`,
   which Go never calls. The Go examples run in game from a build with the `krpc_test_redirect`
-  tag, which compiles the same move into the client. The assembled module leaves out the files of
-  that tag, and `module-test` checks it.
+  tag, which compiles the same move into the client. The assembled module leaves out the file of
+  that tag.
 - Go examples keep to the 76-column limit, counting gofmt's tabs as the rendered width, with a
   check in `//doc:lint`.
 - **The examples exit on an error through two helpers** (ruled 2026-12-04). Each program defines
@@ -384,7 +384,7 @@ as one PR.
 | ✅ | 4 | Streams, events, update channels | `streams`, `events` |
 | ✅ | 5 | Server side functions built with the `KRPC.Expression` API | `functions`, `function-types` |
 | ✅ | 5b | Deprecation signals: the testee reports staticcheck's SA1019 messages | — (the deprecation tests in `core`) |
-| ⬜ | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, then the PR | — |
+| 🚧 | 6 | Release: `krpc/krpc-go`, the release script, a Windows CI run, then the PR | — |
 | ⬜ | 7 | kRPC for KSA: `KSA` stubs, guide page, launch example | — |
 | ⬜ | later | WebSockets transport, not planned yet | `websockets` |
 | ⬜ | later | Serial IO transport | `serialio` |
@@ -561,25 +561,29 @@ expected failures.
 ### Phase 6: release
 
 - Create `krpc/krpc-go` with a README, the license and nothing else. Its history is release commits.
+  Done 2026-12-13.
 - `tools/release/66-release-go.py`, following the Arduino script. The scripts after it are
-  renumbered, as the Rust client's script will be, so `72-announcements.py` stays last:
-  1. Build `//client/go:module`, the assembled tree: runtime, `krpc.pb.go`, stubs, `go.mod`,
-     `go.sum`, `LICENSE`, `README.md` and `VERSION.txt`, which names the `krpc` commit.
+  renumbered, as the Rust client's script will be, so `73-announcements.py` stays last:
+  1. Build `//client/go`, the assembled tree, as a zip: runtime, `krpc.pb.go`, stubs, `go.mod`,
+     `go.sum`, `CHANGELOG.md`, `LICENSE`, `README.md` and `VERSION.txt`, which names the `krpc` commit.
   2. Keep a working copy of `krpc-go` beside the build outputs, and replace its tree with the
      assembled one.
   3. Commit `Updated from https://github.com/krpc/krpc commit <sha>`, push, tag `v<version>`, push
-     the tag. The script refuses a tag that exists already.
+     the tag. The script shares this with the Arduino script, in `mirror.py`. It refuses a tag that
+     exists on another commit, and pushes one at the same commit again, so it can be re-run.
   4. Request the version from `proxy.golang.org`, so `pkg.go.dev` indexes it at once.
 - **A published tag never moves.** The checksum database records it for good, so a moved tag
   fails every later `go get`. A bad release takes a `retract` in `go.mod` and a new patch, as
   the Release Guide says.
 - `//client/go:module-test` in `//:test`: build and vet the assembled tree as a user's
-  `go build` would, offline, with the hermetic SDK. Its dependencies come from those `go_deps`
-  fetched, as a module cache or a `file://` proxy.
+  `go build` would, offline, with the hermetic SDK. Its dependencies are the sources
+  `go_deps` fetched, through `replace` directives. It takes the files without `VERSION.txt`, so
+  its result stays cached from one commit to the next.
 - Every release file that names `krpc-arduino` or lists the release packages gains a Go entry:
-  the preflight checks, the credentials template and the GitHub release notes among them.
+  the preflight checks, the credentials template, the release assets and the GitHub release notes
+  among them.
 - `Release-Guide.md` and `design/releases.md` gain the Go train and channel.
-- The maintainer creates the `go` label on GitHub.
+- The `go` label on GitHub. Done 2026-12-13.
 - A first Windows CI run, then the PR.
 
 ### Phase 7: kRPC for KSA
@@ -596,7 +600,7 @@ the released clients, so this waits for the first Go release, in 0.9.
 
 ## Open items
 
-- Phase 6, then the PR, one for the whole branch.
+- The PR for the whole branch, #1504, is open. Its full CI run passed, macOS and Windows included.
 - WebSockets, and its library, are left until that transport is planned.
 
 ## Skipped review findings

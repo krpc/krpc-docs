@@ -559,7 +559,7 @@ The `function` module, `Value` for each generated type, and the call templates.
 
 ### Phase 7: release
 
-- `tools/release/<nn>-release-rust.py`, numbered after Go's, so `72-announcements.py` stays last:
+- `tools/release/<nn>-release-rust.py`, numbered after Go's, so `73-announcements.py` stays last:
   build `//client/rust:crate`, check that the version is not yet on crates.io, then
   `cargo publish` the `.crate` with the maintainer's token.
 - A crates.io token in the credentials template, and a preflight check of it.

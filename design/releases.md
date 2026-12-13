@@ -58,6 +58,7 @@ One train per game mod, one per client, and one for the tools:
 | C-nano | the C-nano client and the Arduino library built from it | `cnano-v1.0.2` | vcpkg (`krpc-cnano`), the `krpc-arduino` repository (indexed by the Arduino Library Manager), GitHub |
 | Lua | the Lua client | `lua-v1.0.0` | LuaRocks, GitHub for the source archive the rockspec points at |
 | JavaScript | the JavaScript client | `js-v1.0.0` | npm (`@krpc-org/krpc`) |
+| Go | the Go client | `go-v1.0.0` | the `krpc-go` repository, which is the Go module ([go-client.md](go-client.md#release-from-a-separate-repository)) |
 | Tools | `krpctools`: `clientgen`, `docgen`, `servicedefs`, the `TestServer` and the in-game test framework (`krpctools.game`) | `krpctools-v1.1.0` | PyPI |
 
 The tags are examples. Every train starts at the versions in
@@ -490,7 +491,8 @@ publishes.
 | C++, C-nano | vcpkg pull request, GitHub; C-nano also the `krpc-arduino` repository | `GITHUB_TOKEN`, and the fine-grained token for the vcpkg fork and the Arduino repositories |
 | KSP, KSA stubs | each client's channel; C-nano also `krpc-arduino-ksp` or `krpc-arduino-ksa` | the client's own credentials |
 | Lua | LuaRocks, GitHub for the source archive | LuaRocks API key |
-| JavaScript | npm | `NPM_TOKEN` to stage, then the maintainer approves with 2FA (`69-stage-npm.py`, `70-approve-npm.py`) |
+| JavaScript | npm | `NPM_TOKEN` to stage, then the maintainer approves with 2FA (`70-stage-npm.py`, `71-approve-npm.py`) |
+| Go | the `krpc-go` repository, then the Go module proxy and pkg.go.dev index its tag | the fine-grained token, for the `krpc-go` repository |
 | KSP | GitHub, SpaceDock, then CKAN indexes it | `GITHUB_TOKEN`, SpaceDock credentials |
 | KSA | GitHub, SpaceDock, Borea indexes it | `GITHUB_TOKEN`, the fine-grained token for the content-index fork, SpaceDock credentials |
 
@@ -513,7 +515,7 @@ publishes.
 | `.github/workflows/` | A release workflow per train, triggered by its tag prefix |
 | `.github/actions/build-setup/action.yml` | Stamps no version. Every build outside the release scripts and the docs workflow's tag builds is a dev build ([Dev builds](#dev-builds)) |
 | `.github/workflows/docs.yml` | Each tag builds its train's snapshot and moves its `latest/`. A game tag also builds that game's HTTP snapshot (see [Docs](#docs)). It stops triggering on bare `v*`. The subpath comes from the trigger, with `/dev/` for `main`, in place of the version's suffix |
-| `BUILD.bazel`, `40-build-assets.py`, `72-announcements.py` | Assets per train. The mod archives are `krpc-ksp-v1.0.0.zip` and `krpc-ksa-v0.4.0.zip`, replacing `krpc-0.8.0.zip` and `krpc-ksa-0.3.0.zip`. Announcements are for game releases |
+| `BUILD.bazel`, `40-build-assets.py`, `73-announcements.py` | Assets per train. The mod archives are `krpc-ksp-v1.0.0.zip` and `krpc-ksa-v0.4.0.zip`, replacing `krpc-0.8.0.zip` and `krpc-ksa-0.3.0.zip`. Announcements are for game releases |
 | `tools/release/lib.py` | `TAG = "v" + VERSION` becomes one tag per train |
 | `40-build-assets.py`, `doc/src/krpc-development/building.rst`, `doc/src/java.rst` | Drops `krpc-genfiles-<version>.zip`, the Java jar, and the GitHub assets of the PyPI, NuGet and npm packages. `building.rst` points at the genfiles CI artifact, and `java.rst` at the jar on Maven Central |
 | `50-release-github.py` | Marks game releases latest, and passes `--latest=false` for client and `krpctools` releases |
@@ -522,9 +524,9 @@ publishes.
 | `client/lua/rockspec.tmpl`, `64-release-lua.py` | The rockspec's source URL is the Lua release's GitHub asset, in place of `s3://krpc/lua/`. The S3 upload and the AWS keys go |
 | `experimental/ksa/BUILD.bazel` | The KSA archive gains `krpc.proto` |
 | `client/*/BUILD.bazel` | A stub package target per game, and per game a C++ and C-nano stub archive for the release, as a zip ([Borea](#borea)) |
-| `68-release-ckan.py` | Waits for `kRPC-v1.0.0.ckan`, named for the CKAN version ([CKAN](#ckan)), not the tag |
-| `71-release-spacedock.py`, KSA's `61-release-spacedock.py` | The changelog link goes to the game's frozen docs snapshot ([SpaceDock](#spacedock)) |
-| `lib.py`, `30-tag.py`, `63-release-arduino.py`, `vcpkg.py`, KSA's `20-borea-listing.py` | Each `git push` authenticates with `GITHUB_TOKEN`, in place of the machine's git setup |
+| `69-release-ckan.py` | Waits for `kRPC-v1.0.0.ckan`, named for the CKAN version ([CKAN](#ckan)), not the tag |
+| `72-release-spacedock.py`, KSA's `61-release-spacedock.py` | The changelog link goes to the game's frozen docs snapshot ([SpaceDock](#spacedock)) |
+| `lib.py`, `30-tag.py`, `mirror.py`, `vcpkg.py`, KSA's `20-borea-listing.py` | Each `git push` authenticates with `GITHUB_TOKEN`, in place of the machine's git setup |
 | `tools/release/release-credentials.toml.template` | Loses the AWS keys with the S3 upload, and the note that git pushes use the development git setup. Each channel's credentials leave it as that channel moves into a workflow, and the file goes with the local scripts |
 
 Releases before the split keep their `v*` tags.
@@ -656,8 +658,8 @@ Each game's mod archive is attached to its GitHub release, and other channels ta
 
 | Game | Channel | How it gets a release | Keyed on |
 | --- | --- | --- | --- |
-| KSP | SpaceDock, [mod 69](https://spacedock.info/mod/69/kRPC) | `71-release-spacedock.py` uploads the archive | the upload |
-| KSP | CKAN | The NetKAN bot indexes the GitHub release. `68-release-ckan.py` waits for it | the tag and an asset pattern |
+| KSP | SpaceDock, [mod 69](https://spacedock.info/mod/69/kRPC) | `72-release-spacedock.py` uploads the archive | the upload |
+| KSP | CKAN | The NetKAN bot indexes the GitHub release. `69-release-ckan.py` waits for it | the tag and an asset pattern |
 | KSP | KSP-AVC | The in-game checker reads `kRPC.version` from the archive and from KSP-AVC online | `VERSION` in the file |
 | KSA | SpaceDock, [mod 4747](https://spacedock.info/mod/4747/kRPC) | `61-release-spacedock.py` uploads the archive | the upload |
 | KSA | Borea | The content-index watcher stamps the GitHub release ([borea.md](ksa/borea.md)). `62-check-borea.py` waits for it | the tag prefix and the archive's name |
@@ -850,7 +852,7 @@ archives:
   `--latest=false`.
 * The vcpkg portfiles download from the train's tag and archive name.
 * The KSA archive ships `krpc.proto`.
-* `68-release-ckan.py` waits for `kRPC-v1.0.0.ckan`.
+* `69-release-ckan.py` waits for `kRPC-v1.0.0.ckan`.
 * Every `git push` authenticates with `GITHUB_TOKEN`, as `gh` does.
 * `Release-Guide.md` describes a release per train.
 
@@ -917,7 +919,7 @@ Several pull requests:
   current path, `/latest/`, `/dev/` and `/experimental/ksa/` included, gets a redirect page.
 * `docs.yml` triggers per tag prefix, and stops on bare `v*`. It takes the subpath from the
   trigger, as a dev build no longer has one `version` to read the suffix from.
-* `71-release-spacedock.py` and KSA's `61-release-spacedock.py` link the release's frozen
+* `72-release-spacedock.py` and KSA's `61-release-spacedock.py` link the release's frozen
   changelog page, and check it exists before uploading.
 * Once `/ksa/latest/` is live, a pull request to content-index pointing the Borea listing's
   `homepage` and description links at it. It is public, so it waits for approval.
