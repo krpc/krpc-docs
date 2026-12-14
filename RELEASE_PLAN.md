@@ -272,6 +272,9 @@ A release of the clients and the KSP mod before the trains split. KSA releases f
 own tags, for the 0.8 clients and then the 0.9 ones, until the split. Operations replace yielding calls with no protocol change; the scheduling work that
 changes the protocol is in 1.0.
 
+Inheritance moves 0.9 to protocol version 3 (#1459), and the server accepts that version alone. A 0.9
+client cannot connect to kRPC for KSA 0.3.0, nor a 0.8 client to a 0.9 server.
+
 ### Features
 
 | | Feature | Issue | Design doc |
@@ -364,13 +367,13 @@ own train: see "Before the split" in [releases.md](design/releases.md#before-the
 
 The rest of meta-issue #906 ([protocol/improvements.md](design/protocol/improvements.md)) that
 fixes an interface, covered by the conformance suite as it lands. Each item aims to be an addition
-on protocol version 2, so 0.8 clients keep working: see
+on protocol version 3, so 0.9 clients keep working: see
 [protocol-compatibility.md](design/protocol-compatibility.md).
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | Protocol improvements (meta issue) | [#906](https://github.com/krpc/krpc/issues/906) | [protocol/improvements.md](design/protocol/improvements.md) |
-| 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, on the operations of 0.9. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 2 | [#251](https://github.com/krpc/krpc/issues/251) | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D41; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
+| 🚧 | Tick control: which tick work runs in (`WaitForPhase`, holds at a phase, tick numbers), where in it (eight phases, the auto-pilot's included), and one batch per tick, on the operations of 0.9. Removes the tick hold stopgap and `AutoPilot.UpdateMode`; wire changes additive on protocol version 3 | [#251](https://github.com/krpc/krpc/issues/251) | [synchronization/scheduling/](design/synchronization/scheduling/README.md), design settled, D1 to D41; [tick-control.md](design/synchronization/scheduling/tick-control.md), [tick-phases.md](design/synchronization/scheduling/tick-phases.md); [synchronization/tick-hold.md](design/synchronization/tick-hold.md) is the stopgap; [operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
 | ⬜ | Reverse streams: client to server streams, of a call or of a server side function, with the `KRPC` RPCs; they run at phases in the tick, as streams do | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/scheduling/reverse-streams.md](design/synchronization/scheduling/reverse-streams.md) |
 | ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
 | ⬜ | Clients: the breaking fixes to generated names, the runtime API and relied-on behavior, done in 1.0 or ruled out | [client-breaking-fixes-before-1-0.md](issues/client-breaking-fixes-before-1-0.md) | — |

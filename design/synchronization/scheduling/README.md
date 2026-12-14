@@ -186,7 +186,8 @@ removed procedure gets "procedure not found" (D19).
 | `YieldException` removed | Service API | No | Unaffected. Third-party services that yield move to operations |
 | `Request.no_response`, after the split | Field | Decided with fire-and-forget | Unaffected, never sets it |
 
-No item needs protocol version 3.
+No item needs a protocol version bump. 0.9 is on version 3, for inheritance (#1459), so 1.0 adds to
+version 3, and the clients it leaves unaffected are the 0.9 ones.
 
 ## Work
 

@@ -2,7 +2,8 @@
 
 **Status:** in progress. Phase 1, version 1, merged as [PR #1162](https://github.com/krpc/krpc/pull/1162)
 in 0.7.0. Phase 2, version 2, merged with the [single connection](single-connection.md) as
-[PR #1219](https://github.com/krpc/krpc/pull/1219) for 0.8. Phase 3 waits for the first additive
+[PR #1219](https://github.com/krpc/krpc/pull/1219) for 0.8. Version 3, which
+[inheritance](inheritance.md) needs, merged as [PR #1459](https://github.com/krpc/krpc/pull/1459) for 0.9. Phase 3 waits for the first additive
 feature, in 1.0.
 
 ## Problem
@@ -42,6 +43,7 @@ One integer, the protocol version, carried in the handshake of every transport:
 | 0 | before 0.7 | | No version in the handshake |
 | 1 | 0.7 | 0 and 1 | The version itself. Renumbered `KRPC` procedures, structures, nullable values |
 | 2 | 0.8 | 2 | Single connection, request ids, [procedure ids from names](procedure-ids.md) |
+| 3 | 0.9 | 3 | An object's class sent with it, for [inheritance](inheritance.md) |
 
 **A 0.7 server serves version 0 as version 1.** The messages are the same, so the two differ only in
 what they record: `0` is a client that did not say, which may not understand everything 0.7 sends.

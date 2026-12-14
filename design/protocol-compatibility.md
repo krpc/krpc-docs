@@ -3,6 +3,10 @@
 **Status:** reference (2026-10-21). A check of the planned 1.0 protocol work against the 0.8 break,
 and the rules that keep 1.0 additive. Re-check it when a 1.0 item gets its detailed design.
 
+**Updated 2026-12-14:** 0.9 broke the protocol again, as version 3, for
+[inheritance](protocol/inheritance.md) (#1459). 1.0 now builds on version 3, so the clients that keep
+working are the 0.9 ones. Below, read 0.9 for 0.8 and version 3 for version 2. The rules still apply.
+
 0.8 is a hard break: the [single connection](protocol/single-connection.md),
 [request ids](protocol/request-ids.md), as [protocol version 2](protocol/protocol-version.md). 1.0
 adds the rest of [#906](https://github.com/krpc/krpc/issues/906) and the server side function
