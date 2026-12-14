@@ -2,7 +2,7 @@
 
 Three tests failed once and passed on a rerun, with no change in between. Each needs its cause found and fixed, or its wait made robust.
 
-**SCANsat `TestScanSat::test_state_out_of_range`** (in-game). Failed in three full mod runs, on 2026-11-12, 2026-11-13 and 2026-11-30, and passed on rerun each time. It checks the scanner state after one fixed `wait()`, where its sibling `test_state` uses `wait_until`. Likely fix: wait until the state reads out of range, with a timeout.
+**SCANsat `TestScanSat::test_state_out_of_range`** (in-game). Failed in three full mod runs, on 2026-11-12, 2026-11-13 and 2026-11-30, and passed on rerun each time. The state read `off` each time. SCANsat stops a scanner whose vessel is short of electric charge, and retries every 30 ticks. The craft holds 850 charge and its RTG gives 0.75/s. `test_scan` draws 1.75/s for an hour, and this test's scanner 2.5/s, so the batteries can be flat. Confirmed in game on 2026-12-14: the hour of scanning took the charge from 850 to 0, and the scanner then read `off` in 137 of 148 samples. After a refill it read out of range in all 149. Fix: fill the batteries before each test. Waiting for the state would hide the cause, as `Scanner.State` also reads out of range before SCANsat's first update.
 
 **FAR `TestFlightAeroFAR::test_simulate_aerodynamic_wrench_reference_frames`** (in-game). Failed late in long runs on 2026-10-15 and 2026-11-13, and passed on rerun both times. On 2026-10-15 the force differed by about 65 kN between reference frames, against a tolerance of 55 N. The stock variant has not failed. Suspect FAR state carried over from earlier tests in the same game: run the class after the rest of the FAR tests, and compare.
 
