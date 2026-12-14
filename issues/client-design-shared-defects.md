@@ -14,12 +14,6 @@ Writing the client design docs turned up the first six, in the threaded clients.
 Still open from the client API parity audit (2026-07-21) and the client guide rewrite (2026-10-29),
 re-checked against `main` on 2026-11-09.
 
-* **A short wire tuple decodes short in Python, Lua and C-nano** (`test_too_few_items[tuple]`).
-  Structures check their field count.
-* **A failed write of the connection request escapes the handshake unwrapped:** `OSError` in Python,
-  `std::runtime_error` in C++, `IOException` in C# and Java. C-nano returns
-  `KRPC_ERROR_ENCODING_FAILED`, and the fix returns the write's own error
-  (`test_handshake_failed_write`).
 * **C# and Java have no connection-wide update wait or callback,** which Python and C++ have
   (`test_wait_for_update`, `test_update_callback`). The guides leave them out until the API exists.
 * **A callback slower than its stream can keep `addCallback` from returning, in C#, Java and C++.**

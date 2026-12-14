@@ -2,7 +2,8 @@
 
 Found by the audit of `core/src/Server/HTTP` and `core/src/Server/WebSockets` in the
 [code cleanup sweep](../design/code-cleanup.md)
-([findings](../analysis/code-cleanup/core-server-http.md)). Each is small and needs its own fix.
+([findings](../analysis/code-cleanup/core-server-http.md)). All are fixed, the handshake limit in #1441
+and the rest in #1440.
 
  * **A WebSockets close frame with a one-byte payload gets an empty close in reply.** RFC 6455
    section 5.5.1 makes that payload a protocol error, answered with 1002. No test covers the
