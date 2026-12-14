@@ -179,4 +179,4 @@ hold at 70 deg after the smooth turn stays below 1 deg of error, with the comman
   lagged engines are on upper stages, so their gains are main's exactly.
 * The Dynawing test's loose hold tolerances were dropped; it passes the defaults in three runs.
 * A launch test class for `AutoPilotGimbal`.
-* Committed on a branch off main, not yet pushed.
+* Merged as [PR #1348](https://github.com/krpc/krpc/pull/1348) (2026-11-14).

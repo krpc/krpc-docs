@@ -1,8 +1,8 @@
 # Docs: publish the Go and Rust Sphinx domains as packages
 
 **Status:** done. Published as `sphinx-go` and `sphinx-rs` 0.1.0 on 2026-12-10. The Go and Rust
-client branches use them in place of `doc/sphinx_go` and `doc/sphinx_rust`, with the pages below
-updated.
+clients use them in place of `doc/sphinx_go` and `doc/sphinx_rust`, with the pages below updated,
+since #1504 and #1505 (2026-12-13).
 
 The Go and Rust API pages that `krpc-docgen` writes use two Sphinx domains, `sphinx_go` and
 `sphinx_rust`. They live in the kRPC source, in `doc/sphinx_go` and `doc/sphinx_rust`, and are not

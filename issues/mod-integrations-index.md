@@ -23,9 +23,9 @@ The [mod integration framework](mod-integration-framework.md) (#1340, #1341, #13
 
 | Mod | Downloads | Tracked in | Notes |
 | --- | --- | --- | --- |
-| MechJeb2 | 36k | [design/services/mechjeb.md](../design/services/mechjeb.md#phases), #311 | Overhaul in progress. Stage stats wait on MechJeb sharing its simulation. |
+| MechJeb2 | 36k | [design/services/mechjeb.md](../design/services/mechjeb.md#phases), #311 | Overhaul done in #1382. Stage stats wait on MechJeb sharing its simulation. |
 | RemoteTech, Kerbal Alarm Clock | 689k, 1.33M | [remotetech-kac-api](remotetech-kac-api.md) | Complete the existing services. In progress. |
-| Harmony | - | [rcs-thruster-control-harmony](rcs-thruster-control-harmony.md), PR #1506 | Per-thruster RCS control, through a patch in kRPC. Started by an outside contributor. In progress. |
+| Harmony | - | [rcs-thruster-control-harmony](rcs-thruster-control-harmony.md), PR #1506 | Per-thruster RCS control, through a patch in kRPC. Started by an outside contributor. Done, for 0.9. |
 | Infernal Robotics | - | [infernal-robotics-input-linking](infernal-robotics-input-linking.md) | Input linking and sun tracking. |
 | Principia | not on CKAN | #767 | Docs page written, not merged. SpaceCenter fixes and a flight plan service proposed; upstream removed its API. |
 | [Kerbalism](https://github.com/Kerbalism/Kerbalism) | 684k | - | A service for radiation, crew health and background resource state, through its `API` class. Also a compatibility fix, below. |
@@ -70,7 +70,7 @@ Costs: each of the Kopernicus, RSS and RO mod sets restarts the game, and a run 
 ## Suggested Order for 0.8
 
 1. The root star fix, RSS smoke tests, then RO craft tests with Procedural Parts. Done in #1359.
-2. Review IndividualRCS, PR #1245, as the code exists already. Later.
+2. Review IndividualRCS, PR #1245, as the code exists already. Replaced by #1506, for 0.9.
 3. The Kerbalism experiment compatibility fix. Later.
 
 After 0.8: RP-1, the Kerbalism service, Contract Configurator and SCANsat phase 2. Astrogator is not scheduled.

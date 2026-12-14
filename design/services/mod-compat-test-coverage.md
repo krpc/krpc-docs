@@ -61,7 +61,7 @@ As of 2026-11-10. Test files are under `service/SpaceCenter/test/` unless a path
 | B9PartSwitch | `PartField` subtype switching | `test_parts_b9partswitch.py` (#1314) |
 | Near Future Solar | `SolarPanel` curved panels | `test_parts_solar_panel_nearfuturesolar.py` (#1314) |
 | TweakScale Rescaled | Scaled part stats, `Part.Cost` | `test_parts_tweakscale.py` (#1314) |
-| Firespitter, KerbalActuators | `ThrustReverser` | `test_parts_engine.py` (PR not yet opened) |
+| Firespitter, KerbalActuators | `ThrustReverser` | `test_parts_engine.py` (#1319) |
 | Procedural Fairings | `Fairing` | **none** (section 3) |
 
 ## The gaps — mod integrations with no test coverage
@@ -180,7 +180,7 @@ round-trip (consequence 1) is a legitimate, independent quick win that can ship 
 actively maintained with public KSP 1.12 releases, so sourcing is not the blocker — the module-identity
 design is.
 
-### 5. Firespitter - thrust reverser - implemented, PR not yet opened
+### 5. Firespitter - thrust reverser - done, PR #1319
 
 `ThrustReverser.cs` detects the `"FSswitchEngineThrustTransform"` module and drives reverse thrust
 via its `isReversed` field and `reverseTTAction` / `normalTTAction` / `switchTTAction` actions.
@@ -191,7 +191,7 @@ Craft `PartsEngineReverserFirespitter`: pod, tank and `FSnoseEngine` on
 launch clamps. `TestPartsEngineReverserFirespitter` round-trips `thrust_reversed` and checks the
 thrust direction turns 180 degrees and back. Detected by its part, `FSnoseEngine`.
 
-### 6. KerbalActuators - prop-spinner thrust reverser - implemented, PR not yet opened
+### 6. KerbalActuators - prop-spinner thrust reverser - done, PR #1319
 
 `ThrustReverser.cs` detects the `"WBIPropSpinner"` module and drives it via its `reverseThrust` and
 `canReverseThrust` fields and the `ToggleThrustTransform` event.
@@ -268,8 +268,8 @@ gets the entry.
 | Phase | Mod | State |
 |---|---|---|
 | 1 | Action Groups Extended | done, PR #968 (section 2) |
-| 2 | Procedural Fairings | **open**, the one remaining item (section 3) |
-| 3 | Firespitter, KerbalActuators | implemented, PR not yet opened (sections 5, 6) |
+| 2 | Procedural Fairings | done, PR #1319 (section 3) |
+| 3 | Firespitter, KerbalActuators | done, PR #1319 (sections 5, 6) |
 | 4 | FAR | done, PR #1032 (section 1) |
 | 5 | kOS name tag | done, PR #1155 (section 4) |
 

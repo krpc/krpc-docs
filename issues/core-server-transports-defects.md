@@ -3,7 +3,7 @@
 Found by the audit of the transports in `core/src/Server` in the
 [code cleanup sweep](../design/code-cleanup.md)
 ([findings](../analysis/code-cleanup/core-server-transports.md)). The audit found thirteen; eleven
-are fixed on branch `cleanup-core-server-transports` (ruled 2026-11-30). These are left, each
+are fixed in #1441 (ruled 2026-11-30). These are left, each
 small and needing its own fix.
 
  * **One response over 16 MiB ends a socket client.** `SocketStream.Write` refuses a write that

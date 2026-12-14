@@ -1,6 +1,8 @@
 # MechJeb Dev Service: Ascent API
 
-**Status:** in progress. Reviewed 2026-11-21: the open questions are settled under *Decisions*.
+**Status:** done, released in `v1.0.0` of
+[krpc/krpc-mechjeb-dev](https://github.com/krpc/krpc-mechjeb-dev) on 2026-11-21. The open questions are
+settled under *Decisions*.
 
 Part of [mechjeb-dev.md](mechjeb-dev.md). The ascent holds all 50 bindings the dev build
 (dev-2.16.0.0-2120) still breaks after the renames and removals. MechJeb 2.16 replaces PVG with

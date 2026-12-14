@@ -176,10 +176,10 @@ client and the tests both read. The phase is four parts:
 
 | Part | Change | Risk | State |
 | --- | --- | --- | --- |
-| 1a | The `ksp_service` macro. Every service under `service/` uses it. No registry yet | Low. `//:krpc` lists the same files before and after | Implemented as designed, not yet merged. The service targets and the mod zip are unchanged |
-| 1b | `SERVICES` moves into the registry and drives the build, the docs, clientgen and the release tools. Service ids are generated | Medium: touches clientgen and every service's C# | Implemented, not yet merged. The mod zip and the generated client code are unchanged |
-| 1c | `MODS` moves into the registry. krpctools reads `registry.json` | Medium: a comparison shows the old and new mods match before the Python classes go | Implemented, not yet merged. Every mod installs and checks as before |
-| 1d | `Available` for every mod, on its service or on SpaceCenter. krpctools checks each mod through it and the installed assembly, and the presence checks leave the registry | Medium: new RPCs on SpaceCenter, and a changed check for every mod | Implemented, not yet merged |
+| 1a | The `ksp_service` macro. Every service under `service/` uses it. No registry yet | Low. `//:krpc` lists the same files before and after | Done as designed, merged as #1340. The service targets and the mod zip are unchanged |
+| 1b | `SERVICES` moves into the registry and drives the build, the docs, clientgen and the release tools. Service ids are generated | Medium: touches clientgen and every service's C# | Done, merged as #1340. The mod zip and the generated client code are unchanged |
+| 1c | `MODS` moves into the registry. krpctools reads `registry.json` | Medium: a comparison shows the old and new mods match before the Python classes go | Done, merged as #1340. Every mod installs and checks as before |
+| 1d | `Available` for every mod, on its service or on SpaceCenter. krpctools checks each mod through it and the installed assembly, and the presence checks leave the registry | Medium: new RPCs on SpaceCenter, and a changed check for every mod | Done, merged as #1340 |
 
 The registry is internal, so it can change shape later. KSA is not in it. A registry spanning both
 games is 1.0 work, and its shape should not assume one game where that costs nothing now.
@@ -391,8 +391,8 @@ one form, so the tests read alike at the end:
 
 | Part | Covers | State |
 | --- | --- | --- |
-| 2a | The helpers, and every test file with a class that requires a mod: the mod services, and SpaceCenter's tests of FAR, RealFuels, the part mods and the rest | Implemented, not yet merged |
-| 2b | The other in-game tests, and the benchmarks | Implemented, not yet merged |
+| 2a | The helpers, and every test file with a class that requires a mod: the mod services, and SpaceCenter's tests of FAR, RealFuels, the part mods and the rest | Done, merged as #1340 |
+| 2b | The other in-game tests, and the benchmarks | Done, merged as #1340 |
 
 Both parts ran in game on 2026-11-12: one test per changed class, every test of the files whose test bodies changed, and an autopilot subset. 296 tests passed.
 
@@ -451,7 +451,7 @@ The phase also merges the `ImageFormat` copies:
 * It is StdLib's first enumeration. Every client generates and builds it as any service's enum,
   and the docs list it with StdLib's structs.
 
-Implemented on branch `mod-api`, not yet merged. Checked in game on 2026-11-12: every integration's tests at its pinned version, 337 passed, with no stub warning in the logs. The negative control, one misspelled member in each of the 13 integrations, failed only the tests that use those members, each with the stub's message, and logged one warning per member.
+Done, merged as #1341. Checked in game on 2026-11-12: every integration's tests at its pinned version, 337 passed, with no stub warning in the logs. The negative control, one misspelled member in each of the 13 integrations, failed only the tests that use those members, each with the stub's message, and logged one warning per member.
 
 ### Phase 4: `ModAPI`, loaded at startup
 
@@ -460,7 +460,7 @@ integration, and is recorded for reporting. `Addon.cs`, `APILoader`, the minimum
 vendored KAC and IR wrappers go, and so does Infernal Robotics' `Ready`. Design:
 [mod-api.md](mod-api.md).
 
-Implemented on branch `mod-api`, not yet merged. Checked in game on 2026-11-12: every integration's tests at its pinned version, 335 passed, with each mod loaded at startup and no stub warning in the logs.
+Done, merged as #1341. Checked in game on 2026-11-12: every integration's tests at its pinned version, 335 passed, with each mod loaded at startup and no stub warning in the logs.
 
 ### Phase 5: `RequiresMod`
 
@@ -474,7 +474,7 @@ The server checks the mod before each call, class members and server side functi
 Every `CheckAPI` goes, and Trajectories gains the check it lacks. Design:
 [requires-mod.md](requires-mod.md).
 
-Implemented on branch `requires-mod`, not yet merged. Checked in game on 2026-11-13: 367 passed.
+Done, merged as #1342. Checked in game on 2026-11-13: 367 passed.
 
 ### Phase 6: tested mod versions in the docs
 
@@ -486,7 +486,7 @@ Implemented on branch `requires-mod`, not yet merged. Checked in game on 2026-11
 
 Bumping a pin in the registry updates the tests and the docs in the same commit.
 
-Implemented on branch `requires-mod`, not yet merged. Where it diverged:
+Done, merged as #1342. Where it diverged:
 
 * docgen is unchanged. `doc/mods.bzl` writes rst include files from the registry in Starlark: a
   link target and a `|<title> tested|` substitution per mod, and two tables for SpaceCenter.
@@ -502,7 +502,7 @@ and no failure, through a `TestingTools` procedure that reads `ServiceProblems.M
 class that requires a mod gets the check with no code. A pin bump that removes a member then fails
 in CI, before a player sees it.
 
-Implemented on branch `requires-mod`, not yet merged. The procedure is
+Done, merged as #1342. The procedure is
 `TestingTools.ModProblems`, a map from mod name to the problem. A required mod is matched to its
 integration by name. A failed check leaves the game running, and each later class with the same
 mods checks again. Checked in game on 2026-11-13: SCANsat and KAC, 36 passed. A misspelled SCANsat

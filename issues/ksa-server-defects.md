@@ -2,8 +2,8 @@
 
 Found by the audit of `experimental/ksa/server` in the
 [code cleanup sweep](../design/code-cleanup.md)
-([findings](../analysis/code-cleanup/ksa-server.md)). The entries marked *Fixed* are fixed on
-branch `cleanup-ksa-server`, by a ruling; the rest are open.
+([findings](../analysis/code-cleanup/ksa-server.md)). The entries marked *Fixed* are fixed in
+#1452, by a ruling; the rest are open.
 
 ## Server window
 

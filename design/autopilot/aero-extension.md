@@ -6,7 +6,7 @@ findings were not part of it. Phase 1 measurements done (2026-10-24); the first 
 ported and tested (2026-10-25). See
 [Phase 1 findings](#phase-1-findings-2026-10-24) and [Port findings](#port-findings-2026-10-25),
 which supersede parts of sections A, D, E and the roadmap below. Section D is built in full
-(2026-11-17), not yet in a PR; see [Target-rate feedforward findings](#target-rate-feedforward-findings-2026-11-17).
+in [PR #1373](https://github.com/krpc/krpc/pull/1373) (2026-11-17); see [Target-rate feedforward findings](#target-rate-feedforward-findings-2026-11-17).
 **Scope:** `service/SpaceCenter/src/AutoPilot/` (AttitudeController, OscillationDetectors,
 MitigationPolicy), `service/SpaceCenter/src/Services/AutoPilot.cs`,
 `service/SpaceCenter/src/Services/Parts/ControlSurface.cs`

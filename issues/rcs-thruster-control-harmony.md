@@ -1,6 +1,6 @@
 # Per-thruster RCS control through an optional Harmony patch
 
-Status: in review, as [PR #1506](https://github.com/krpc/krpc/pull/1506), which replaces
+**Status:** done by [PR #1506](https://github.com/krpc/krpc/pull/1506), merged 2026-12-13 for 0.9. It replaces
 [PR #1245](https://github.com/krpc/krpc/pull/1245) and keeps the contributor's commit.
 
 [PR #1245](https://github.com/krpc/krpc/pull/1245) adds per-nozzle RCS control through

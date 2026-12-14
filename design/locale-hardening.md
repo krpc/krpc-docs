@@ -246,8 +246,8 @@ Changing these is breaking, so they are called out rather than fixed.
 ## Status
 
 Eight changes in total. Seven merged to `main` in
-[PR #993](https://github.com/krpc/krpc/pull/993); item 4 (the analyzer config) was split out and is
-not yet merged — see the note at the top.
+[PR #993](https://github.com/krpc/krpc/pull/993); item 4 (the analyzer config) was split out and
+merged as [PR #1133](https://github.com/krpc/krpc/pull/1133).
 
  1. Identify part module events by id rather than display name — `Module.cs` name-keyed helpers,
     `PartModuleExtensions.InvokeEvent`, `DockingPort` (undock, shield toggle, shield state via
@@ -258,7 +258,7 @@ not yet merged — see the note at the top.
     `LC_ALL` pin in `.bazelrc` and the two `use_default_shell_env` actions.
  4. Report culture dependent calls as build warnings — `Directory.Build.props` + `.editorconfig`,
     plus the calls they found in `Logger`, `TCPServer` and the C# client's `Encoder`. **The analyzer
-    config itself was split out of #993 and is not yet merged; the culture
+    config itself was split out of #993 and merged as #1133; the culture
     fixes it surfaced (`Logger`/`TCPServer`/`Encoder`) did merge.**
  5. Recognize converter status by message rather than English text.
  6. Report cargo bay state from the direction of its animation — `State`, `Open` and the setter all

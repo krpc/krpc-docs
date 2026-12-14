@@ -1,6 +1,9 @@
 # MechJeb dev service
 
-**Status:** in progress. Phases 1 and 2 done locally on 2026-11-21, with no remote yet.
+**Status:** in progress. Phases 1 to 4 done, and `v1.0.0` released from
+[krpc/krpc-mechjeb-dev](https://github.com/krpc/krpc-mechjeb-dev) on 2026-11-21 for kRPC 0.8.0, and
+linked from kRPC's docs in [PR #1425](https://github.com/krpc/krpc/pull/1425). Open: the
+[tooling gap](#tooling-gaps) fixes in `krpc`, and a new version for kRPC 0.9.
 
 A drop-in replacement for kRPC's MechJeb service that tracks MechJeb's dev builds. It is
 released from its own repository, `krpc/krpc-mechjeb-dev`, with its own version numbers, as a
@@ -158,7 +161,7 @@ Expected from reading the tooling. Each phase confirms or drops these entries, a
 | 2. Tests ✅ | `conftest.py`, the repacked kRPC archive, the dev build as a mod. The 2.15 service runs against 2.15.4.0 as the baseline, then against the dev build to list the failures | 1 |
 | 3. Port ✅ | Bind the current dev build: PSG ascent ([mechjeb-dev-ascent.md](mechjeb-dev-ascent.md)), the aircraft autopilot removed, the renames. Changelog relative to kRPC's service. Done, with the 2.16 features added | 2 |
 | 4. Stubs and docs ✅ | Generate the stubs, settle the per-client replacement, build the docs site | 3 |
-| 5. First release | `v1.0.0`, published by the user. The `krpc` docs PR with the links. The tooling gap fixes go to `krpc` as their own PRs | 4 |
+| 5. First release 🚧 | `v1.0.0`, published by the user. The `krpc` docs PR with the links. The tooling gap fixes go to `krpc` as their own PRs | 4 |
 | Later | A release per dev build that breaks bindings, and per kRPC release that changes the service API. Merge back at MechJeb 2.16 | 5 |
 
 ## Costs

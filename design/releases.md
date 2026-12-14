@@ -24,8 +24,8 @@ Covers every component. Started for
 | Every GitHub milestone closed, the last on 2026-11-24 | [Planning without milestones](#planning-without-milestones) |
 | The Borea watcher and listing editor pick an archive named after its full tag, 2026-11-26 | [Borea](#borea) |
 
-Everything else is open. `main` is at 1.0.0 after the `v0.8.0` release on 2026-11-20, and the
-trains split at 1.0 (see [Before the split](#before-the-split)).
+Everything else is open. `main` is at 0.9.0 (PR #1458), the next release after `v0.8.0`
+on 2026-11-20, and the trains split at 1.0 (see [Before the split](#before-the-split)).
 
 ## Problem
 

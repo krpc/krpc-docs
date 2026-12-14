@@ -159,7 +159,7 @@ the user asked, then builds the start and the window on the settings store.
 1 to 3 change the two games' start, so each runs both games' server tests in the game. 4 needs
 the window checklist in both games.
 
-PR 0 merged as #1453. PRs 1 to 6 go out as one pull request, from the branch `unify-mods`, one
+PR 0 merged as #1453. PRs 1 to 6 merged as one pull request, #1454, one
 commit or more per part. The in-game tests ran once, on the whole branch.
 
 As built in PR 3:

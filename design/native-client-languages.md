@@ -1,6 +1,8 @@
 # Native client languages
 
-**Status:** proposal. No GitHub issue yet.
+**Status:** done for the two languages it recommends, both for 0.9: [Go](go-client.md) in
+[PR #1504](https://github.com/krpc/krpc/pull/1504) and [Rust](rust-client.md) in
+[PR #1505](https://github.com/krpc/krpc/pull/1505), merged 2026-12-13.
 
 ## Goal
 

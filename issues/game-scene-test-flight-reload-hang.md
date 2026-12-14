@@ -24,7 +24,7 @@ Whether `FlightGlobals.FixedUpdate` runs after the RPC decides each load, so loa
 
 ## Fix
 
-Two commits, local and not yet pushed:
+Two commits, merged in #1374:
 
 * `new_save` gives the load `load_timeout` seconds, 120 by default. A load that does not finish raises `TimeoutError` and stops a game the run launched, so the next class launches a new one.
 * A TestingTools addon runs the queued load from `Update`, where the game's own quickload runs. `LoadSave` then waits for a new active vessel.

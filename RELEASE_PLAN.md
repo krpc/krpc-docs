@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 44 items done; not yet released |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 46 items done, the last merged 2026-12-13; not yet released |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -284,7 +284,7 @@ changes the protocol is in 1.0.
 ### Fixes and smaller items
 
 <details>
-<summary>Done (8)</summary>
+<summary>Done (9)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -296,13 +296,14 @@ changes the protocol is in 1.0.
 | ✅ | Test: the unloaded function stream test streams a one-call lambda, which the Python client sends as a held procedure stream, so it times out on main | [unloaded-function-stream-test.md](issues/unloaded-function-stream-test.md), fixed by #1470 | — |
 | ✅ | Protocol messages out of the client APIs: service definitions as `KRPC` structures with `GetServices` internal, opaque call types, client enums for connection errors, the generated code's runtime API outside the guarantee; so a protobuf runtime bump forces no client bump. Breaking. Before the Go and Rust clients, which follow it | PRs #1484 to #1489 | [protocol/protocol-messages-in-client-apis.md](design/protocol/protocol-messages-in-client-apis.md) |
 | ✅ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455), fixed by #1493 | [services/space-objects.md](design/services/space-objects.md) |
+| ✅ | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Replaces PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md), done by PR #1506 | — |
 
 </details>
 
 ### Merged
 
 <details>
-<summary>Done (32)</summary>
+<summary>Done (33)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
@@ -338,6 +339,7 @@ changes the protocol is in 1.0.
 | ✅ | One mod for both games: every decision of the KSP and KSA mods in `core`, with models the games draw; one problems window hidden by a digest of its content; one settings sequence around each game's format. 32 differences, all ruled. | #1453, #1454 | [server/mod-unification.md](design/server/mod-unification.md); [audit](analysis/mod-unification.md) |
 | ✅ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items. Done on uGUI, except right aligned numbers | #1456 | [server/server-window-polish.md](design/server/server-window-polish.md) |
 | ✅ | KSP server windows on uGUI, under the pause menu and dialogs, with the look and behavior of the IMGUI windows | #1456 | [server/ksp-ugui-windows.md](design/server/ksp-ugui-windows.md) |
+| ✅ | The Go and Rust Sphinx domains published on PyPI on 2026-12-10, as `sphinx-go` and `sphinx-rs`, so a mod's `docgen` pages need no copy of the kRPC source | [sphinx-go-rust-packages.md](issues/sphinx-go-rust-packages.md), used since #1504 and #1505 | [go-client.md](design/go-client.md), [rust-client.md](design/rust-client.md) |
 
 </details>
 
@@ -380,24 +382,12 @@ on protocol version 2, so 0.8 clients keep working: see
 | ⬜ | Remove the deprecated `RequiresMod` alias of `KRPCRequiresMod`, and seal `KRPCRequiresMod` again | [public-not-streamable.md](issues/public-not-streamable.md) | — |
 | 🚧 | Tests of the mod itself: first the two mods unified, each behavior once in `core` (KSA gains the problems window), done by #1453 and #1454; then the startup sequence, settings and prompt in one `Core` instance per start with a window model, tested in core; then a `test_mod.py` per game through a side channel to TestingTools, a reload by a new `Core`, and a recorder of what the server windows draw. No game restarts | — | [server/mod-tests.md](design/server/mod-tests.md) |
 
-### Services
-
-| | Feature | Issue | Design doc |
-| --- | --- | --- | --- |
-| 🚧 | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Done on top of PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md), PR #1506 | — |
-
 ### Tests
 
 | | Feature | Issue | Design doc |
 | --- | --- | --- | --- |
 | ⬜ | In-game service tests on the scheduling features: waits in ticks, frames and holds in place of wall-clock sleeps, with `--slow-game` and `--slow-client` runs to find pace-dependent tests. Fixes needing nothing new first | — | [synchronization/scheduling/service-tests.md](design/synchronization/scheduling/service-tests.md), proposal |
 | ⬜ | Conformance: race points in C# and Python, forced orders in place of guessed sleeps, and wait points for the threads a test waits on to block | [conformance-race-points.md](issues/conformance-race-points.md) | [client-conformance/harness.md](design/client-conformance/harness.md) |
-
-### Docs and tools
-
-| | Feature | Issue | Design doc |
-| --- | --- | --- | --- |
-| ✅ | Publish the Go and Rust Sphinx domains on PyPI, as `sphinx-go` and `sphinx-rs`, so a mod's `docgen` pages need no copy of the kRPC source. Published 2026-12-10, used from the Go and Rust client branches | [sphinx-go-rust-packages.md](issues/sphinx-go-rust-packages.md) | [go-client.md](design/go-client.md), [rust-client.md](design/rust-client.md) |
 
 ## Not scheduled
 
@@ -462,8 +452,8 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | 🚧 | RemoteTech API bindings and KAC alarm actions | [remotetech-kac-api.md](issues/remotetech-kac-api.md) | [services/kac-remotetech-tests-and-api.md](design/services/kac-remotetech-tests-and-api.md) |
 | ⬜ | InfernalRobotics input linking and sun tracking | [infernal-robotics-input-linking.md](issues/infernal-robotics-input-linking.md) | [services/infernal-robotics-input-linking.md](design/services/infernal-robotics-input-linking.md) |
 | 🚧 | Principia support: a docs page (written, not merged), two SpaceCenter fixes, then a `Principia` service for the flight plan, bound to internals upstream does not support | [#767](https://github.com/krpc/krpc/issues/767) | [services/principia-service.md](design/services/principia-service.md) |
-| ⬜ | MechJeb dev service: a drop-in `MechJeb` replacement for MechJeb dev builds, released best effort from `krpc/krpc-mechjeb-dev` with its own versions, built only with kRPC's public tooling to find its gaps | — | [services/mechjeb-dev.md](design/services/mechjeb-dev.md) |
-| ⬜ | MechJeb dev service ascent API: PSG in place of PVG, the classic options on `ClassicPath`, the ascent's own staging and thrust limits | — | [services/mechjeb-dev-ascent.md](design/services/mechjeb-dev-ascent.md) |
+| 🚧 | MechJeb dev service: `v1.0.0` released 2026-11-21 for kRPC 0.8.0, linked from the docs in #1425. Open: a version for kRPC 0.9, and the tooling gaps it found. A drop-in `MechJeb` replacement for MechJeb dev builds, released best effort from `krpc/krpc-mechjeb-dev` with its own versions, built only with kRPC's public tooling to find its gaps | — | [services/mechjeb-dev.md](design/services/mechjeb-dev.md) |
+| ✅ | MechJeb dev service ascent API, released in its `v1.0.0`: PSG in place of PVG, the classic options on `ClassicPath`, the ascent's own staging and thrust limits | — | [services/mechjeb-dev-ascent.md](design/services/mechjeb-dev-ascent.md) |
 | ⛔ | MechJeb2 stage stats from MechJeb's fuel-flow simulation, once MechJeb can share it | [#311](https://github.com/krpc/krpc/issues/311) | [services/mechjeb.md](design/services/mechjeb.md#stage-stats) |
 | ⬜ | RP-1: pin it and its 11 dependencies for tests, then crew retirement and training, the build queue and its career systems; `LaunchVessel` bypasses the build queue | [rp1-integration.md](issues/rp1-integration.md) | — |
 | ⬜ | SCANsat phase 2: science experiments, background scanning, Breaking Ground surface features, survey waypoints | [mod-integrations-index.md](issues/mod-integrations-index.md) | [services/scansat.md](design/services/scansat.md) |
