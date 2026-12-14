@@ -525,7 +525,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | SpaceCenter: crew roster follow-ups to #1384: check the level-up event in game, no-game errors for the roster RPCs, a set `Experience` that lasts | [crew-roster-follow-ups.md](issues/crew-roster-follow-ups.md) | — |
+| ⬜ | SpaceCenter: crew roster follow-ups to #1384: check the level-up event in game, a set `Experience` that lasts | [crew-roster-follow-ups.md](issues/crew-roster-follow-ups.md) | — |
 | ⬜ | SpaceCenter: `LaunchVessel` and vessel switches wait for the ease onto the surface, then Debug drops its own readiness wait | [launch-vessel-ease-in.md](issues/launch-vessel-ease-in.md) | — |
 
 #### Tests, build and CI
