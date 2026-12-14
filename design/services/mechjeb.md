@@ -2,7 +2,8 @@
 
 **Status:** done for 0.8. Phase 1, the port, in PR #1326. Its 0.8.0 changelog, the removal
 of `Operation.MakeNode`, and phases 2, 3, 5, 6 and 7 in PR #1382. Phase 4, the layout decision,
-is settled: the window layout, as a clean break in 0.8. Phase 8, the stage stats, is blocked.
+is settled: the window layout, as a clean break in 0.8. Phase 8, the stage stats,
+is built for flight and tested in game, and not yet in a PR.
 Phase 9 is undecided. Issues [#288](https://github.com/krpc/krpc/issues/288)
 (MechJeb2 and Kerbal Engineer Redux services; KER is in
 [kerbal-engineer-redux.md](kerbal-engineer-redux.md)) and
@@ -111,7 +112,7 @@ one file per MechJeb window, with the shared base classes in `mechjeb_test_case.
 | 6. Window layout | Built in #1382. Move to the [window layout](#api-layout) as a clean break, and add the migration guide. Lands before phase 5 | Breaking | 4 |
 | 5. Ascent members | Built in #1382. The ascent members [#29](#members-from-29) adds, in the window layout: the LAN launches and their `AscentLaunchMode` values, `OverrideWarpToPlane`, `RollAltitude`, the Qα limit and readouts, and the PVG settings | Additive | 2, 6 |
 | 7. To-do list modules | Built in #1382. Advanced transfer, attitude adjustment, rover autopilot, spaceplane autoland, each a window class | Additive | 6 |
-| 8. Stage stats | The [stage stats](#stage-stats) | Additive | MechJeb sharing the simulation |
+| 8. Stage stats | The [stage stats](#stage-stats), in flight. Built and tested in game. The editor is open | Additive | — |
 | 9. Window visibility | Not decided whether it is needed. Show and hide each MechJeb window from a script, as a `Visible` property of each window class. Noted 2026-11-15 | Additive | 6 |
 
 * Phases 5 and 6 keep their numbers from before the layout ruling. Phase 6 now comes first, so
@@ -235,13 +236,32 @@ As implemented in #1382:
 
 ## Stage stats
 
-Phase 8, blocked. #311 asks for stage stats from MechJeb's fuel-flow simulation, which handles
-the cases in [Context](#context) that the stock simulation does not.
+Phase 8. #311 asks for stage stats from MechJeb's fuel-flow simulation, which handles the cases in
+[Context](#context) that the stock simulation does not. Built for flight on 2026-12-14, for
+MechJeb 2.15.4.0. Its in-game tests pass (2026-12-14).
 
-* In #311, lamont-granquist (MechJeb) suggested a kRPC binding once MechJeb can share the
-  simulation with other mods. It cannot yet.
-* Once it can, bind the shared simulation and expose per-stage delta-v, burn time and thrust in
-  the MechJeb service.
+This phase was blocked on MechJeb sharing its simulation with other mods, as lamont-granquist
+(MechJeb) suggested in #311. The service does not need that: MechJeb's own
+`MechJebModuleStageStats` has public results, and MechJeb's kOS binding reads them the same way.
+A shared simulation would only save running it twice.
+
+| Decision | Detail |
+| --- | --- |
+| API | `MechJeb.StageStats` returns a struct with the start time of the run and two lists of `StageSegment`, `Vacuum` and `Atmosphere`. One call returns everything |
+| Segments | MechJeb splits a KSP stage where its thrust changes, so an entry is a segment, not a stage. The lists are in ascending stage order, as `KerbalEngineerRedux.Stages` is |
+| Two lists | MechJeb 2.15.4.0 can split a stage differently in each, so they are not paired by index |
+| Current results | MechJeb starts a run at most every 100 ms, on a worker thread. The call is an operation that waits for a run stamped later than MechJeb's clock at the call |
+| Units | SI, as the rest of the service. MechJeb's are tonnes and kilonewtons |
+| `SpoolUpTime` | 0 for a segment with no thrust, where MechJeb divides by zero |
+| Left out | The RCS thrust-to-mass ratios and MechJeb's other derived values, which a client computes from the thrust and masses |
+
+* **Editor, open.** MechJeb simulates the editor's craft for a body, altitude and Mach number
+  that its window sets. A call would set them too, and so change what the window shows.
+* **Accuracy.** 2.15.4.0 lacks fixes made on MechJeb's dev branch in November 2026, such as jets
+  in a vacuum, and engines shut down in the current stage.
+* **Dev builds, open.** [mechjeb-dev.md](mechjeb-dev.md) needs a port. There `FuelStats` is a class
+  with more fields, among them the minimum and maximum thrust and the RP-1 controllable mass, and
+  the two lists line up by index. A failed run empties both lists, in place of keeping the last.
 * The general "should stage now" check in #311 is a negative result, listed in
   [RELEASE_PLAN.md](../../RELEASE_PLAN.md).
 

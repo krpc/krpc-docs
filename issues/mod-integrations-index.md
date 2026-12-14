@@ -23,7 +23,7 @@ The [mod integration framework](mod-integration-framework.md) (#1340, #1341, #13
 
 | Mod | Downloads | Tracked in | Notes |
 | --- | --- | --- | --- |
-| MechJeb2 | 36k | [design/services/mechjeb.md](../design/services/mechjeb.md#phases), #311 | Overhaul done in #1382. Stage stats wait on MechJeb sharing its simulation. |
+| MechJeb2 | 36k | [design/services/mechjeb.md](../design/services/mechjeb.md#phases), #311 | Overhaul done in #1382. Stage stats built for flight, not yet in a PR. |
 | RemoteTech, Kerbal Alarm Clock | 689k, 1.33M | [remotetech-kac-api](remotetech-kac-api.md) | Complete the existing services. In progress. |
 | Harmony | - | [rcs-thruster-control-harmony](rcs-thruster-control-harmony.md), PR #1506 | Per-thruster RCS control, through a patch in kRPC. Started by an outside contributor. Done, for 0.9. |
 | Infernal Robotics | - | [infernal-robotics-input-linking](infernal-robotics-input-linking.md) | Input linking and sun tracking. |
