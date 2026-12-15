@@ -17,7 +17,6 @@ reported from running it or reading its code. A new test that fails goes in that
 | `test_connection.py::test_close_twice` | Checks only that no error is raised | C-nano closes the descriptor twice and ignores `EBADF` |
 | `test_values.py::test_structure_equality` | Lua lists the test with no parameters, for its enum field | The other fields go unchecked on Lua |
 | `test_streams.py::test_undecodable_value` | The stream has a value before the bad update | A first value that fails to decode is untested. Python's `Stream.__call__` then blocks silently |
-| `test_connection.py::test_malformed_size` | The prefix arrives alone | A malformed prefix after a buffered message is untested. Python's reader thread dies with the connection not failed |
 | `test_streams.py::test_hash`, `test_equality`, and the same in `test_events.py` | They compare copies, and two adds on one connection | Equal stream ids on connections to two servers are untested. Java's `hashCode` and `equals` disagree there |
 
 The Lua testee picks the `CONNECTION` kind from `conn._error` (`testee.lua`), as Lua errors are

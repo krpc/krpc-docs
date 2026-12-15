@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 46 items done, the last merged 2026-12-13; not yet released |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 52 items done, the last merged 2026-12-15; ready to release |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -282,12 +282,13 @@ client cannot connect to kRPC for KSA 0.3.0, nor a 0.8 client to a 0.9 server.
 | ✅ | Go client: calls, error types, streams and events, server side functions, docs, released from `krpc/krpc-go` as the Arduino library is from `krpc/krpc-arduino`. Its first release is 0.9, and the KSA stubs follow it | PR #1504 | [go-client.md](design/go-client.md) |
 | ✅ | Rust client `krpc-rust` on tokio: calls, error types, streams and events, server side functions, stubs for every service, docs, released to crates.io. Its first full release is 0.9, and the KSA stubs follow it | PR #1505 | [rust-client.md](design/rust-client.md) |
 | ✅ | Operations in place of `YieldException`: a procedure that spans several ticks is a C# iterator the core runs, and a plain call waits for it, as a yielding call does today. PR 0 of tick control, with no protocol change, so `Procedure.operation` waits for 1.0 with the rest of the scheduling work | #1468 | [synchronization/scheduling/operations.md](design/synchronization/scheduling/operations.md), [analysis/yielding-calls.md](analysis/yielding-calls.md) |
+| ✅ | MechJeb2 stage stats from MechJeb's fuel-flow simulation, in flight: `MechJeb.StageStats`, each stage's segments in vacuum and in the atmosphere. The editor and the port to the MechJeb dev service stay open | [#311](https://github.com/krpc/krpc/issues/311), fixed by #1518 | [services/mechjeb.md](design/services/mechjeb.md#stage-stats) |
 | ✅ | Resumable functions: a server side function waits on operations, getters included, and on `WaitTicks` and `WaitUntil`, lowered to a state machine; `RunFunction`, function streams and events run them. Removes the regression of getter operations in functions. Tick phases and `Expression.Start` follow in 1.0 | #1470 | [server-side-functions/yielding-procedures.md](design/server-side-functions/yielding-procedures.md) |
 
 ### Fixes and smaller items
 
 <details>
-<summary>Done (9)</summary>
+<summary>Done (13)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -300,13 +301,17 @@ client cannot connect to kRPC for KSA 0.3.0, nor a 0.8 client to a 0.9 server.
 | ✅ | Protocol messages out of the client APIs: service definitions as `KRPC` structures with `GetServices` internal, opaque call types, client enums for connection errors, the generated code's runtime API outside the guarantee; so a protobuf runtime bump forces no client bump. Breaking. Before the Go and Rust clients, which follow it | PRs #1484 to #1489 | [protocol/protocol-messages-in-client-apis.md](design/protocol/protocol-messages-in-client-apis.md) |
 | ✅ | Asteroids and comets: `SpaceCenter.SpaceObjects`, `Vessel.SpaceObject` with kind, size class and comet type, tracking controls, and Debug spawn RPCs for the tests | [#1455](https://github.com/krpc/krpc/issues/1455), fixed by #1493 | [services/space-objects.md](design/services/space-objects.md) |
 | ✅ | Per-thruster RCS control through an optional Harmony patch in kRPC, best effort: a failed patch shows in the problems window and RCS stays stock. Replaces PR #1245, whose IndividualRCS dependency was never released | [rcs-thruster-control-harmony.md](issues/rcs-thruster-control-harmony.md), done by PR #1506 | — |
+| ✅ | Throw `UnsupportedSceneException` from the scene check in a server side function, as a direct call does, in place of a plain error | [function-scene-check-exception.md](issues/function-scene-check-exception.md), done by #1508 | — |
+| ✅ | C#: close the socket when a TCP/IP connect fails, checked on Windows | [csharp-connect-socket-leak.md](issues/csharp-connect-socket-leak.md), done by #1509 | — |
+| ✅ | Core utilities: three small defects found by the cleanup audit, such as `Reflection.GetAttribute` misreporting a member with two attributes | [core-utils-defects.md](issues/core-utils-defects.md), fixed by #1511 | — |
+| ✅ | C-nano: retry POSIX serial reads and writes interrupted by a signal, and loop short writes | [cnano-serial-eintr.md](issues/cnano-serial-eintr.md), done by #1516 | — |
 
 </details>
 
 ### Merged
 
 <details>
-<summary>Done (33)</summary>
+<summary>Done (34)</summary>
 
 | | Item | PRs | Design doc |
 | --- | --- | --- | --- |
@@ -344,6 +349,7 @@ client cannot connect to kRPC for KSA 0.3.0, nor a 0.8 client to a 0.9 server.
 | ✅ | KSP server window polish after MechJeb's UI: rounded windows, red close hover, field-style dropdowns, right aligned numbers with units, a cleaner expand arrow, tinted server headers, advanced settings in their own window. KSA follows for the layout items. Done on uGUI, except right aligned numbers | #1456 | [server/server-window-polish.md](design/server/server-window-polish.md) |
 | ✅ | KSP server windows on uGUI, under the pause menu and dialogs, with the look and behavior of the IMGUI windows | #1456 | [server/ksp-ugui-windows.md](design/server/ksp-ugui-windows.md) |
 | ✅ | The Go and Rust Sphinx domains published on PyPI on 2026-12-10, as `sphinx-go` and `sphinx-rs`, so a mod's `docgen` pages need no copy of the kRPC source | [sphinx-go-rust-packages.md](issues/sphinx-go-rust-packages.md), used since #1504 and #1505 | [go-client.md](design/go-client.md), [rust-client.md](design/rust-client.md) |
+| ✅ | Small fixes: `Force.Remove` checks the owner; a stream's rate limit survives a tiny rate; Python fails the connection on a malformed size after a response, and orders remote objects against other types with `TypeError`; Go and Rust fail on a size prefix over five bytes; Rust sends its disconnect when closed after a failure; C-nano frees results and checks allocations on every path, and its error header includes what `KRPC_CHECK` calls; the SCANsat test craft charged before each test; the core tests given the medium timeout | #1507, #1510, #1512 to #1515, #1517 | — |
 
 </details>
 
@@ -456,9 +462,8 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | 🚧 | RemoteTech API bindings and KAC alarm actions | [remotetech-kac-api.md](issues/remotetech-kac-api.md) | [services/kac-remotetech-tests-and-api.md](design/services/kac-remotetech-tests-and-api.md) |
 | ⬜ | InfernalRobotics input linking and sun tracking | [infernal-robotics-input-linking.md](issues/infernal-robotics-input-linking.md) | [services/infernal-robotics-input-linking.md](design/services/infernal-robotics-input-linking.md) |
 | 🚧 | Principia support: a docs page (written, not merged), two SpaceCenter fixes, then a `Principia` service for the flight plan, bound to internals upstream does not support | [#767](https://github.com/krpc/krpc/issues/767) | [services/principia-service.md](design/services/principia-service.md) |
-| 🚧 | MechJeb dev service: `v1.0.0` released 2026-11-21 for kRPC 0.8.0, linked from the docs in #1425. Open: a version for kRPC 0.9, and the tooling gaps it found. A drop-in `MechJeb` replacement for MechJeb dev builds, released best effort from `krpc/krpc-mechjeb-dev` with its own versions, built only with kRPC's public tooling to find its gaps | — | [services/mechjeb-dev.md](design/services/mechjeb-dev.md) |
+| 🚧 | MechJeb dev service: `v1.0.0` released 2026-11-21 for kRPC 0.8.0, linked from the docs in #1425. Open: a version for kRPC 0.9 with the stage stats of #1518, and the tooling gaps it found. A drop-in `MechJeb` replacement for MechJeb dev builds, released best effort from `krpc/krpc-mechjeb-dev` with its own versions, built only with kRPC's public tooling to find its gaps | — | [services/mechjeb-dev.md](design/services/mechjeb-dev.md) |
 | ✅ | MechJeb dev service ascent API, released in its `v1.0.0`: PSG in place of PVG, the classic options on `ClassicPath`, the ascent's own staging and thrust limits | — | [services/mechjeb-dev-ascent.md](design/services/mechjeb-dev-ascent.md) |
-| 🚧 | MechJeb2 stage stats from MechJeb's fuel-flow simulation, in flight. Built and tested in game, not yet in a PR. Then the port to the MechJeb dev service | [#311](https://github.com/krpc/krpc/issues/311) | [services/mechjeb.md](design/services/mechjeb.md#stage-stats) |
 | ⬜ | RP-1: pin it and its 11 dependencies for tests, then crew retirement and training, the build queue and its career systems; `LaunchVessel` bypasses the build queue | [rp1-integration.md](issues/rp1-integration.md) | — |
 | ⬜ | SCANsat phase 2: science experiments, background scanning, Breaking Ground surface features, survey waypoints | [mod-integrations-index.md](issues/mod-integrations-index.md) | [services/scansat.md](design/services/scansat.md) |
 | ⬜ | Images from more cameras: `SpaceCenter.Camera.Image` of the flight and IVA views, then Hullcam VDS and VesselView as candidates | [camera-images.md](issues/camera-images.md) | — |
@@ -473,17 +478,15 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
-| ⬜ | Core utilities: three small defects found by the cleanup audit, such as `Reflection.GetAttribute` misreporting a member with two attributes | [core-utils-defects.md](issues/core-utils-defects.md) | — |
 | ⬜ | Transports and server base classes: four small defects left by the cleanup audit, such as one response over 16 MiB ending a socket client and no size limit on a session message | [core-server-transports-defects.md](issues/core-server-transports-defects.md) | — |
 | ⬜ | Service layer: small defects left by the cleanup audits, such as `KRPC.GameScene` throwing in KSA with no system loaded | [core-service-defects.md](issues/core-service-defects.md) | — |
-| ⬜ | KSP server plugin: small defects found by the cleanup audit, such as a client removing a force another client added | [server-defects.md](issues/server-defects.md) | — |
+| ⬜ | KSP server plugin: small defects found by the cleanup audit, such as a part highlighted twice clearing another client's highlight | [server-defects.md](issues/server-defects.md) | — |
 | ⬜ | KSA server: small defects found by the cleanup audit, such as a call in flight holding the game as the gRPC server stops | [ksa-server-defects.md](issues/ksa-server-defects.md) | — |
 | ⬜ | Expression builder: two defects found by the cleanup audit, such as a null condition reporting a false error | [core-service-expression-defects.md](issues/core-service-expression-defects.md) | — |
 | ⬜ | HTTP gateway performance: `--steps` for HTTP, a turnaround history per caller | [http-performance.md](issues/http-performance.md) | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 | ⬜ | Reject a string argument holding invalid UTF-8 in the KSP mod; measure the cost first | [invalid-utf8-arguments.md](issues/invalid-utf8-arguments.md) | — |
 | ⬜ | Find out what users see with a mismatched client, server or service, per client; document the symptoms in the docs | [client-server-mismatch.md](issues/client-server-mismatch.md) | [protocol-compatibility.md](design/protocol-compatibility.md) |
 | ⬜ | Compiled delegates for the KSA control inputs; waits on a `KRPC.Core` release with `Accessor` | [ksa-control-inputs-delegates.md](issues/ksa-control-inputs-delegates.md) | — |
-| ⬜ | Throw `UnsupportedSceneException` from the scene check in a server side function, as a direct call does, in place of a plain error | [function-scene-check-exception.md](issues/function-scene-check-exception.md) | — |
 
 #### Client spec and conformance
 
@@ -513,8 +516,6 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Lua 5.1: `math.huge` stands for the largest integer, so 2^63 - 1 reads as infinity | [lua-51-math-huge.md](issues/lua-51-math-huge.md) | — |
 | ⛔ | luasocket release pin, blocked upstream on lunarmodules/luasocket#469 | [#1203](https://github.com/krpc/krpc/issues/1203) | [build-tools/lua-socket-unix-on-windows.md](design/build-tools/lua-socket-unix-on-windows.md) |
 | ⬜ | C-nano: defects found writing the design doc | [client-cnano-defects.md](issues/client-cnano-defects.md) | — |
-| ⬜ | C-nano: retry POSIX serial reads and writes interrupted by a signal, and loop short writes | [cnano-serial-eintr.md](issues/cnano-serial-eintr.md) | — |
-| ⬜ | C#: close the socket when a TCP/IP connect fails | [csharp-connect-socket-leak.md](issues/csharp-connect-socket-leak.md) | — |
 | ⬜ | C-nano API docs: function and macro references from another type do not link; both sites ignore them in nitpicky mode | [cnano-doc-function-refs.md](issues/cnano-doc-function-refs.md) | — |
 | ⬜ | C-nano: follow-ups to server side functions: generated functions, heap use, header opt-out, examples, testee cleanups | [cnano-functions-follow-ups.md](issues/cnano-functions-follow-ups.md) | — |
 | ⬜ | Clients: calls that cannot go in a server side function | [calls-a-function-cannot-make.md](issues/calls-a-function-cannot-make.md) | — |
@@ -542,7 +543,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | In-game tests: reach a parallel game from the doc examples by `XDG_RUNTIME_DIR` and a network namespace or address override, in place of the `connect` shim and its Go copy | [doc-examples-redirect-shim.md](issues/doc-examples-redirect-shim.md) | — |
 | ⬜ | CI: install each client's release package and make one call, as only C++ and C-nano are installed today | [client-package-smoke-tests.md](issues/client-package-smoke-tests.md) | — |
 | ⬜ | CI: generate `ci.yml` from the Bazel build, with a test that it is current, as its hand-kept target lists drift from the build unchecked | [ci-yml-generated-from-bazel.md](issues/ci-yml-generated-from-bazel.md) | — |
-| ⬜ | Flaky tests: SCANsat `test_state_out_of_range`, the FAR wrench reference frames test and C++ conformance `test_wait_on_condition_object` each failed once and passed on rerun | [flaky-tests.md](issues/flaky-tests.md) | — |
+| ⬜ | Flaky tests: the FAR wrench reference frames test and C++ conformance `test_wait_on_condition_object` each failed once and passed on rerun; the SCANsat one is fixed by #1510 | [flaky-tests.md](issues/flaky-tests.md) | — |
 | ⬜ | Formatters for the C#, Java and Arduino doc examples, at the 76 columns of a rendered code block | [doc-example-formatters.md](issues/doc-example-formatters.md) | — |
 | ⬜ | Run the `extending/` client examples in game, with the example service as a test add-on (phase 7) | — | [build-tools/doc-examples-in-game.md](design/build-tools/doc-examples-in-game.md) |
 

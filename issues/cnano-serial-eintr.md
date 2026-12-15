@@ -1,5 +1,7 @@
 # C-nano: retry POSIX serial reads and writes interrupted by a signal
 
+**Status:** done by #1516, for 0.9.
+
 The POSIX serial transport (`client/cnano/src/serial.c`) fails a read or write with
 `KRPC_ERROR_IO` when a signal interrupts it. The socket transport beside it retries on `EINTR`.
 

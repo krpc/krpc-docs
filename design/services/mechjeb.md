@@ -3,7 +3,7 @@
 **Status:** done for 0.8. Phase 1, the port, in PR #1326. Its 0.8.0 changelog, the removal
 of `Operation.MakeNode`, and phases 2, 3, 5, 6 and 7 in PR #1382. Phase 4, the layout decision,
 is settled: the window layout, as a clean break in 0.8. Phase 8, the stage stats,
-is built for flight and tested in game, and not yet in a PR.
+is done for flight in #1518, for 0.9.
 Phase 9 is undecided. Issues [#288](https://github.com/krpc/krpc/issues/288)
 (MechJeb2 and Kerbal Engineer Redux services; KER is in
 [kerbal-engineer-redux.md](kerbal-engineer-redux.md)) and
@@ -112,7 +112,7 @@ one file per MechJeb window, with the shared base classes in `mechjeb_test_case.
 | 6. Window layout | Built in #1382. Move to the [window layout](#api-layout) as a clean break, and add the migration guide. Lands before phase 5 | Breaking | 4 |
 | 5. Ascent members | Built in #1382. The ascent members [#29](#members-from-29) adds, in the window layout: the LAN launches and their `AscentLaunchMode` values, `OverrideWarpToPlane`, `RollAltitude`, the Qα limit and readouts, and the PVG settings | Additive | 2, 6 |
 | 7. To-do list modules | Built in #1382. Advanced transfer, attitude adjustment, rover autopilot, spaceplane autoland, each a window class | Additive | 6 |
-| 8. Stage stats | The [stage stats](#stage-stats), in flight. Built and tested in game. The editor is open | Additive | — |
+| 8. Stage stats | The [stage stats](#stage-stats), in flight, done in #1518. The editor is open | Additive | — |
 | 9. Window visibility | Not decided whether it is needed. Show and hide each MechJeb window from a script, as a `Visible` property of each window class. Noted 2026-11-15 | Additive | 6 |
 
 * Phases 5 and 6 keep their numbers from before the layout ruling. Phase 6 now comes first, so
@@ -238,7 +238,7 @@ As implemented in #1382:
 
 Phase 8. #311 asks for stage stats from MechJeb's fuel-flow simulation, which handles the cases in
 [Context](#context) that the stock simulation does not. Built for flight on 2026-12-14, for
-MechJeb 2.15.4.0. Its in-game tests pass (2026-12-14).
+MechJeb 2.15.4.0. Its in-game tests pass (2026-12-14). Merged as #1518, for 0.9.
 
 This phase was blocked on MechJeb sharing its simulation with other mods, as lamont-granquist
 (MechJeb) suggested in #311. The service does not need that: MechJeb's own

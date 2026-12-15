@@ -15,7 +15,5 @@ and the settings are fixed on `main`. These are open.
 
 ## SpaceCenter, for its unit
 
- * **`Force.Remove` ignores the owner.** It calls `ClientOwnedObjects.Remove`, so a client can
-   remove another's force. Every other client-created object checks the owner.
  * **A part highlighted twice has two entries.** `PartHighlightAddon.Add` permits duplicates; a
    later disconnect sweeps the stale entry and clears another client's highlight.

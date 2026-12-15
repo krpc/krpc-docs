@@ -1,5 +1,8 @@
 # C#: close the socket when a TCP/IP connect fails
 
+**Status:** done by #1509, merged 2026-12-15 for 0.9. Its handle-count test fails on `main`
+and passes with the fix, on Linux and Windows.
+
 `TCPIPTransport.Open` (`client/csharp/src/TCPIPTransport.cs`) creates a `Socket` and connects it.
 It closes the socket only when the timed wait runs out:
 

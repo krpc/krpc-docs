@@ -17,8 +17,3 @@ in #1445 (ruled 2026-11-30). These are left, each needing its own fix.
  * **`GetStatus` reports protocol version 0 outside the message server.** A client of another
    transport, such as the HTTP gateway, gets 0. The documentation says "the protocol version of
    the connection". Found by the `KRPC` service audit.
- * **A tiny stream rate turns off rate limiting.** Below about 1e-35 Hz, `1000 / rate`
-   overflows, so the stream's delay is infinite and it stops updating. A later rate change then
-   leaves its due time NaN, and it runs on every update. Refusing a rate whose delay is not
-   finite fixes it. Found by review of the `KRPC` service unit; left for later (ruled
-   2026-12-01).

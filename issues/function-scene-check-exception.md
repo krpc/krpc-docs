@@ -1,5 +1,7 @@
 # Server: a server side function's scene check throws a plain error, not `UnsupportedSceneException`
 
+**Status:** done by #1508, merged 2026-12-15 for 0.9.
+
 A procedure called outside its game scene throws a different exception depending on how it is called:
 
 | Called from | Exception | Client sees |

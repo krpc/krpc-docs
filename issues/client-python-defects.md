@@ -2,7 +2,6 @@
 
 Writing the client's design doc turned up these defects. Paths are relative to `client/python/`, and known conformance failures are in `conformance/expected-failures.txt`.
 
-* **A malformed size after a buffered message escapes.** `Connection.has_message` accepts a six byte prefix of value 0, and `Session._handle_buffered` then gets an uncaught `MalformedSize`. A call raises it raw. The reader thread dies with the connection not failed, so streams stop silently until the next call.
 * **An update sent with a response is lost for an event inside a value.** `Session._stream_id` registers only a directly returned stream or event. `StreamManager.update` drops the update if the caller has not decoded the value yet, so a firing is lost. No bundled service returns such a value.
 * **The first value failing to decode gives no signal.** `StreamManager._decode` drops it as the spec requires, but `Stream.__call__` then blocks until a decodable update arrives, and nothing is logged.
 * **An enumeration only the server declares breaks a merged member.** `_stub_definitions` registers enumerations only from the stub, and `check_type_is_known` checks only structures. A class member using one is added at connect, and raises `TypeError: 'NoneType' object is not callable` when called.
@@ -12,7 +11,6 @@ Writing the client's design doc turned up these defects. Paths are relative to `
 
 Still open from the client API parity audit (2026-07-21) and the client guide rewrite (2026-10-29), re-checked against `main` on 2026-11-09.
 
-* **Ordering a remote object against another type raises `NotImplementedError`** in `ClassBase.__lt__` and the other comparisons, in place of returning `NotImplemented`.
 * **A procedure and a property with one name lose the procedure, and enumeration values that differ only in case collapse** (audit 38, 40). Not re-checked since the client naming contract (#1237).
 * **Docstrings can be lost** when a type is first built from another service (audit 48). Not re-checked.
 
