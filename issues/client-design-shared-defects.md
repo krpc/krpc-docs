@@ -22,15 +22,3 @@ re-checked against `main` on 2026-11-09.
   re-checked since C4.
 * **C++ and Java wait indefinitely only for a zero handshake or stall timeout.** Designed in
   [client-timeouts.md](../design/client-timeouts.md).
-* **Mapped exceptions are thrown two ways.** Python and C++ throw a generated class derived from
-  the native type, such as `InvalidOperationException(RuntimeError)`. C# throws the `System` type
-  itself (`Connection.GetException`), and Java registers `exception.native` in place of the
-  generated class (`java.tmpl`). So the C# and Java references document generated classes the
-  clients never throw. Throw the derived class everywhere, which breaks no program, as a catch of
-  the native type still matches:
-  - C#: clientgen gives each mapped exception its `System` base, and `GetException` throws the
-    registered types. None of the 11 is sealed.
-  - Java: the generated class extends the native type and is registered. `TimeoutException` stays
-    the exception, as Java has no unchecked native type for it.
-  - `test_mapped_exceptions` then requires the client's own type, with the native type among its
-    bases. It allows both forms today.
