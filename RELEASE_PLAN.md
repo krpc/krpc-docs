@@ -453,6 +453,8 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | An ESP-IDF component with UART and TCP/IP transports, published to the ESP Component Registry | [cnano-esp-idf.md](issues/cnano-esp-idf.md) | — |
 | ⬜ | A Pico SDK library with UART, USB and TCP/IP transports, released on GitHub | [cnano-pico-sdk.md](issues/cnano-pico-sdk.md) | — |
 | ⬜ | C-nano: streams and events on every transport, polled from the program's loop with no thread; TCP/IP first, serial IO once #1204 is in | [cnano-streams-and-events.md](issues/cnano-streams-and-events.md) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
+| ⬜ | C-nano: a string type with a length and a capacity, for substring arguments and results into a caller's buffer, so an Arduino program can avoid the heap | [cnano-string-buffers.md](issues/cnano-string-buffers.md) | — |
+| ⬜ | C-nano: C++ constructors for `krpc_string_t`, so a C++ call passes a string literal unchanged | [cnano-cpp-strings.md](issues/cnano-cpp-strings.md) | — |
 | ⬜ | Streams and events over serial IO: server pacing by send backlog, then opt-in client credit (phases 1 and 2; the C-nano client API is the row above) | [#1204](https://github.com/krpc/krpc/issues/1204) | [protocol/serial-streams.md](design/protocol/serial-streams.md) |
 
 #### Services and mod integrations
