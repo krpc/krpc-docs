@@ -8,7 +8,6 @@ Writing the client's design doc turned up these defects. Paths are relative to `
 * **A closed connection can be closed and used again.** A connection is a value, so nothing marks it closed. A second `krpc_disconnect` calls the transport's close again, which can close a reused file descriptor. After `krpc_close`, `krpc_invoke` still writes to the handle.
 * **`krpc_open_serial` leaves the POSIX terminal mode alone.** In a terminal's default mode, the line discipline turns a written `0x0A` into `0x0D 0x0A` and a read `0x0D` into `0x0A`. The guide mentions only baud rate and framing, and the conformance tests use a raw `socat` port.
 * **A `krpc_error_handler` that returns reports success.** The stub carries on after each `KRPC_CHECK`, so a failed call runs the handler twice and returns `KRPC_OK`. An `assert` under `NDEBUG` behaves the same, read from the macro.
-* **An error option fails to build.** `KRPC_PRINT_ERRORS_TO_STDERR` with `PB_NO_ERRMSG`, the Arduino default, fails on `errmsg`.
 * **Library options cannot apply to a prebuilt library.** `krpc_error_handler` and `krpc_get_error_message` exist only if the library was compiled with their macro, and the CMake build and vcpkg port have no option for it. A vcpkg user defining either gets a link error.
 * **`krpc_float64_to_float32` returns NaN for some finite values.** A value from `2^128` up to `2^129`, such as `4e38`, keeps its mantissa with the infinity exponent. A value below `2^-127` stays a subnormal, where the comment in `src/utils.c` says it rounds to zero. Only AVR calls this.
 * **Stale text.** The header of `benchmark/benchmark.c` says the transport is picked with a macro, with one program per transport. `INSTALL.txt` links `cnano/client.html`, and the page is `cnano.html`.
@@ -198,7 +197,5 @@ index 000000000..ec7205bf8
 
 Found reviewing the `client-errors` branch (2026-11-11). Each predates it.
 
-* **Some allocations are unchecked.** `krpc_decode_string` in `src/decoder.c` and the generated list and dictionary decoders use the result of `krpc_calloc` or `krpc_recalloc` without checking it. The guide says every failed allocation returns `KRPC_ERROR_NO_MEMORY`.
-* **`krpc_return_value_decoder` leaks its buffer** when `pb_read` fails.
 * **A null client name crashes `krpc_connect`.** `krpc_encode_callback_cstring` calls `strlen` on it.
 * **`krpc_disconnect` after a failed handshake on a non-resumable link closes the handle twice.** The handshake closes it, and the disconnect closes it again.
