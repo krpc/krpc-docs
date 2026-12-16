@@ -34,4 +34,3 @@ re-checked against `main` on 2026-11-09.
     the exception, as Java has no unchecked native type for it.
   - `test_mapped_exceptions` then requires the client's own type, with the native type among its
     bases. It allows both forms today.
-* **`doc/src/communication-protocols/messages.rst` does not mention `GetClientName`.**

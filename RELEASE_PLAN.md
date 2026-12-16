@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 52 items done, the last merged 2026-12-16; ready to release |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 53 items done, the last merged 2026-12-16; ready to release |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -288,7 +288,7 @@ client cannot connect to kRPC for KSA 0.3.0, nor a 0.8 client to a 0.9 server.
 ### Fixes and smaller items
 
 <details>
-<summary>Done (13)</summary>
+<summary>Done (14)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -305,6 +305,7 @@ client cannot connect to kRPC for KSA 0.3.0, nor a 0.8 client to a 0.9 server.
 | ✅ | C#: close the socket when a TCP/IP connect fails, checked on Windows | [csharp-connect-socket-leak.md](issues/csharp-connect-socket-leak.md), done by #1509 | — |
 | ✅ | Core utilities: three small defects found by the cleanup audit, such as `Reflection.GetAttribute` misreporting a member with two attributes | [core-utils-defects.md](issues/core-utils-defects.md), fixed by #1511 | — |
 | ✅ | C-nano: retry POSIX serial reads and writes interrupted by a signal, and loop short writes | [cnano-serial-eintr.md](issues/cnano-serial-eintr.md), done by #1516 | — |
+| ✅ | Client defects from the audits: Lua and C-nano skip stream updates, so an event a call returned no longer ends the connection; Lua refuses an assignment to a property with no setter and closes a to-be-closed connection; C-nano takes a null name and closes once; Java hashes equal streams alike; server side function errors for a null no longer blame its type; three stale texts | PR #1523, merged 2026-12-16 | — |
 
 </details>
 
@@ -483,7 +484,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | Service layer: small defects left by the cleanup audits, such as `KRPC.GameScene` throwing in KSA with no system loaded | [core-service-defects.md](issues/core-service-defects.md) | — |
 | ⬜ | KSP server plugin: small defects found by the cleanup audit, such as a part highlighted twice clearing another client's highlight | [server-defects.md](issues/server-defects.md) | — |
 | ⬜ | KSA server: small defects found by the cleanup audit, such as a call in flight holding the game as the gRPC server stops | [ksa-server-defects.md](issues/ksa-server-defects.md) | — |
-| ⬜ | Expression builder: two defects found by the cleanup audit, such as a null condition reporting a false error | [core-service-expression-defects.md](issues/core-service-expression-defects.md) | — |
+| ⬜ | Expression builder: a null lazy sequence where its elements cannot be null fails with a .NET error, found by the cleanup audit; may be unreachable | [core-service-expression-defects.md](issues/core-service-expression-defects.md) | — |
 | ⬜ | HTTP gateway performance: `--steps` for HTTP, a turnaround history per caller | [http-performance.md](issues/http-performance.md) | [protocol/http-gateway.md](design/protocol/http-gateway.md) |
 | ⬜ | Reject a string argument holding invalid UTF-8 in the KSP mod; measure the cost first | [invalid-utf8-arguments.md](issues/invalid-utf8-arguments.md) | — |
 | ⬜ | Find out what users see with a mismatched client, server or service, per client; document the symptoms in the docs | [client-server-mismatch.md](issues/client-server-mismatch.md) | [protocol-compatibility.md](design/protocol-compatibility.md) |

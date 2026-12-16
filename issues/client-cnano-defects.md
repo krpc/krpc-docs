@@ -5,12 +5,11 @@ Writing the client's design doc turned up these defects. Paths are relative to `
 * **No CI job compiles the Arduino library.** The library did not build from 0.5.4 to 0.7.0, and the 0.8.0 release step fixes the includes. Tracked by [cnano-arduino-ci.md](cnano-arduino-ci.md).
 * **Reusing a result variable overflows the heap.** `krpc_decode_string` writes into a non-`NULL` pointer with no size check. The generated list, set and dictionary decoders set capacity 0 for a non-`NULL` array, so they never grow it.
 * **Returned bytes do not report their length.** `krpc_decode_bytes` keeps a caller's `size` when it uses the caller's buffer. The caller sees the capacity, as does a later call on decoded bytes. A longer value fails with `KRPC_ERROR_BUFFER_TOO_SMALL`. An empty value sets `size` to 0 and keeps `data`, so the next decode allocates a new buffer and leaks the old one. The `result` of `krpc_run_function` in `include/krpc_cnano/functions.h` (#1267) decodes this way, and its documentation asks for an empty buffer.
-* **A closed connection can be closed and used again.** A connection is a value, so nothing marks it closed. A second `krpc_disconnect` calls the transport's close again, which can close a reused file descriptor. After `krpc_close`, `krpc_invoke` still writes to the handle.
+* **A closed connection can be used again.** A connection is a value, so nothing marks it closed. After `krpc_close`, `krpc_invoke` still writes to the handle. A second `krpc_disconnect` does nothing since #1523.
 * **`krpc_open_serial` leaves the POSIX terminal mode alone.** In a terminal's default mode, the line discipline turns a written `0x0A` into `0x0D 0x0A` and a read `0x0D` into `0x0A`. The guide mentions only baud rate and framing, and the conformance tests use a raw `socat` port.
 * **A `krpc_error_handler` that returns reports success.** The stub carries on after each `KRPC_CHECK`, so a failed call runs the handler twice and returns `KRPC_OK`. An `assert` under `NDEBUG` behaves the same, read from the macro.
 * **Library options cannot apply to a prebuilt library.** `krpc_error_handler` and `krpc_get_error_message` exist only if the library was compiled with their macro, and the CMake build and vcpkg port have no option for it. A vcpkg user defining either gets a link error.
 * **`krpc_float64_to_float32` returns NaN for some finite values.** A value from `2^128` up to `2^129`, such as `4e38`, keeps its mantissa with the infinity exponent. A value below `2^-127` stays a subnormal, where the comment in `src/utils.c` says it rounds to zero. Only AVR calls this.
-* **Stale text.** The header of `benchmark/benchmark.c` says the transport is picked with a macro, with one program per transport. `INSTALL.txt` links `cnano/client.html`, and the page is `cnano.html`.
 
 ## From the parity audit and the client guide rewrite
 
@@ -197,5 +196,3 @@ index 000000000..ec7205bf8
 
 Found reviewing the `client-errors` branch (2026-11-11). Each predates it.
 
-* **A null client name crashes `krpc_connect`.** `krpc_encode_callback_cstring` calls `strlen` on it.
-* **`krpc_disconnect` after a failed handshake on a non-resumable link closes the handle twice.** The handshake closes it, and the disconnect closes it again.
