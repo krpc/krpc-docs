@@ -20,5 +20,3 @@ re-checked against `main` on 2026-11-09.
   The adding thread makes the callback's first call, then passes on every value the dispatcher
   queued meanwhile. One shared design. `test_callback_one_call_at_a_time` is marked `@timing`. Not
   re-checked since C4.
-* **C++ and Java wait indefinitely only for a zero handshake or stall timeout.** Designed in
-  [client-timeouts.md](../design/client-timeouts.md).

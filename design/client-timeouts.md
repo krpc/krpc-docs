@@ -1,6 +1,6 @@
 # Client timeout values
 
-Status: in progress, on one `krpc` branch, no PR yet.
+Status: done, PR #1525 (merged 2026-12-16).
 
 Every client takes the same rule for its timeouts. The spec already states it for the handshake
 and stall timeouts (`test_handshake_timeout_values`, `test_stall_timeout_values`). C++ and Java
