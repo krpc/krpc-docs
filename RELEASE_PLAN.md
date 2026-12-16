@@ -544,6 +544,7 @@ Follow-ups to server side functions, which merged in 0.7 (#1124 to #1130). Funct
 | ⬜ | CI: install each client's release package and make one call, as only C++ and C-nano are installed today | [client-package-smoke-tests.md](issues/client-package-smoke-tests.md) | — |
 | ⬜ | CI: generate `ci.yml` from the Bazel build, with a test that it is current, as its hand-kept target lists drift from the build unchecked | [ci-yml-generated-from-bazel.md](issues/ci-yml-generated-from-bazel.md) | — |
 | ⬜ | Flaky tests: the FAR wrench reference frames test and C++ conformance `test_wait_on_condition_object` each failed once and passed on rerun; the SCANsat one is fixed by #1510 | [flaky-tests.md](issues/flaky-tests.md) | — |
+| ⬜ | In-game test failures in the 0.9 release run: the MechJeb `capture` tests assume a default the MechJeb tutorial changes in the same game, and two autopilot launch tests went just over their oscillation limit | [ingame-0-9-release-run-failures.md](issues/ingame-0-9-release-run-failures.md) | — |
 | ⬜ | Formatters for the C#, Java and Arduino doc examples, at the 76 columns of a rendered code block | [doc-example-formatters.md](issues/doc-example-formatters.md) | — |
 | ⬜ | Run the `extending/` client examples in game, with the example service as a test add-on (phase 7) | — | [build-tools/doc-examples-in-game.md](design/build-tools/doc-examples-in-game.md) |
 
