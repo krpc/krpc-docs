@@ -10,6 +10,7 @@ Sweep the open client issues for fixes that change generated names, the runtime'
 | Escape a service or type name that meets a client's own name | [client-name-escapes.md](client-name-escapes.md) | Renames generated members of a third-party service that collides; no bundled service does |
 | C++ and C-nano: drop the call builders a server side function rejects | [calls-a-function-cannot-make.md](calls-a-function-cannot-make.md) | Ruled a clean break, 2026-11-13 |
 | Spec rulings on what clients differ on, such as one callback thread per connection | [conformance-spec-rulings.md](conformance-spec-rulings.md) | A ruling changes behavior in the clients it rules against |
+| Timeout values: zero no longer waits forever in C++ and Java | [../design/client-timeouts.md](../design/client-timeouts.md) | A zero timeout throws an argument error |
 | Dropped handles and unclosed clients in C#, Java and Python | [client-design-shared-defects.md](client-design-shared-defects.md) | A stream or connection kept alive only by the client stops running |
 
 Also read the other per-client defect issues (`client-*-defects.md`) for the same kind of fix.

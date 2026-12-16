@@ -20,11 +20,8 @@ re-checked against `main` on 2026-11-09.
   The adding thread makes the callback's first call, then passes on every value the dispatcher
   queued meanwhile. One shared design. `test_callback_one_call_at_a_time` is marked `@timing`. Not
   re-checked since C4.
-* **C++ and Java wait indefinitely only for a zero handshake or stall timeout,** which the spec makes
-  an argument error (`test_handshake_timeout_values[zero]`). To decide: how each client spells an
-  infinite timeout, then fix the code, the guides, the Java 0.8.0 changelog entry and the Javadoc
-  on the timeouts in `Connection.java` together. The C++ guide tells readers to pass zero, and the
-  Java guide suggests a long timeout such as `Duration.ofMinutes(5)`.
+* **C++ and Java wait indefinitely only for a zero handshake or stall timeout.** Designed in
+  [client-timeouts.md](../design/client-timeouts.md).
 * **Mapped exceptions are thrown two ways.** Python and C++ throw a generated class derived from
   the native type, such as `InvalidOperationException(RuntimeError)`. C# throws the `System` type
   itself (`Connection.GetException`), and Java registers `exception.native` in place of the
