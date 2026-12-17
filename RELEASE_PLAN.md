@@ -22,7 +22,7 @@ Finished items are collapsed under **Done** in each section.
 | --- | --- | --- | --- |
 | ✅ | [0.7](#07-server-side-functions-streams-and-events-service-improvements) | Server-side functions, streams and events, protocol additions, service improvements | Tagged 2026-10-21 |
 | ✅ | [0.8](#08-single-connection-client-codegen-then-client-conformance-and-thread-safety) | Single connection, client codegen, then client conformance testing and thread safety | Released 2026-11-20; both vcpkg ports merged 2026-11-21 |
-| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 54 items done, the last merged 2026-12-17; ready to release |
+| ⬜ | [0.9](#09-inheritance-the-go-and-rust-clients-operations) | Inheritance, the Go and Rust clients, operations in place of yielding calls, and fixes, for the clients and KSP | All 55 items done, the last merged 2026-12-17; ready to release |
 | ⬜ | [1.0](#10-synchronization-stable-interfaces-then-the-release-trains-split) | Synchronization: tick control and reverse streams line client work up with the game's ticks. Also stable interfaces, function release, breaking client fixes and the mod tests, then the release trains split | 0 of 10 done; release trains, tick control and the mod tests in progress |
 
 ## 0.7: server-side functions, streams and events, service improvements
@@ -288,7 +288,7 @@ client cannot connect to kRPC for KSA 0.3.0, nor a 0.8 client to a 0.9 server.
 ### Fixes and smaller items
 
 <details>
-<summary>Done (15)</summary>
+<summary>Done (16)</summary>
 
 | | Item | Issue | Design doc |
 | --- | --- | --- | --- |
@@ -307,6 +307,7 @@ client cannot connect to kRPC for KSA 0.3.0, nor a 0.8 client to a 0.9 server.
 | ✅ | C-nano: retry POSIX serial reads and writes interrupted by a signal, and loop short writes | [cnano-serial-eintr.md](issues/cnano-serial-eintr.md), done by #1516 | — |
 | ✅ | Client defects from the audits: Lua and C-nano skip stream updates, so an event a call returned no longer ends the connection; Lua refuses an assignment to a property with no setter and closes a to-be-closed connection; C-nano takes a null name and closes once; Java hashes equal streams alike; server side function errors for a null no longer blame its type; three stale texts | PR #1523, merged 2026-12-16 | — |
 | ✅ | C-nano: `krpc_string_t` with a length, results into a caller's buffer or array for strings, bytes and collections, reuse of a result's memory, and generated frees, so an Arduino program can avoid the heap; fixes the heap overflow on a reused result. Breaking | [cnano-string-buffers.md](issues/cnano-string-buffers.md), done by #1526 | — |
+| ✅ | Clients: one rule for timeout values; C++ and Java stop taking zero as no limit, and every connect timeout is checked | #1525 | [client-timeouts.md](design/client-timeouts.md) |
 
 </details>
 
@@ -386,7 +387,6 @@ on protocol version 3, so 0.9 clients keep working: see
 | ⬜ | Reverse streams: client to server streams, of a call or of a server side function, with the `KRPC` RPCs; they run at phases in the tick, as streams do | [#903](https://github.com/krpc/krpc/issues/903) | [synchronization/scheduling/reverse-streams.md](design/synchronization/scheduling/reverse-streams.md) |
 | ⬜ | Function release: a client releases the functions it no longer needs, through `KRPC.RemoveFunction`; decides whether a function stream owns its function | [#1107](https://github.com/krpc/krpc/issues/1107), closed as premature, **reopen** | [server-side-functions/function-release.md](design/server-side-functions/function-release.md) |
 | ⬜ | Clients: the breaking fixes to generated names, the runtime API and relied-on behavior, done in 1.0 or ruled out | [client-breaking-fixes-before-1-0.md](issues/client-breaking-fixes-before-1-0.md) | — |
-| ✅ | Clients: one rule for timeout values; C++ and Java stop taking zero as no limit, and every connect timeout is checked | #1525 | [client-timeouts.md](design/client-timeouts.md) |
 
 ### Server
 
