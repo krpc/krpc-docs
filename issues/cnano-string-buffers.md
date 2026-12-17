@@ -1,6 +1,6 @@
 # C-nano: a string type with a length and a capacity
 
-Status: in progress. Phases 1 to 8 are built as seven commits awaiting a pull request, one per phase with phases 2 to 4 in one. Phases 5 to 8 follow a review of the scheme against other C libraries.
+Status: done in #1526. Phases 5 to 8 follow a review of the scheme against other C libraries, and phases 9 and 10 extend block reuse to every type the library allocates.
 
 A C-nano string is a null-terminated `char *`. That limits both directions:
 
